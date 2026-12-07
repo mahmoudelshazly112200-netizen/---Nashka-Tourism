@@ -1,0 +1,1214 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  Unsubscribe,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import {
+  BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+  db,
+  handleFirestoreError,
+  OperationType,
+} from '../firebase';
+import {
+  AdminApplicationRecord,
+  AdminCustomerSummary,
+  AdminDocumentItem,
+  ApplicationHistoryEntry,
+  ApplicationRecordStatus,
+  AssignableStaffRole,
+  DocumentVerificationStatus,
+  IntegrationServiceStatus,
+  ProgressiveLeadRecord,
+  StaffDirectoryEntry,
+  WhatsappConfirmationState,
+} from '../types/admin';
+import {
+  BankStatementStatus,
+  SubmissionOutcome,
+  SubmissionOutcomeStatus,
+  TrackingResultData,
+  VisaApplicationFormData,
+} from '../types/visa';
+import { calculateTotalVisaPrice, getApplicationStatusLabel } from '../utils/formatters';
+import { computeStaffKey, computeTrackingKey } from '../utils/trackingHash';
+import { isCategoryAllowed } from '../tracking/consentManager';
+import { getAttributionSnapshot } from '../tracking/utmAttribution';
+
+// Blueprint-synchronized volumetric & regex constraints (firebase-blueprint.json)
+export const BLUEPRINT_LIMITS = {
+  fullNameMin: 5,
+  fullNameMax: 150,
+  phoneMin: 9,
+  phoneMax: 20,
+  phonePattern: /^\+?[0-9\s\-()]{9,20}$/,
+  nationalityMin: 2,
+  nationalityMax: 80,
+  professionMin: 2,
+  professionMax: 120,
+  notesMax: 2000,
+  referencePattern: /^NSK-[0-9]{4}-[0-9]{6}$/,
+} as const;
+
+interface FirestoreDocumentMap {
+  id: string;
+  type: 'passport' | 'personal_photo';
+  labelAr: string;
+  fileName: string;
+  storedFileName: string;
+  fileSizeBytes: number;
+  mimeType: string;
+  verificationStatus: DocumentVerificationStatus;
+  replacementReason?: string;
+}
+
+interface FirestoreApplicationDoc {
+  id: string;
+  referenceId: string;
+  trackingKey: string;
+  customerId: string;
+  adminOwnerEmail: string;
+  fullName: string;
+  phoneNumber: string;
+  nationality: string;
+  currentProfession: string;
+  expectedTravelDate: string;
+  applicantsCount: number;
+  totalAmountEgp: number;
+  bankStatementStatus: BankStatementStatus;
+  explanatoryNotes: string;
+  dataUsageConsent: boolean;
+  status: ApplicationRecordStatus;
+  passportDoc: FirestoreDocumentMap;
+  photoDoc: FirestoreDocumentMap;
+  statusHistory?: ApplicationHistoryEntry[];
+  whatsappConfirmation?: WhatsappConfirmationState;
+  createdAtIso: string;
+}
+
+function sanitizeWhatsappConfirmation(
+  raw: WhatsappConfirmationState | undefined
+): WhatsappConfirmationState | undefined {
+  if (!raw || (raw.status !== 'sent' && raw.status !== 'failed')) return undefined;
+  if (!Array.isArray(raw.templateParameters) || raw.templateParameters.length !== 4) {
+    return undefined;
+  }
+
+  return {
+    status: raw.status,
+    idempotencyKey: String(raw.idempotencyKey || '').slice(0, 80),
+    recipientPhone: String(raw.recipientPhone || '').slice(0, 24),
+    attempts: Math.max(1, Math.min(50, Math.floor(raw.attempts || 1))),
+    lastAttemptAtIso: String(raw.lastAttemptAtIso || new Date().toISOString()).slice(0, 35),
+    ...(raw.status === 'sent' && raw.sentAtIso
+      ? { sentAtIso: String(raw.sentAtIso).slice(0, 35) }
+      : {}),
+    ...(raw.status === 'failed' && raw.failureReason
+      ? { failureReason: String(raw.failureReason).slice(0, 300) }
+      : {}),
+    templateParameters: [
+      String(raw.templateParameters[0] || ''),
+      String(raw.templateParameters[1] || ''),
+      String(raw.templateParameters[2] || ''),
+      String(raw.templateParameters[3] || ''),
+    ],
+    messagePreview: String(raw.messagePreview || '').slice(0, 600),
+  };
+}
+
+function mapFirestoreDocToAdminRecord(raw: FirestoreApplicationDoc): AdminApplicationRecord {
+  const docs: AdminDocumentItem[] = [raw.passportDoc, raw.photoDoc].filter(Boolean);
+  return {
+    id: raw.id,
+    referenceId: raw.referenceId,
+    trackingKey: raw.trackingKey,
+    customerId: raw.customerId,
+    fullName: raw.fullName,
+    phoneNumber: raw.phoneNumber,
+    nationality: raw.nationality,
+    currentProfession: raw.currentProfession,
+    expectedTravelDate: raw.expectedTravelDate,
+    applicantsCount: raw.applicantsCount,
+    totalAmountEgp: raw.totalAmountEgp,
+    bankStatementStatus: raw.bankStatementStatus,
+    explanatoryNotes: raw.explanatoryNotes || '',
+    status: raw.status,
+    documents: docs,
+    statusHistory: Array.isArray(raw.statusHistory) ? raw.statusHistory : [],
+    ...(raw.whatsappConfirmation ? { whatsappConfirmation: raw.whatsappConfirmation } : {}),
+    createdAt: raw.createdAtIso,
+    source: 'cloud_firestore',
+  };
+}
+
+const MAX_CLOUD_DATA_URL_LENGTH = 820000;
+const MAX_RAW_PDF_CLOUD_BYTES = 580000;
+
+interface CloudAttachmentPayload {
+  mimeType: 'image/jpeg' | 'application/pdf';
+  dataUrl: string;
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Unexpected FileReader output'));
+      }
+    };
+    reader.onerror = () => reject(reader.error || new Error('Failed to read file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function compressImageToDataUrl(
+  file: File,
+  maxDimension: number,
+  quality: number
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, maxDimension / Math.max(img.width || 1, img.height || 1));
+        const targetWidth = Math.max(1, Math.round(img.width * scale));
+        const targetHeight = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(null);
+          return;
+        }
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, targetWidth, targetHeight);
+        ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+        const encoded = canvas.toDataURL('image/jpeg', quality);
+        URL.revokeObjectURL(objectUrl);
+        resolve(encoded);
+      } catch {
+        URL.revokeObjectURL(objectUrl);
+        resolve(null);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(null);
+    };
+    img.src = objectUrl;
+  });
+}
+
+async function buildCloudAttachmentCopy(file: File | undefined): Promise<CloudAttachmentPayload | null> {
+  if (!file || typeof document === 'undefined') return null;
+
+  try {
+    if (file.type === 'application/pdf') {
+      if (file.size > MAX_RAW_PDF_CLOUD_BYTES) {
+        return null;
+      }
+      const dataUrl = await readFileAsDataUrl(file);
+      if (
+        dataUrl.length >= 20 &&
+        dataUrl.length <= MAX_CLOUD_DATA_URL_LENGTH &&
+        dataUrl.startsWith('data:application/pdf;base64,')
+      ) {
+        return { mimeType: 'application/pdf', dataUrl };
+      }
+      return null;
+    }
+
+    if (file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/webp') {
+      const firstPass = await compressImageToDataUrl(file, 1280, 0.78);
+      if (
+        firstPass &&
+        firstPass.length >= 20 &&
+        firstPass.length <= MAX_CLOUD_DATA_URL_LENGTH &&
+        firstPass.startsWith('data:image/jpeg;base64,')
+      ) {
+        return { mimeType: 'image/jpeg', dataUrl: firstPass };
+      }
+
+      const secondPass = await compressImageToDataUrl(file, 960, 0.6);
+      if (
+        secondPass &&
+        secondPass.length >= 20 &&
+        secondPass.length <= MAX_CLOUD_DATA_URL_LENGTH &&
+        secondPass.startsWith('data:image/jpeg;base64,')
+      ) {
+        return { mimeType: 'image/jpeg', dataUrl: secondPass };
+      }
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function dataUrlToBlobUrl(dataUrl: string, fallbackMime: string): { blobUrl: string; mimeType: string } {
+  const commaIndex = dataUrl.indexOf(',');
+  if (commaIndex === -1) {
+    throw new Error('بيانات المستند السحابي غير مكتملة');
+  }
+  const header = dataUrl.slice(0, commaIndex);
+  const base64Body = dataUrl.slice(commaIndex + 1);
+  const mimeMatch = /^data:([^;]+);base64$/i.exec(header);
+  const mimeType = mimeMatch?.[1] || fallbackMime || 'application/octet-stream';
+
+  const binary = atob(base64Body);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  const blob = new Blob([bytes], { type: mimeType });
+  return {
+    blobUrl: URL.createObjectURL(blob),
+    mimeType,
+  };
+}
+
+function sanitizeDocumentMap(
+  docItem: AdminDocumentItem,
+  expectedType: 'passport' | 'personal_photo'
+): FirestoreDocumentMap {
+  const verificationStatus = docItem.verificationStatus || DocumentVerificationStatus.PENDING;
+  const cleanReason =
+    verificationStatus === DocumentVerificationStatus.REPLACEMENT_REQUIRED &&
+    docItem.replacementReason?.trim()
+      ? docItem.replacementReason.trim().slice(0, 300)
+      : '';
+
+  return {
+    id: docItem.id.slice(0, 128),
+    type: expectedType,
+    labelAr: (expectedType === 'passport' ? 'صورة جواز السفر' : 'صورة شخصية').slice(0, 60),
+    fileName: (docItem.fileName || 'document.jpg').slice(0, 160),
+    storedFileName: (docItem.storedFileName || '0-00000000.bin').slice(0, 120),
+    fileSizeBytes: Math.max(1, Math.min(10485760, Math.floor(docItem.fileSizeBytes || 1))),
+    mimeType: (docItem.mimeType || 'image/jpeg').slice(0, 40),
+    verificationStatus,
+    ...(cleanReason ? { replacementReason: cleanReason } : {}),
+  };
+}
+
+function getConsentedAttributionSnapshot() {
+  if (!isCategoryAllowed('marketing') && !isCategoryAllowed('analytics')) {
+    return undefined;
+  }
+  const { firstTouch, lastTouch } = getAttributionSnapshot();
+  if (!firstTouch && !lastTouch) return undefined;
+
+  const stripFbclidForFirstParty = (t: typeof firstTouch) =>
+    t
+      ? {
+          ...(t.utm_source ? { utm_source: t.utm_source } : {}),
+          ...(t.utm_medium ? { utm_medium: t.utm_medium } : {}),
+          ...(t.utm_campaign ? { utm_campaign: t.utm_campaign } : {}),
+          ...(t.utm_content ? { utm_content: t.utm_content } : {}),
+          ...(t.utm_term ? { utm_term: t.utm_term } : {}),
+          ...(t.landingPath ? { landingPath: t.landingPath } : {}),
+          ...(t.referrerHost ? { referrerHost: t.referrerHost } : {}),
+          capturedAtIso: t.capturedAtIso,
+        }
+      : undefined;
+
+  return {
+    firstTouch: stripFbclidForFirstParty(firstTouch),
+    lastTouch: stripFbclidForFirstParty(lastTouch),
+  };
+}
+
+export async function saveProgressiveLead(params: {
+  leadSessionId: string;
+  fullName: string;
+  phoneNumber: string;
+  nationality: string;
+  currentProfession: string;
+}): Promise<void> {
+  try {
+    const safeAttribution = getConsentedAttributionSnapshot();
+    await fetch('/api/leads/progressive', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      keepalive: true,
+      body: JSON.stringify({
+        leadSessionId: params.leadSessionId,
+        fullName: params.fullName.trim().slice(0, BLUEPRINT_LIMITS.fullNameMax),
+        phoneNumber: params.phoneNumber.trim().slice(0, BLUEPRINT_LIMITS.phoneMax),
+        nationality: params.nationality.trim().slice(0, BLUEPRINT_LIMITS.nationalityMax),
+        currentProfession: params.currentProfession
+          .trim()
+          .slice(0, BLUEPRINT_LIMITS.professionMax),
+        ...(safeAttribution ? { attribution: safeAttribution } : {}),
+      }),
+    });
+  } catch {
+    // Non-blocking progressive lead capture: never block applicant progression
+  }
+}
+
+export async function submitVisaApplication(
+  formData: VisaApplicationFormData,
+  progressiveLeadSessionId?: string
+): Promise<SubmissionOutcome> {
+  const totalEgp = calculateTotalVisaPrice(formData.applicantsCount);
+
+  try {
+    const safeFullName = formData.fullName.trim().slice(0, BLUEPRINT_LIMITS.fullNameMax);
+    const safePhone = formData.phoneNumber.trim().slice(0, BLUEPRINT_LIMITS.phoneMax);
+    const safeNationality = formData.nationality.trim().slice(0, BLUEPRINT_LIMITS.nationalityMax);
+    const safeProfession = formData.currentProfession
+      .trim()
+      .slice(0, BLUEPRINT_LIMITS.professionMax);
+    const safeNotes = formData.explanatoryNotes.trim().slice(0, BLUEPRINT_LIMITS.notesMax);
+    const effectiveBankStatus: BankStatementStatus =
+      formData.bankStatementStatus || BankStatementStatus.NEED_CONSULTATION;
+
+    const payload = new FormData();
+    payload.append('fullName', safeFullName);
+    payload.append('phoneNumber', safePhone);
+    payload.append('nationality', safeNationality);
+    payload.append('currentProfession', safeProfession);
+    payload.append('expectedTravelDate', formData.expectedTravelDate);
+    payload.append('applicantsCount', String(formData.applicantsCount));
+    payload.append('bankStatementStatus', effectiveBankStatus);
+    payload.append('explanatoryNotes', safeNotes);
+    payload.append('dataUsageConsent', String(formData.dataUsageConsent));
+    if (progressiveLeadSessionId) {
+      payload.append('progressiveLeadSessionId', progressiveLeadSessionId);
+    }
+
+    if (formData.passportDocument) {
+      payload.append('passportDocument', formData.passportDocument.file);
+    }
+    if (formData.personalPhoto) {
+      payload.append('personalPhoto', formData.personalPhoto.file);
+    }
+
+    const consentedAttribution = getConsentedAttributionSnapshot();
+    if (consentedAttribution) {
+      payload.append('attribution', JSON.stringify(consentedAttribution));
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+    let response: Response;
+    try {
+      response = await fetch('/api/applications', {
+        method: 'POST',
+        body: payload,
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    const rawText = await response.text();
+    let result: {
+      ok?: boolean;
+      referenceId?: string;
+      createdAt?: string;
+      totalAmountEgp?: number;
+      application?: AdminApplicationRecord;
+      error?: string;
+    } = {};
+    try {
+      result = rawText ? (JSON.parse(rawText) as typeof result) : {};
+    } catch {
+      result = {};
+    }
+
+    if (!response.ok || !result.ok || !result.referenceId || !result.application) {
+      const fallbackMessage =
+        response.status === 413
+          ? 'حجم الملفات المرفوعة يتجاوز الحد المسموح به للخادم. يرجى ضغط الصور أو تقليل حجمها والمحاولة مرة أخرى'
+          : response.status === 429
+          ? 'تم تجاوز الحد المسموح للطلبات المتتالية مؤقتاً، يرجى الانتظار قليلاً ثم المحاولة مرة أخرى'
+          : 'تعذر إتمام حفظ الطلب على الخادم. تم الاحتفاظ ببياناتك المدخلة للمحاولة مرة أخرى';
+      return {
+        status: SubmissionOutcomeStatus.ERROR,
+        calculatedTotalEgp: totalEgp,
+        timestamp: new Date().toISOString(),
+        message: result.error || fallbackMessage,
+      };
+    }
+
+    const serverApp = result.application;
+    const trackingKey = computeTrackingKey(serverApp.referenceId, serverApp.phoneNumber);
+    const passportSource =
+      serverApp.documents.find((d) => d.type === 'passport') || serverApp.documents[0];
+    const photoSource =
+      serverApp.documents.find((d) => d.type === 'personal_photo') || serverApp.documents[1];
+
+    const passportDoc = sanitizeDocumentMap(passportSource, 'passport');
+    const photoDoc = sanitizeDocumentMap(photoSource, 'personal_photo');
+    const safeWhatsappConfirmation = sanitizeWhatsappConfirmation(serverApp.whatsappConfirmation);
+    const createdAtIso = (serverApp.createdAt || new Date().toISOString()).slice(0, 35);
+
+    const [passportCopy, photoCopy] = await Promise.all([
+      buildCloudAttachmentCopy(formData.passportDocument?.file),
+      buildCloudAttachmentCopy(formData.personalPhoto?.file),
+    ]);
+
+    const appDocPath = `applications/${serverApp.id}`;
+    try {
+      const batch = writeBatch(db);
+
+      batch.set(doc(db, 'applications', serverApp.id), {
+        id: serverApp.id,
+        referenceId: serverApp.referenceId,
+        trackingKey,
+        customerId: serverApp.customerId,
+        adminOwnerEmail: BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+        fullName: safeFullName,
+        phoneNumber: safePhone,
+        nationality: safeNationality,
+        currentProfession: safeProfession,
+        expectedTravelDate: serverApp.expectedTravelDate,
+        applicantsCount: serverApp.applicantsCount,
+        totalAmountEgp: serverApp.totalAmountEgp,
+        bankStatementStatus: serverApp.bankStatementStatus,
+        explanatoryNotes: safeNotes,
+        dataUsageConsent: true,
+        status: ApplicationRecordStatus.NEW_SUBMISSION,
+        passportDoc,
+        photoDoc,
+        ...(safeWhatsappConfirmation ? { whatsappConfirmation: safeWhatsappConfirmation } : {}),
+        createdAtIso,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      batch.set(doc(db, 'applicationTracking', trackingKey), {
+        trackingKey,
+        applicationId: serverApp.id,
+        referenceId: serverApp.referenceId,
+        applicantDisplayName: safeFullName,
+        applicantsCount: serverApp.applicantsCount,
+        totalAmountEgp: serverApp.totalAmountEgp,
+        expectedTravelDate: serverApp.expectedTravelDate,
+        status: ApplicationRecordStatus.NEW_SUBMISSION,
+        passportVerificationStatus: DocumentVerificationStatus.PENDING,
+        photoVerificationStatus: DocumentVerificationStatus.PENDING,
+        createdAtIso,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      if (passportCopy) {
+        batch.set(doc(db, 'applications', serverApp.id, 'attachments', 'passport'), {
+          applicationId: serverApp.id,
+          docType: 'passport',
+          fileName: passportDoc.fileName,
+          mimeType: passportCopy.mimeType,
+          dataUrl: passportCopy.dataUrl,
+          createdAt: serverTimestamp(),
+        });
+      }
+
+      if (photoCopy) {
+        batch.set(doc(db, 'applications', serverApp.id, 'attachments', 'personal_photo'), {
+          applicationId: serverApp.id,
+          docType: 'personal_photo',
+          fileName: photoDoc.fileName,
+          mimeType: photoCopy.mimeType,
+          dataUrl: photoCopy.dataUrl,
+          createdAt: serverTimestamp(),
+        });
+      }
+
+      await batch.commit();
+    } catch (firestoreErr) {
+      handleFirestoreError(firestoreErr, OperationType.CREATE, appDocPath);
+    }
+
+    return {
+      status: SubmissionOutcomeStatus.SUBMITTED_CONFIRMED,
+      confirmedReferenceId: serverApp.referenceId,
+      calculatedTotalEgp: serverApp.totalAmountEgp ?? totalEgp,
+      timestamp: createdAtIso,
+      message:
+        'تم استلام طلب التأشيرة السياحية ورفع المستندات وحفظها بنجاح في قاعدة البيانات السحابية للمنصة. احتفظ برقم الطلب المرجعي التالي لمتابعة حالة طلبك',
+    };
+  } catch (err) {
+    const isTimeout = err instanceof Error && err.name === 'AbortError';
+    const isCloudSyncError =
+      err instanceof Error && err.message.includes('"operationType":"create"');
+    return {
+      status: SubmissionOutcomeStatus.ERROR,
+      calculatedTotalEgp: totalEgp,
+      timestamp: new Date().toISOString(),
+      message: isTimeout
+        ? 'استغرق رفع المستندات وقتاً أطول من المعتاد. تم الحفاظ على كافة البيانات التي أدخلتها، يرجى التحقق من الاتصال والمحاولة مرة أخرى'
+        : isCloudSyncError
+        ? 'تعذر إتمام حفظ الطلب في قاعدة البيانات السحابية حالياً. تم الحفاظ على كافة البيانات التي أدخلتها لتتمكن من المحاولة مرة أخرى دون فقدانها'
+        : 'تعذر الاتصال بخادم استلام الطلبات. تم الحفاظ على كافة البيانات التي أدخلتها لتتمكن من المحاولة مرة أخرى دون فقدانها',
+    };
+  }
+}
+
+export async function queryApplicationTracking(
+  referenceId: string,
+  phoneNumber: string
+): Promise<{ ok: true; tracking: TrackingResultData } | { ok: false; error: string }> {
+  const cleanRef = referenceId.trim().toUpperCase();
+  const cleanPhoneDigits = phoneNumber.replace(/[^\d]/g, '');
+
+  if (!cleanRef || cleanRef.length > 32 || cleanPhoneDigits.length < 8 || cleanPhoneDigits.length > 16) {
+    return {
+      ok: false,
+      error: 'يرجى إدخال رقم الطلب المرجعي ورقم الهاتف بشكل صحيح',
+    };
+  }
+
+  const trackingKey = computeTrackingKey(cleanRef, phoneNumber);
+  const trackingPath = `applicationTracking/${trackingKey}`;
+
+  try {
+    const snap = await getDoc(doc(db, 'applicationTracking', trackingKey));
+    if (snap.exists()) {
+      const data = snap.data() as {
+        referenceId: string;
+        applicantDisplayName: string;
+        applicantsCount: number;
+        totalAmountEgp: number;
+        expectedTravelDate: string;
+        status: string;
+        passportVerificationStatus: string;
+        photoVerificationStatus: string;
+        passportReplacementReason?: string;
+        photoReplacementReason?: string;
+        createdAtIso: string;
+      };
+
+      return {
+        ok: true,
+        tracking: {
+          referenceId: data.referenceId,
+          fullName: data.applicantDisplayName,
+          applicantsCount: data.applicantsCount,
+          totalAmountEgp: data.totalAmountEgp,
+          expectedTravelDate: data.expectedTravelDate,
+          status: data.status,
+          createdAt: data.createdAtIso,
+          documents: [
+            {
+              type: 'passport',
+              labelAr: 'صورة جواز السفر',
+              verificationStatus: data.passportVerificationStatus,
+              ...(data.passportReplacementReason
+                ? { replacementReason: data.passportReplacementReason }
+                : {}),
+            },
+            {
+              type: 'personal_photo',
+              labelAr: 'صورة شخصية',
+              verificationStatus: data.photoVerificationStatus,
+              ...(data.photoReplacementReason
+                ? { replacementReason: data.photoReplacementReason }
+                : {}),
+            },
+          ],
+        },
+      };
+    }
+  } catch (err) {
+    try {
+      handleFirestoreError(err, OperationType.GET, trackingPath);
+    } catch {
+      // Logged in structured FirestoreErrorInfo format; fall back to API lookup
+    }
+  }
+
+  try {
+    const params = new URLSearchParams({
+      referenceId: cleanRef,
+      phone: phoneNumber.trim(),
+    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    let response: Response;
+    try {
+      response = await fetch(`/api/applications/track?${params.toString()}`, {
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    const rawText = await response.text();
+    let data: {
+      ok?: boolean;
+      tracking?: TrackingResultData;
+      error?: string;
+    } = {};
+    try {
+      data = rawText ? (JSON.parse(rawText) as typeof data) : {};
+    } catch {
+      data = {};
+    }
+
+    if (!response.ok || !data.ok || !data.tracking) {
+      return {
+        ok: false,
+        error:
+          response.status === 429
+            ? 'تم تجاوز عدد محاولات البحث المسموح بها مؤقتاً، يرجى الانتظار قليلاً ثم المحاولة مرة أخرى'
+            : data.error || 'لم يتم العثور على طلب مطابق لرقم المرجع ورقم الهاتف المدخلين',
+      };
+    }
+
+    return { ok: true, tracking: data.tracking };
+  } catch (err) {
+    const isTimeout = err instanceof Error && err.name === 'AbortError';
+    return {
+      ok: false,
+      error: isTimeout
+        ? 'استغرق الاستعلام عن حالة الطلب وقتاً أطول من المعتاد، يرجى المحاولة مرة أخرى'
+        : 'تعذر الاتصال بخدمة متابعة الطلبات حالياً، يرجى المحاولة مرة أخرى',
+    };
+  }
+}
+
+export function subscribeToAdminApplications(
+  onRecords: (records: AdminApplicationRecord[]) => void,
+  onError: (messageAr: string) => void
+): Unsubscribe {
+  const appsQuery = query(
+    collection(db, 'applications'),
+    where('adminOwnerEmail', '==', BOOTSTRAPPED_SUPER_ADMIN_EMAIL),
+    limit(250)
+  );
+
+  return onSnapshot(
+    appsQuery,
+    (snapshot) => {
+      const mapped = snapshot.docs
+        .map((docSnap) => mapFirestoreDocToAdminRecord(docSnap.data() as FirestoreApplicationDoc))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      onRecords(mapped);
+    },
+    (error) => {
+      onError('تعذر مزامنة الطلبات من قاعدة البيانات السحابية');
+      handleFirestoreError(error, OperationType.LIST, 'applications');
+    }
+  );
+}
+
+export function deriveAdminCustomers(records: AdminApplicationRecord[]): AdminCustomerSummary[] {
+  const namesPerPhone = new Map<string, Set<string>>();
+
+  for (const rec of records) {
+    const phoneKey = rec.phoneNumber.replace(/[^\d]/g, '');
+    if (!phoneKey) continue;
+    const normalizedName = rec.fullName.trim().replace(/\s+/g, ' ').toLowerCase();
+    const bucket = namesPerPhone.get(phoneKey) || new Set<string>();
+    bucket.add(normalizedName);
+    namesPerPhone.set(phoneKey, bucket);
+  }
+
+  const byCustomerIdentity = new Map<string, AdminCustomerSummary>();
+
+  for (const rec of records) {
+    const phoneKey = rec.phoneNumber.replace(/[^\d]/g, '') || rec.customerId;
+    const normalizedName = rec.fullName.trim().replace(/\s+/g, ' ').toLowerCase();
+    // Do NOT auto-merge distinct names sharing the same phone number
+    const identityKey = `${phoneKey}::${normalizedName}`;
+    const distinctNamesCount = namesPerPhone.get(phoneKey)?.size ?? 1;
+    const hasSharedPhoneConflict = distinctNamesCount > 1;
+
+    const existing = byCustomerIdentity.get(identityKey);
+    if (!existing) {
+      byCustomerIdentity.set(identityKey, {
+        id: `${rec.customerId}-${normalizedName.slice(0, 12)}`,
+        fullName: rec.fullName,
+        phoneNumber: rec.phoneNumber,
+        nationality: rec.nationality,
+        currentProfession: rec.currentProfession,
+        applicationsCount: 1,
+        lastActivityAt: rec.createdAt,
+        hasSharedPhoneConflict,
+        sharedPhoneDistinctNamesCount: distinctNamesCount,
+      });
+    } else {
+      existing.applicationsCount += 1;
+      if (rec.createdAt > existing.lastActivityAt) {
+        existing.lastActivityAt = rec.createdAt;
+      }
+      if (hasSharedPhoneConflict) {
+        existing.hasSharedPhoneConflict = true;
+        existing.sharedPhoneDistinctNamesCount = distinctNamesCount;
+      }
+    }
+  }
+
+  return Array.from(byCustomerIdentity.values()).sort((a, b) =>
+    b.lastActivityAt.localeCompare(a.lastActivityAt)
+  );
+}
+
+function sanitizeHistoryEntries(entries: ApplicationHistoryEntry[]): ApplicationHistoryEntry[] {
+  return entries.slice(0, 20).map((item) => ({
+    id: item.id.slice(0, 64),
+    timestampIso: item.timestampIso.slice(0, 35),
+    actorEmail: item.actorEmail.slice(0, 120),
+    actorRoleAr: item.actorRoleAr.slice(0, 60),
+    actionType: item.actionType,
+    summaryAr: item.summaryAr.slice(0, 160),
+    ...(item.note?.trim() ? { note: item.note.trim().slice(0, 300) } : {}),
+  }));
+}
+
+export async function updateCloudApplicationStatus(
+  record: AdminApplicationRecord,
+  status: ApplicationRecordStatus,
+  idToken: string | null,
+  options?: {
+    note?: string;
+    actorEmail?: string;
+    actorRoleAr?: string;
+  }
+): Promise<ApplicationHistoryEntry[]> {
+  const trackingKey =
+    record.trackingKey || computeTrackingKey(record.referenceId, record.phoneNumber);
+  const appPath = `applications/${record.id}`;
+  const cleanNote = options?.note?.trim().slice(0, 300) || '';
+  const historyEntry: ApplicationHistoryEntry = {
+    id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    timestampIso: new Date().toISOString(),
+    actorEmail: (options?.actorEmail || BOOTSTRAPPED_SUPER_ADMIN_EMAIL).slice(0, 120),
+    actorRoleAr: (options?.actorRoleAr || 'فريق الإدارة').slice(0, 60),
+    actionType: 'status_change',
+    summaryAr: `تغيير حالة الطلب إلى «${getApplicationStatusLabel(status)}»`,
+    ...(cleanNote ? { note: cleanNote } : {}),
+  };
+  const nextHistory = sanitizeHistoryEntries([historyEntry, ...(record.statusHistory || [])]);
+
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'applications', record.id), {
+      status,
+      statusHistory: nextHistory,
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'applicationTracking', trackingKey), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, appPath);
+  }
+
+  if (idToken) {
+    try {
+      await fetch(`/api/admin/applications/${encodeURIComponent(record.id)}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ status, ...(cleanNote ? { note: cleanNote } : {}) }),
+      });
+    } catch {
+      // Non-fatal mirror to local server storage
+    }
+  }
+
+  return nextHistory;
+}
+
+export async function updateCloudDocumentStatus(
+  record: AdminApplicationRecord,
+  documentId: string,
+  verificationStatus: DocumentVerificationStatus,
+  idToken: string | null,
+  options?: {
+    replacementReason?: string;
+    actorEmail?: string;
+    actorRoleAr?: string;
+  }
+): Promise<ApplicationHistoryEntry[]> {
+  const targetDoc = record.documents.find((d) => d.id === documentId);
+  if (!targetDoc) {
+    throw new Error('المستند المطلوب تحديثه غير موجود');
+  }
+
+  const cleanReason =
+    verificationStatus === DocumentVerificationStatus.REPLACEMENT_REQUIRED
+      ? (options?.replacementReason || '').trim().slice(0, 300)
+      : '';
+
+  if (
+    verificationStatus === DocumentVerificationStatus.REPLACEMENT_REQUIRED &&
+    !cleanReason
+  ) {
+    throw new Error('يرجى إدخال سبب طلب استبدال المستند');
+  }
+
+  const trackingKey =
+    record.trackingKey || computeTrackingKey(record.referenceId, record.phoneNumber);
+  const appPath = `applications/${record.id}`;
+  const updatedDocMap = sanitizeDocumentMap(
+    {
+      ...targetDoc,
+      verificationStatus,
+      replacementReason: cleanReason || undefined,
+    },
+    targetDoc.type
+  );
+
+  const historyEntry: ApplicationHistoryEntry = {
+    id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    timestampIso: new Date().toISOString(),
+    actorEmail: (options?.actorEmail || BOOTSTRAPPED_SUPER_ADMIN_EMAIL).slice(0, 120),
+    actorRoleAr: (options?.actorRoleAr || 'فريق الإدارة').slice(0, 60),
+    actionType: 'document_review',
+    summaryAr:
+      verificationStatus === DocumentVerificationStatus.APPROVED
+        ? `اعتماد ${targetDoc.labelAr}`
+        : verificationStatus === DocumentVerificationStatus.REPLACEMENT_REQUIRED
+        ? `طلب استبدال ${targetDoc.labelAr}`
+        : `إعادة فحص ${targetDoc.labelAr}`,
+    ...(cleanReason ? { note: cleanReason } : {}),
+  };
+  const nextHistory = sanitizeHistoryEntries([historyEntry, ...(record.statusHistory || [])]);
+
+  try {
+    const batch = writeBatch(db);
+    if (targetDoc.type === 'passport') {
+      batch.update(doc(db, 'applications', record.id), {
+        passportDoc: updatedDocMap,
+        statusHistory: nextHistory,
+        updatedAt: serverTimestamp(),
+      });
+      batch.update(doc(db, 'applicationTracking', trackingKey), {
+        passportVerificationStatus: verificationStatus,
+        passportReplacementReason: cleanReason,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      batch.update(doc(db, 'applications', record.id), {
+        photoDoc: updatedDocMap,
+        statusHistory: nextHistory,
+        updatedAt: serverTimestamp(),
+      });
+      batch.update(doc(db, 'applicationTracking', trackingKey), {
+        photoVerificationStatus: verificationStatus,
+        photoReplacementReason: cleanReason,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, appPath);
+  }
+
+  if (idToken) {
+    try {
+      await fetch(
+        `/api/admin/applications/${encodeURIComponent(record.id)}/documents/${encodeURIComponent(documentId)}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            verificationStatus,
+            ...(cleanReason ? { replacementReason: cleanReason } : {}),
+          }),
+        }
+      );
+    } catch {
+      // Non-fatal mirror to local server storage
+    }
+  }
+
+  return nextHistory;
+}
+
+export async function retryAdminWhatsappConfirmation(
+  record: AdminApplicationRecord,
+  idToken: string | null
+): Promise<{
+  whatsappConfirmation: WhatsappConfirmationState;
+  statusHistory: ApplicationHistoryEntry[];
+  alreadySent: boolean;
+}> {
+  if (!idToken) {
+    throw new Error('يرجى تسجيل الدخول بحساب الإدارة المعتمد لإعادة إرسال الإشعار');
+  }
+
+  const response = await fetch(
+    `/api/admin/applications/${encodeURIComponent(record.id)}/whatsapp/retry`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+    }
+  );
+
+  const body = (await response.json()) as {
+    ok?: boolean;
+    alreadySent?: boolean;
+    whatsappConfirmation?: WhatsappConfirmationState;
+    statusHistory?: ApplicationHistoryEntry[];
+    error?: string;
+  };
+
+  if (!response.ok || !body.ok || !body.whatsappConfirmation) {
+    throw new Error(body.error || 'تعذّر إعادة إرسال إشعار واتساب عبر الخادم');
+  }
+
+  const sanitizedWa = sanitizeWhatsappConfirmation(body.whatsappConfirmation);
+  if (!sanitizedWa) {
+    throw new Error('بيانات حالة إشعار واتساب العائدة من الخادم غير مكتملة');
+  }
+
+  const nextHistory = sanitizeHistoryEntries(
+    Array.isArray(body.statusHistory) ? body.statusHistory : record.statusHistory || []
+  );
+
+  if (!body.alreadySent && record.source === 'cloud_firestore') {
+    const appPath = `applications/${record.id}`;
+    try {
+      await updateDoc(doc(db, 'applications', record.id), {
+        whatsappConfirmation: sanitizedWa,
+        statusHistory: nextHistory,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, appPath);
+    }
+  }
+
+  return {
+    whatsappConfirmation: sanitizedWa,
+    statusHistory: nextHistory,
+    alreadySent: Boolean(body.alreadySent),
+  };
+}
+
+export async function fetchProtectedAdminDocumentBlob(
+  appId: string,
+  docType: 'passport' | 'personal_photo',
+  storedFileName: string | undefined,
+  idToken: string | null
+): Promise<{ blobUrl: string; mimeType: string }> {
+  if (!idToken) {
+    throw new Error('يرجى تسجيل الدخول بحساب الإدارة المعتمد لعرض المستند');
+  }
+
+  if (storedFileName) {
+    try {
+      const response = await fetch(`/api/admin/documents/${encodeURIComponent(storedFileName)}`, {
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+      if (response.ok) {
+        const blob = await response.blob();
+        return {
+          blobUrl: URL.createObjectURL(blob),
+          mimeType: blob.type || 'application/octet-stream',
+        };
+      }
+    } catch {
+      // Fall back to persisted cloud attachment copy in Firestore
+    }
+  }
+
+  const attachmentPath = `applications/${appId}/attachments/${docType}`;
+  try {
+    const snap = await getDoc(doc(db, 'applications', appId, 'attachments', docType));
+    if (snap.exists()) {
+      const data = snap.data() as { dataUrl?: string; mimeType?: string };
+      if (data.dataUrl) {
+        return dataUrlToBlobUrl(data.dataUrl, data.mimeType || 'image/jpeg');
+      }
+    }
+  } catch (err) {
+    try {
+      handleFirestoreError(err, OperationType.GET, attachmentPath);
+    } catch {
+      // Error logged cleanly in structured FirestoreErrorInfo format
+    }
+  }
+
+  throw new Error(
+    'تعذر العثور على نسخة المستند على الخادم أو في النسخة السحابية (الملفات PDF الكبيرة تتوفر عبر الجلسة النشطة للخادم فقط)'
+  );
+}
+
+export function subscribeToStaffDirectory(
+  onStaff: (entries: StaffDirectoryEntry[]) => void,
+  onError: (messageAr: string) => void
+): Unsubscribe {
+  const staffQuery = query(
+    collection(db, 'staffDirectory'),
+    where('ownerAdminEmail', '==', BOOTSTRAPPED_SUPER_ADMIN_EMAIL),
+    limit(100)
+  );
+
+  return onSnapshot(
+    staffQuery,
+    (snapshot) => {
+      const mapped: StaffDirectoryEntry[] = snapshot.docs.map((docSnap) => {
+        const data = docSnap.data() as {
+          staffKey: string;
+          email: string;
+          displayName: string;
+          role: AssignableStaffRole;
+          ownerAdminEmail: string;
+          addedByUid: string;
+          createdAt?: { toDate?: () => Date };
+        };
+        return {
+          staffKey: data.staffKey,
+          email: data.email,
+          displayName: data.displayName,
+          role: data.role,
+          ownerAdminEmail: data.ownerAdminEmail,
+          addedByUid: data.addedByUid,
+          createdAtIso: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : undefined,
+        };
+      });
+      onStaff(mapped);
+    },
+    (error) => {
+      onError('تعذر مزامنة قائمة فريق العمل من قاعدة البيانات السحابية');
+      handleFirestoreError(error, OperationType.LIST, 'staffDirectory');
+    }
+  );
+}
+
+export async function saveStaffDirectoryEntry(params: {
+  email: string;
+  displayName: string;
+  role: AssignableStaffRole;
+  addedByUid: string;
+}): Promise<void> {
+  const normalizedEmail = params.email.trim().toLowerCase();
+  const safeDisplayName = params.displayName.trim().slice(0, 120);
+  const staffKey = computeStaffKey(normalizedEmail);
+  const staffRef = doc(db, 'staffDirectory', staffKey);
+  const path = `staffDirectory/${staffKey}`;
+
+  try {
+    const existingSnap = await getDoc(staffRef);
+    if (existingSnap.exists()) {
+      await updateDoc(staffRef, {
+        displayName: safeDisplayName,
+        role: params.role,
+        updatedAt: serverTimestamp(),
+      });
+      return;
+    }
+
+    await setDoc(staffRef, {
+      staffKey,
+      email: normalizedEmail,
+      displayName: safeDisplayName,
+      role: params.role,
+      ownerAdminEmail: BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+      addedByUid: params.addedByUid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteStaffDirectoryEntry(staffKey: string): Promise<void> {
+  const path = `staffDirectory/${staffKey}`;
+  try {
+    await deleteDoc(doc(db, 'staffDirectory', staffKey));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function fetchAdminProgressiveLeads(
+  idToken: string | null
+): Promise<ProgressiveLeadRecord[]> {
+  if (!idToken) return [];
+  try {
+    const response = await fetch('/api/admin/leads', {
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+      },
+    });
+    if (!response.ok) return [];
+    const body = (await response.json()) as { ok?: boolean; leads?: ProgressiveLeadRecord[] };
+    return body.ok && Array.isArray(body.leads) ? body.leads : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchAdminApplicationsFromApi(
+  idToken: string | null
+): Promise<AdminApplicationRecord[]> {
+  if (!idToken) return [];
+  const response = await fetch('/api/admin/applications', {
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+    },
+  });
+  if (!response.ok) {
+    throw new Error('تعذر تحميل سجل الطلبات من الخادم');
+  }
+  const body = (await response.json()) as {
+    ok?: boolean;
+    applications?: AdminApplicationRecord[];
+  };
+  return body.ok && Array.isArray(body.applications) ? body.applications : [];
+}
+
+export interface BackendHealthDiagnosticResponse {
+  ok: boolean;
+  checkedAtIso: string;
+  services: {
+    database: { status: IntegrationServiceStatus; detail: string };
+    auth: { status: IntegrationServiceStatus; detail: string };
+    uploads: { status: IntegrationServiceStatus; detail: string };
+    notifications: {
+      email: IntegrationServiceStatus;
+      whatsapp: IntegrationServiceStatus;
+    };
+  };
+}
+
+export async function fetchBackendIntegrationHealth(
+  deep = true
+): Promise<BackendHealthDiagnosticResponse> {
+  const response = await fetch(`/api/health${deep ? '?deep=1' : ''}`, {
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw new Error('تعذر الاتصال بنقطة فحص الخادم');
+  }
+  return (await response.json()) as BackendHealthDiagnosticResponse;
+}

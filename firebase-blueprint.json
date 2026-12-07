@@ -1,0 +1,612 @@
+{
+  "entities": {
+    "VisaApplication": {
+      "title": "VisaApplication",
+      "description": "Private customer visa application record containing applicant PII, commercial summary, and uploaded document verification metadata.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique application document identifier.",
+          "minLength": 8,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referenceId": {
+          "type": "string",
+          "description": "Official Nashka reference code (e.g., NSK-2026-123456).",
+          "minLength": 15,
+          "maxLength": 20,
+          "pattern": "^NSK-[0-9]{4}-[0-9]{6}$"
+        },
+        "trackingKey": {
+          "type": "string",
+          "description": "Deterministic SHA-256 key linking to the non-PII tracking projection.",
+          "minLength": 68,
+          "maxLength": 68,
+          "pattern": "^trk_[a-f0-9]{64}$"
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Derived customer identifier.",
+          "minLength": 20,
+          "maxLength": 32,
+          "pattern": "^CUST-NSK-[0-9]{4}-[0-9]{6}$"
+        },
+        "adminOwnerEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Bootstrapped Super Admin owner email used for query-enforced admin listing.",
+          "enum": ["nashkatourism@gmail.com"],
+          "minLength": 23,
+          "maxLength": 23
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Applicant full name as shown in passport.",
+          "minLength": 5,
+          "maxLength": 150
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Applicant phone or WhatsApp contact number.",
+          "minLength": 9,
+          "maxLength": 20,
+          "pattern": "^\\+?[0-9\\s\\-()]{9,20}$"
+        },
+        "nationality": {
+          "type": "string",
+          "description": "Applicant nationality.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "currentProfession": {
+          "type": "string",
+          "description": "Applicant current profession or job title.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "expectedTravelDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Expected travel date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "applicantsCount": {
+          "type": "integer",
+          "description": "Number of applicants in this submission (1 to 20)."
+        },
+        "totalAmountEgp": {
+          "type": "integer",
+          "description": "Total approved visa package price in EGP (applicantsCount * 9500)."
+        },
+        "bankStatementStatus": {
+          "type": "string",
+          "description": "Explanatory bank statement readiness status (not uploaded initially).",
+          "enum": [
+            "available_if_requested",
+            "not_available_currently",
+            "need_consultation"
+          ],
+          "minLength": 17,
+          "maxLength": 25
+        },
+        "explanatoryNotes": {
+          "type": "string",
+          "description": "Optional applicant explanatory notes.",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "dataUsageConsent": {
+          "type": "boolean",
+          "description": "Explicit applicant consent for processing visa application data."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current operational status of the visa application.",
+          "enum": [
+            "new_submission",
+            "documents_under_review",
+            "additional_info_needed",
+            "ready_for_processing",
+            "visa_issued",
+            "rejected"
+          ],
+          "minLength": 8,
+          "maxLength": 25
+        },
+        "passportDoc": {
+          "type": "object",
+          "description": "Passport document metadata and verification state (including optional replacementReason)."
+        },
+        "photoDoc": {
+          "type": "object",
+          "description": "Personal photo metadata and verification state (including optional replacementReason)."
+        },
+        "statusHistory": {
+          "type": "array",
+          "description": "Bounded recent audit log entries (max 20) for status and document review actions."
+        },
+        "whatsappConfirmation": {
+          "type": "object",
+          "description": "Single-send Make.com WhatsApp Business Cloud API order confirmation delivery status and metadata."
+        },
+        "createdAtIso": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 creation timestamp for display formatting.",
+          "minLength": 20,
+          "maxLength": 35
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp enforced via request.time."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp enforced via request.time."
+        }
+      },
+      "required": [
+        "id",
+        "referenceId",
+        "trackingKey",
+        "customerId",
+        "adminOwnerEmail",
+        "fullName",
+        "phoneNumber",
+        "nationality",
+        "currentProfession",
+        "expectedTravelDate",
+        "applicantsCount",
+        "totalAmountEgp",
+        "bankStatementStatus",
+        "explanatoryNotes",
+        "dataUsageConsent",
+        "status",
+        "passportDoc",
+        "photoDoc",
+        "createdAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ApplicationAttachment": {
+      "title": "ApplicationAttachment",
+      "description": "Admin-only cloud attachment copy stored in subcollection under parent application so files survive server restarts within Firestore 1MB limits.",
+      "type": "object",
+      "properties": {
+        "applicationId": {
+          "type": "string",
+          "description": "Parent VisaApplication document ID.",
+          "minLength": 8,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "docType": {
+          "type": "string",
+          "description": "Attachment slot type.",
+          "enum": ["passport", "personal_photo"],
+          "minLength": 8,
+          "maxLength": 14
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Original sanitized file name.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "MIME type of the cloud attachment copy.",
+          "enum": ["image/jpeg", "image/png", "image/webp", "application/pdf"],
+          "minLength": 9,
+          "maxLength": 20
+        },
+        "dataUrl": {
+          "type": "string",
+          "description": "Bounded Base64 Data URL copy stored strictly for admin preview and download.",
+          "minLength": 20,
+          "maxLength": 820000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "applicationId",
+        "docType",
+        "fileName",
+        "mimeType",
+        "dataUrl",
+        "createdAt"
+      ]
+    },
+    "ApplicationTracking": {
+      "title": "ApplicationTracking",
+      "description": "Split non-PII status projection keyed by SHA-256(referenceId + normalized phone) for secure single-document customer tracking without exposing contact PII or files.",
+      "type": "object",
+      "properties": {
+        "trackingKey": {
+          "type": "string",
+          "description": "Deterministic SHA-256 lookup key.",
+          "minLength": 68,
+          "maxLength": 68,
+          "pattern": "^trk_[a-f0-9]{64}$"
+        },
+        "applicationId": {
+          "type": "string",
+          "description": "Parent VisaApplication document ID.",
+          "minLength": 8,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referenceId": {
+          "type": "string",
+          "description": "Official Nashka reference code.",
+          "minLength": 15,
+          "maxLength": 20,
+          "pattern": "^NSK-[0-9]{4}-[0-9]{6}$"
+        },
+        "applicantDisplayName": {
+          "type": "string",
+          "description": "Applicant display name for status confirmation.",
+          "minLength": 2,
+          "maxLength": 150
+        },
+        "applicantsCount": {
+          "type": "integer",
+          "description": "Number of applicants covered by the submission."
+        },
+        "totalAmountEgp": {
+          "type": "integer",
+          "description": "Approved package total in EGP."
+        },
+        "expectedTravelDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Expected travel date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Current operational status of the visa application.",
+          "enum": [
+            "new_submission",
+            "documents_under_review",
+            "additional_info_needed",
+            "ready_for_processing",
+            "visa_issued",
+            "rejected"
+          ],
+          "minLength": 8,
+          "maxLength": 25
+        },
+        "passportVerificationStatus": {
+          "type": "string",
+          "description": "Verification status of passport document.",
+          "enum": ["pending", "approved", "replacement_required"],
+          "minLength": 7,
+          "maxLength": 20
+        },
+        "photoVerificationStatus": {
+          "type": "string",
+          "description": "Verification status of personal photo.",
+          "enum": ["pending", "approved", "replacement_required"],
+          "minLength": 7,
+          "maxLength": 20
+        },
+        "passportReplacementReason": {
+          "type": "string",
+          "description": "Optional reason when passport replacement is requested.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "photoReplacementReason": {
+          "type": "string",
+          "description": "Optional reason when personal photo replacement is requested.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "createdAtIso": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 creation timestamp.",
+          "minLength": 20,
+          "maxLength": 35
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "trackingKey",
+        "applicationId",
+        "referenceId",
+        "applicantDisplayName",
+        "applicantsCount",
+        "totalAmountEgp",
+        "expectedTravelDate",
+        "status",
+        "passportVerificationStatus",
+        "photoVerificationStatus",
+        "createdAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminStaffMember": {
+      "title": "AdminStaffMember",
+      "description": "Authorized Nashka Tourism staff member RBAC record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the staff member.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email address.",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Staff display name.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Assigned administrative role.",
+          "enum": [
+            "super_admin",
+            "visa_operations_manager",
+            "document_reviewer",
+            "customer_support"
+          ],
+          "minLength": 11,
+          "maxLength": 25
+        },
+        "staffKey": {
+          "type": "string",
+          "description": "Optional deterministic SHA-256 reference into staffDirectory for live RBAC verification.",
+          "minLength": 68,
+          "maxLength": 68,
+          "pattern": "^stf_[a-f0-9]{64}$"
+        },
+        "addedByUid": {
+          "type": "string",
+          "description": "UID of the Super Admin who granted access.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of role assignment."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "role",
+        "addedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffDirectoryEntry": {
+      "title": "StaffDirectoryEntry",
+      "description": "Super-Admin-managed staff invitation & RBAC directory keyed by deterministic SHA-256 of normalized Google email.",
+      "type": "object",
+      "properties": {
+        "staffKey": {
+          "type": "string",
+          "description": "Deterministic SHA-256 key (stf_<64hex>).",
+          "minLength": 68,
+          "maxLength": 68,
+          "pattern": "^stf_[a-f0-9]{64}$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Lowercase Google account email address.",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Staff display name.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "description": "Assigned administrative role.",
+          "enum": [
+            "visa_operations_manager",
+            "document_reviewer",
+            "customer_support"
+          ],
+          "minLength": 16,
+          "maxLength": 25
+        },
+        "ownerAdminEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Super Admin owner email for query-enforced listing.",
+          "enum": ["nashkatourism@gmail.com"],
+          "minLength": 23,
+          "maxLength": 23
+        },
+        "addedByUid": {
+          "type": "string",
+          "description": "UID of the Super Admin who added the staff member.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp."
+        }
+      },
+      "required": [
+        "staffKey",
+        "email",
+        "displayName",
+        "role",
+        "ownerAdminEmail",
+        "addedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerTestimonial": {
+      "title": "CustomerTestimonial",
+      "description": "Admin-managed customer testimonial record supporting visibility control, display ordering, customer publication consent, and optional circular portrait avatar.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique testimonial document identifier.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Customer first and last name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "quote": {
+          "type": "string",
+          "description": "Customer review text.",
+          "minLength": 10,
+          "maxLength": 400
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Star rating from 1 to 5."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Optional compressed Base64 portrait data URL or HTTPS image URL.",
+          "minLength": 0,
+          "maxLength": 180000
+        },
+        "displayOrder": {
+          "type": "integer",
+          "description": "Display sort index (0 to 1000)."
+        },
+        "isVisible": {
+          "type": "boolean",
+          "description": "Whether the testimonial is published and visible on the public landing page."
+        },
+        "consentConfirmed": {
+          "type": "boolean",
+          "description": "Confirms explicit customer consent was obtained before publishing name and photo."
+        },
+        "ownerAdminEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Bootstrapped Super Admin owner email for query-enforced admin listing.",
+          "enum": ["nashkatourism@gmail.com"],
+          "minLength": 23,
+          "maxLength": 23
+        },
+        "updatedByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator who created or last edited the testimonial.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp enforced via request.time."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp enforced via request.time."
+        }
+      },
+      "required": [
+        "id",
+        "customerName",
+        "quote",
+        "rating",
+        "avatarUrl",
+        "displayOrder",
+        "isVisible",
+        "consentConfirmed",
+        "ownerAdminEmail",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/applications/{applicationId}": {
+      "schema": "VisaApplication",
+      "description": "Private customer visa applications accessible only to verified Nashka Tourism administrators."
+    },
+    "/applications/{applicationId}/attachments/{docType}": {
+      "schema": "ApplicationAttachment",
+      "description": "Admin-only cloud attachment copies (passport / personal_photo) scoped strictly under parent application."
+    },
+    "/applicationTracking/{trackingKey}": {
+      "schema": "ApplicationTracking",
+      "description": "Split non-PII status documents keyed by SHA-256(referenceId + phoneLast9) for single-document customer tracking."
+    },
+    "/admins/{adminUid}": {
+      "schema": "AdminStaffMember",
+      "description": "Authorized Nashka Tourism administrative staff UID records."
+    },
+    "/staffDirectory/{staffKey}": {
+      "schema": "StaffDirectoryEntry",
+      "description": "Super-Admin-managed staff invitation & RBAC directory keyed by email SHA-256."
+    },
+    "/testimonials/{testimonialId}": {
+      "schema": "CustomerTestimonial",
+      "description": "Admin-managed customer testimonials; publicly readable only when visible and consent-confirmed."
+    }
+  }
+}

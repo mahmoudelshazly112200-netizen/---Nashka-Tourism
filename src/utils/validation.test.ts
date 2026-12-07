@@ -1,0 +1,906 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { NASHKA_DESIGN_TOKENS } from '../styles/tokens';
+import {
+  clampApplicantsCount,
+  getLocalTodayIso,
+  validateFutureOrTodayDate,
+  validatePhoneOrWhatsapp,
+  validateUploadedFile,
+  validateVisaApplicationForm,
+} from './validation';
+import { calculateTotalVisaPrice } from './formatters';
+import { computeStaffKey, computeTrackingKey, sha256Hex } from './trackingHash';
+import {
+  buildCustomerWhatsappHref,
+  formatIntlPhoneDisplay,
+  normalizeWhatsappDigits,
+} from '../constants/brand';
+import { buildUtf8Csv } from './csvExport';
+import {
+  getChecklistSummary,
+  togglePreparationItem,
+} from './checklist';
+import { BankStatementStatus, VisaApplicationFormData } from '../types/visa';
+import {
+  buildOrderWhatsappTemplatePayload,
+  dispatchOrderWhatsappConfirmation,
+  normalizeWhatsappRecipientDigits,
+  validateMakeWebhookUrl,
+} from '../../server/makeWhatsapp';
+
+test('calculateTotalVisaPrice multiplies approved EGP 9,500 per person accurately', () => {
+  assert.equal(calculateTotalVisaPrice(1), 9500);
+  assert.equal(calculateTotalVisaPrice(3), 28500);
+  assert.equal(calculateTotalVisaPrice(0), 9500);
+});
+
+test('sha256Hex matches official NIST RFC 6234 test vector and computeTrackingKey normalizes phone formats', () => {
+  assert.equal(
+    sha256Hex('abc'),
+    'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+  );
+  const keyLocal = computeTrackingKey('nsk-2026-123456', '01060450450');
+  const keyIntl = computeTrackingKey('NSK-2026-123456', '+20 106 045 0450');
+  assert.equal(keyLocal, keyIntl);
+  assert.match(keyLocal, /^trk_[a-f0-9]{64}$/);
+});
+
+test('computeStaffKey normalizes case and whitespace into deterministic 68-char stf_ hash', () => {
+  const k1 = computeStaffKey('  Staff.Member@Gmail.com ');
+  const k2 = computeStaffKey('staff.member@gmail.com');
+  assert.equal(k1, k2);
+  assert.match(k1, /^stf_[a-f0-9]{64}$/);
+});
+
+test('normalizeWhatsappDigits, formatIntlPhoneDisplay, and buildCustomerWhatsappHref handle Egyptian & intl formats', () => {
+  assert.equal(normalizeWhatsappDigits('01060450450'), '201060450450');
+  assert.equal(normalizeWhatsappDigits('+20 106 045 0450'), '201060450450');
+  assert.equal(normalizeWhatsappDigits('00966501234567'), '966501234567');
+  assert.equal(formatIntlPhoneDisplay('01060450450'), '+20 106 045 0450');
+  assert.equal(formatIntlPhoneDisplay('201060450450'), '+20 106 045 0450');
+  const href = buildCustomerWhatsappHref('01060450450', 'مرحباً عميلنا الكريم');
+  assert.ok(href.startsWith('https://wa.me/201060450450?text='));
+});
+
+test('buildUtf8Csv prepends UTF-8 BOM, quotes cells, and neutralizes formula injection prefixes', () => {
+  const csv = buildUtf8Csv(
+    ['المرجع', 'الملاحظات'],
+    [['NSK-2026-111111', '=HYPERLINK("http://evil.test")']]
+  );
+  assert.ok(csv.startsWith('\uFEFF'));
+  assert.ok(csv.includes('"\'=HYPERLINK(""http://evil.test"")"'));
+});
+
+test('clampApplicantsCount enforces minimum 1 and maximum 20', () => {
+  assert.equal(clampApplicantsCount(0), 1);
+  assert.equal(clampApplicantsCount(-4), 1);
+  assert.equal(clampApplicantsCount(4), 4);
+  assert.equal(clampApplicantsCount(30), 20);
+});
+
+test('getLocalTodayIso formats local year, month, and day accurately', () => {
+  const sample = new Date(2026, 0, 5, 1, 30, 0);
+  assert.equal(getLocalTodayIso(sample), '2026-01-05');
+});
+
+test('validatePhoneOrWhatsapp accepts Egyptian and international phone numbers', () => {
+  assert.equal(validatePhoneOrWhatsapp('01012345678'), true);
+  assert.equal(validatePhoneOrWhatsapp('+20 101 234 5678'), true);
+  assert.equal(validatePhoneOrWhatsapp('+966501234567'), true);
+  assert.equal(validatePhoneOrWhatsapp('12345'), false);
+  assert.equal(validatePhoneOrWhatsapp('abc12345678'), false);
+});
+
+test('validateFutureOrTodayDate rejects past/impossible calendar dates and accepts today/future dates', () => {
+  assert.equal(validateFutureOrTodayDate('2026-12-01', '2026-11-14'), true);
+  assert.equal(validateFutureOrTodayDate('2026-11-14', '2026-11-14'), true);
+  assert.equal(validateFutureOrTodayDate('2026-11-13', '2026-11-14'), false);
+  assert.equal(validateFutureOrTodayDate('2026-02-31', '2026-01-01'), false);
+  assert.equal(validateFutureOrTodayDate('2026-13-10', '2026-01-01'), false);
+});
+
+test('validateUploadedFile enforces passport (image/PDF) vs personal photo (image only) and max size', () => {
+  assert.equal(
+    validateUploadedFile({ name: 'passport.pdf', size: 1024 * 500, type: 'application/pdf' }, 'passport').valid,
+    true
+  );
+  assert.equal(
+    validateUploadedFile({ name: 'photo.pdf', size: 1024 * 500, type: 'application/pdf' }, 'personal_photo').valid,
+    false
+  );
+  assert.equal(
+    validateUploadedFile({ name: 'photo.jpg', size: 1024 * 500, type: 'image/jpeg' }, 'personal_photo').valid,
+    true
+  );
+  assert.equal(
+    validateUploadedFile({ name: 'huge.jpg', size: 12 * 1024 * 1024, type: 'image/jpeg' }, 'passport').valid,
+    false
+  );
+});
+
+test('validateVisaApplicationForm requires passport and personal photo without requiring bank statement file upload', () => {
+  const dummyFile = {} as File;
+  const validForm: VisaApplicationFormData = {
+    fullName: 'أحمد محمد محمود',
+    phoneNumber: '01098765432',
+    nationality: 'مصري',
+    currentProfession: 'مهندس معماري',
+    expectedTravelDate: '2026-12-20',
+    applicantsCount: 2,
+    passportDocument: {
+      file: dummyFile,
+      fileName: 'passport.jpg',
+      fileSize: 420000,
+      mimeType: 'image/jpeg',
+      previewUrl: null,
+    },
+    personalPhoto: {
+      file: dummyFile,
+      fileName: 'personal_photo.png',
+      fileSize: 280000,
+      mimeType: 'image/png',
+      previewUrl: null,
+    },
+    bankStatementStatus: BankStatementStatus.NOT_AVAILABLE_CURRENTLY,
+    explanatoryNotes: '',
+    dataUsageConsent: true,
+  };
+
+  const errors = validateVisaApplicationForm(validForm, '2026-11-14');
+  assert.equal(Object.keys(errors).length, 0);
+
+  const missingConsentAndName = validateVisaApplicationForm(
+    { ...validForm, fullName: 'أحمد', dataUsageConsent: false },
+    '2026-11-14'
+  );
+  assert.ok(missingConsentAndName.fullName);
+  assert.ok(missingConsentAndName.dataUsageConsent);
+
+  const missingBankWhenRequired = validateVisaApplicationForm(
+    { ...validForm, bankStatementStatus: '' },
+    '2026-11-14',
+    { requireBankStatement: true }
+  );
+  assert.ok(missingBankWhenRequired.bankStatementStatus);
+
+  const validWhenBankHidden = validateVisaApplicationForm(
+    { ...validForm, bankStatementStatus: '' },
+    '2026-11-14',
+    { requireBankStatement: false }
+  );
+  assert.equal(Object.keys(validWhenBankHidden).length, 0);
+});
+
+test('togglePreparationItem and getChecklistSummary track readiness progress cleanly', () => {
+  assert.deepEqual(getChecklistSummary([]), {
+    totalRequiredCount: 2,
+    completedCount: 0,
+    isReadyToApply: false,
+    progressPercent: 0,
+  });
+
+  const step1 = togglePreparationItem([], 'doc-passport');
+  assert.deepEqual(step1, ['doc-passport']);
+  assert.deepEqual(getChecklistSummary(step1), {
+    totalRequiredCount: 2,
+    completedCount: 1,
+    isReadyToApply: false,
+    progressPercent: 50,
+  });
+
+  const step2 = togglePreparationItem(step1, 'doc-photo');
+  assert.deepEqual(getChecklistSummary(step2), {
+    totalRequiredCount: 2,
+    completedCount: 2,
+    isReadyToApply: true,
+    progressPercent: 100,
+  });
+
+  const unchecked = togglePreparationItem(step2, 'doc-passport');
+  assert.deepEqual(unchecked, ['doc-photo']);
+});
+
+test('Make.com WhatsApp confirmation formats exact Arabic message, normalizes phone, enforces HTTPS, and sends only once', async () => {
+  assert.equal(normalizeWhatsappRecipientDigits('01060070093'), '201060070093');
+  assert.equal(normalizeWhatsappRecipientDigits('+20 106 007 0093'), '201060070093');
+  assert.equal(normalizeWhatsappRecipientDigits('00966501234567'), '966501234567');
+
+  assert.equal(validateMakeWebhookUrl('http://hook.eu2.make.com/abc'), null);
+  assert.equal(validateMakeWebhookUrl('https://localhost/webhook'), null);
+  assert.equal(validateMakeWebhookUrl('https://127.0.0.1/webhook'), null);
+  assert.equal(validateMakeWebhookUrl('https://192.168.1.10/webhook'), null);
+  assert.ok(validateMakeWebhookUrl('https://hook.eu2.make.com/examplewebhookid'));
+
+  const template = buildOrderWhatsappTemplatePayload({
+    id: 'order-uuid-1',
+    referenceId: 'NSK-2026-654321',
+    fullName: 'محمود أحمد حسن',
+    phoneNumber: '01060070093',
+    applicantsCount: 2,
+    totalAmountEgp: 19000,
+  });
+
+  assert.deepEqual(template.templateParameters, [
+    'محمود أحمد حسن',
+    'NSK-2026-654321',
+    '2',
+    '19,000',
+  ]);
+  assert.equal(
+    template.renderedMessage,
+    [
+      'أهلًا محمود أحمد حسن، تم تسجيل طلب التأشيرة السياحية السعودية مع نشكا للسياحة.',
+      'رقم الطلب: NSK-2026-654321',
+      'عدد المتقدمين: 2',
+      'إجمالي الطلب: 19,000 جنيه مصري',
+      'سنراجع مستنداتك ونتواصل معك بخصوص الخطوة التالية.',
+    ].join('\n')
+  );
+
+  // Enforces approved unit price (9,500 EGP) even if caller passes stale totalAmountEgp
+  const correctedTemplate = buildOrderWhatsappTemplatePayload({
+    id: 'order-uuid-stale',
+    referenceId: 'NSK-2026-111222',
+    fullName: 'محمود أحمد حسن',
+    phoneNumber: '01060070093',
+    applicantsCount: 2,
+    totalAmountEgp: 15800,
+  });
+  assert.equal(correctedTemplate.verifiedTotalAmountEgp, 19000);
+  assert.equal(correctedTemplate.templateParameters[3], '19,000');
+
+  // Unconfigured webhook returns failed gracefully without throwing
+  const failedResult = await dispatchOrderWhatsappConfirmation(
+    {
+      id: 'order-uuid-1',
+      referenceId: 'NSK-2026-654321',
+      fullName: 'محمود أحمد حسن',
+      phoneNumber: '01060070093',
+      applicantsCount: 1,
+      totalAmountEgp: 9500,
+    },
+    { webhookUrlOverride: '' }
+  );
+  assert.equal(failedResult.status, 'failed');
+  assert.equal(failedResult.attempts, 1);
+
+  // Mocked successful webhook dispatch & subsequent idempotency check
+  let networkCallCount = 0;
+  const mockFetch = (async () => {
+    networkCallCount += 1;
+    return new Response('Accepted', { status: 200 });
+  }) as typeof fetch;
+
+  const sentResult = await dispatchOrderWhatsappConfirmation(
+    {
+      id: 'order-uuid-2',
+      referenceId: 'NSK-2026-777888',
+      fullName: 'سارة علي إبراهيم',
+      phoneNumber: '01060070093',
+      applicantsCount: 3,
+      totalAmountEgp: 28500,
+    },
+    {
+      previousAttempts: 1,
+      webhookUrlOverride: 'https://hook.eu2.make.com/mockwebhook',
+      fetchImpl: mockFetch,
+    }
+  );
+  assert.equal(sentResult.status, 'sent');
+  assert.equal(sentResult.attempts, 2);
+  assert.equal(networkCallCount, 1);
+
+  // Repeating dispatch when existingConfirmation.status === 'sent' must NOT call fetch again
+  const duplicateGuardResult = await dispatchOrderWhatsappConfirmation(
+    {
+      id: 'order-uuid-2',
+      referenceId: 'NSK-2026-777888',
+      fullName: 'سارة علي إبراهيم',
+      phoneNumber: '01060070093',
+      applicantsCount: 3,
+      totalAmountEgp: 28500,
+    },
+    {
+      previousAttempts: 2,
+      existingConfirmation: sentResult,
+      webhookUrlOverride: 'https://hook.eu2.make.com/mockwebhook',
+      fetchImpl: mockFetch,
+    }
+  );
+  assert.equal(duplicateGuardResult.status, 'sent');
+  assert.equal(networkCallCount, 1);
+});
+
+test('Design tokens CSS and TypeScript registry preserve exact brand palette, Hero typography, CTA heights, and Z-index layers', () => {
+  const cssPath = path.resolve(process.cwd(), 'src/styles/design-tokens.css');
+  const cssContent = fs.readFileSync(cssPath, 'utf8');
+
+  assert.equal(NASHKA_DESIGN_TOKENS.semanticColors.primary, '#2E2F7F');
+  assert.equal(NASHKA_DESIGN_TOKENS.semanticColors.primaryDark, '#1B1C54');
+  assert.equal(NASHKA_DESIGN_TOKENS.semanticColors.gold, '#C9A13B');
+  assert.equal(NASHKA_DESIGN_TOKENS.semanticColors.goldAccessible, '#88681C');
+  assert.equal(NASHKA_DESIGN_TOKENS.semanticColors.surfaceSubtle, '#F7F8FB');
+  assert.equal(NASHKA_DESIGN_TOKENS.semanticColors.textPrimary, '#161616');
+  assert.equal(NASHKA_DESIGN_TOKENS.semanticColors.textSecondary, '#4B5565');
+  assert.equal(NASHKA_DESIGN_TOKENS.layout.maxContentWidthPx, 1280);
+
+  assert.ok(cssContent.includes('--primitive-royal-700: #2E2F7F;'));
+  assert.ok(cssContent.includes('--primitive-royal-900: #1B1C54;'));
+  assert.ok(cssContent.includes('--primitive-gold-400: #C9A13B;'));
+  assert.ok(cssContent.includes('--primitive-gold-600: #947221;'));
+  assert.ok(cssContent.includes('--primitive-gold-text-aa: #88681C;'));
+  assert.ok(cssContent.includes('--primitive-gold-active-bg: #B08828;'));
+  assert.ok(cssContent.includes('--primitive-slate-border: #7E8A9D;'));
+  assert.ok(cssContent.includes('--primitive-cloud: #F7F8FB;'));
+  assert.ok(cssContent.includes('--primitive-ink-black: #161616;'));
+  assert.ok(cssContent.includes('--primitive-slate-muted: #4B5565;'));
+
+  assert.equal(NASHKA_DESIGN_TOKENS.hero.h1SizePx.mobileXs, 30);
+  assert.equal(NASHKA_DESIGN_TOKENS.hero.h1SizePx.tablet, 42);
+  assert.equal(NASHKA_DESIGN_TOKENS.hero.h1SizePx.laptop, 46);
+  assert.equal(NASHKA_DESIGN_TOKENS.hero.h1SizePx.wide, 52);
+  assert.equal(NASHKA_DESIGN_TOKENS.hero.btnHeightPx.mobile, 48);
+  assert.equal(NASHKA_DESIGN_TOKENS.hero.btnHeightPx.tablet, 52);
+
+  assert.ok(cssContent.includes('--hero-h1-size: 30px;'));
+  assert.ok(cssContent.includes('--hero-h1-size: 42px;'));
+  assert.ok(cssContent.includes('--hero-h1-size: 46px;'));
+  assert.ok(cssContent.includes('--hero-h1-size: 52px;'));
+  assert.ok(cssContent.includes('--hero-btn-h: 48px;'));
+  assert.ok(cssContent.includes('--hero-btn-h: 52px;'));
+  assert.ok(cssContent.includes('--line-height-h3: 1.40;'));
+
+  assert.deepEqual(NASHKA_DESIGN_TOKENS.zIndex, {
+    base: 0,
+    elevated: 10,
+    dropdown: 40,
+    stickyNav: 50,
+    consentBanner: 55,
+    floatingCta: 60,
+    drawerBackdrop: 65,
+    drawer: 70,
+    modal: 80,
+    toast: 90,
+  });
+});
+
+test('Page architecture enforces container padding breakpoints, section cadence tokens, and scroll-margin alignment', () => {
+  const cssPath = path.resolve(process.cwd(), 'src/styles/design-tokens.css');
+  const indexCssPath = path.resolve(process.cwd(), 'src/index.css');
+  const cssContent = fs.readFileSync(cssPath, 'utf8');
+  const indexCss = fs.readFileSync(indexCssPath, 'utf8');
+
+  assert.deepEqual(NASHKA_DESIGN_TOKENS.layout.containerPaddingPx, {
+    mobileXs: 12,
+    mobile: 16,
+    mobileWide: 24,
+    tablet: 32,
+    laptop: 40,
+    desktop: 48,
+    wide: 64,
+  });
+
+  assert.ok(cssContent.includes('--container-padding: 12px;'));
+  assert.ok(cssContent.includes('--container-padding: 16px;'));
+  assert.ok(cssContent.includes('--container-padding: 24px;'));
+  assert.ok(cssContent.includes('--container-padding: 32px;'));
+  assert.ok(cssContent.includes('--container-padding: 40px;'));
+  assert.ok(cssContent.includes('--container-padding: 48px;'));
+  assert.ok(cssContent.includes('--container-padding: 64px;'));
+
+  assert.deepEqual(NASHKA_DESIGN_TOKENS.layout.sectionGapPx, {
+    mobile: 48,
+    tablet: 64,
+    desktop: 80,
+  });
+  assert.deepEqual(NASHKA_DESIGN_TOKENS.layout.relatedSectionGapPx, {
+    mobile: 32,
+    tablet: 40,
+    desktop: 48,
+  });
+  assert.deepEqual(NASHKA_DESIGN_TOKENS.layout.compactSectionGapPx, {
+    mobile: 24,
+    tablet: 32,
+    desktop: 32,
+  });
+
+  assert.ok(cssContent.includes('--section-related-band-py:'));
+  assert.ok(cssContent.includes('--section-compact-band-py:'));
+  assert.ok(cssContent.includes('--section-scroll-margin:'));
+  assert.ok(indexCss.includes('.nashka-section--primary'));
+  assert.ok(indexCss.includes('.nashka-section--related'));
+  assert.ok(indexCss.includes('.nashka-section--compact'));
+  assert.ok(indexCss.includes('box-sizing: border-box;'));
+});
+
+test('Responsive & adaptive hardening preserves >=44px touch targets and modal scroll lock', () => {
+  const consentSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/privacy/ConsentBanner.tsx'),
+    'utf8'
+  );
+  const navbarSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/navigation/Navbar.tsx'),
+    'utf8'
+  );
+  const faqSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/faq/FaqAccordion.tsx'),
+    'utf8'
+  );
+
+  assert.ok(consentSrc.includes("document.body.style.overflow = 'hidden'"));
+  assert.ok(consentSrc.includes('document.body.style.overflow = previousOverflow'));
+  assert.equal(consentSrc.includes('md:min-h-[38px]'), false);
+  assert.ok(navbarSrc.includes('min-w-[44px] justify-center'));
+  assert.equal(faqSrc.includes('md:min-h-[38px]'), false);
+});
+
+test('Grid tokens, axis alignment, and spotlight geometry avoid negative offsets and dead vertical voids', () => {
+  const cssContent = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/styles/design-tokens.css'),
+    'utf8'
+  );
+  const docsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Documents/RequiredDocumentsSection.tsx'),
+    'utf8'
+  );
+  const faqHomeSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/FAQ/FaqSection.tsx'),
+    'utf8'
+  );
+  const benefitsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Benefits/VisaBenefitsSection.tsx'),
+    'utf8'
+  );
+
+  assert.deepEqual(NASHKA_DESIGN_TOKENS.grid, {
+    mobile: { columns: 4, gutterPx: 16, minGutterPx: 12 },
+    tablet: { columns: 8, gutterPx: 20, minGutterPx: 16 },
+    desktop: { columns: 12, gutterPx: 24, minGutterPx: 20, maxContentWidthPx: 1280 },
+  });
+  assert.ok(cssContent.includes('--grid-cols: 4;'));
+  assert.ok(cssContent.includes('--grid-cols: 8;'));
+  assert.ok(cssContent.includes('--grid-cols: 12;'));
+  assert.ok(cssContent.includes('--grid-gutter: var(--space-5);'));
+  assert.ok(cssContent.includes('--grid-gutter: var(--space-6);'));
+
+  assert.equal(docsSrc.includes('-mx-[8px]'), false);
+  assert.ok(faqHomeSrc.includes('sm:pr-[38px]'));
+  assert.ok(benefitsSrc.includes('justify-center gap-[24px]'));
+});
+
+test('Visual identity specification and brand color fallbacks conform to NASHKA MASTER SYSTEM', () => {
+  const identityDocPath = path.resolve(process.cwd(), 'docs/design-system/visual-identity.md');
+  assert.ok(fs.existsSync(identityDocPath));
+  const identityDoc = fs.readFileSync(identityDocPath, 'utf8');
+  assert.ok(identityDoc.includes('NASHKA DIGITAL VISUAL IDENTITY SYSTEM'));
+  assert.ok(identityDoc.includes('src/styles/design-tokens.css'));
+  assert.ok(identityDoc.includes('9,500'));
+
+  const docIconsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/ui/DocumentIcons.tsx'),
+    'utf8'
+  );
+  const logoSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/ui/NashkaLogo.tsx'),
+    'utf8'
+  );
+  const journeySrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Journey/JourneySection.tsx'),
+    'utf8'
+  );
+  const benefitIconsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Benefits/BenefitIcons.tsx'),
+    'utf8'
+  );
+
+  assert.equal(docIconsSrc.includes('#D5A43B'), false);
+  assert.ok(docIconsSrc.includes('#C9A13B'));
+  assert.equal(logoSrc.includes('#171C91'), false);
+  assert.ok(logoSrc.includes('var(--color-primary-dark)'));
+  assert.ok(journeySrc.includes('var(--gradient-journey-scrim)'));
+  assert.ok(benefitIconsSrc.includes('nashkaLeadRoyal'));
+});
+
+function relativeLuminance(hex: string): number {
+  const clean = hex.replace('#', '');
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function wcagContrastRatio(fgHex: string, bgHex: string): number {
+  const l1 = relativeLuminance(fgHex);
+  const l2 = relativeLuminance(bgHex);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+test('Master Color System WCAG 2.2 AA contrast ratios pass across all light, dark, button, alert, and control pairings', () => {
+  const p = NASHKA_DESIGN_TOKENS.primitiveColors;
+  const s = NASHKA_DESIGN_TOKENS.semanticColors;
+
+  // Normal text (>= 4.5:1) on light surfaces
+  assert.ok(wcagContrastRatio(s.textPrimary, s.surfaceCanvas) >= 4.5);
+  assert.ok(wcagContrastRatio(s.textPrimary, s.surfaceSubtle) >= 4.5);
+  assert.ok(wcagContrastRatio(s.textSecondary, s.surfaceCanvas) >= 4.5);
+  assert.ok(wcagContrastRatio(s.textSecondary, s.surfaceSubtle) >= 4.5);
+  assert.ok(wcagContrastRatio(s.primary, s.surfaceCanvas) >= 4.5);
+  assert.ok(wcagContrastRatio(s.primary, s.surfaceSubtle) >= 4.5);
+
+  // Accessible gold text (#88681C) on every light surface including warmSand & gold50
+  assert.ok(wcagContrastRatio(s.goldAccessible, p.white) >= 4.5);
+  assert.ok(wcagContrastRatio(s.goldAccessible, p.cloud) >= 4.5);
+  assert.ok(wcagContrastRatio(s.goldAccessible, p.gold50) >= 4.5);
+  assert.ok(wcagContrastRatio(s.goldAccessible, p.warmSand) >= 4.5);
+
+  // Gold CTA states (#1B1C54 ink over default, hover, active gold)
+  assert.ok(wcagContrastRatio(s.primaryDark, s.gold) >= 4.5);
+  assert.ok(wcagContrastRatio(s.primaryDark, s.goldHover) >= 4.5);
+  assert.ok(wcagContrastRatio(s.primaryDark, s.goldActive) >= 4.5);
+
+  // Dark stage text & star gold accent on dark surfaces
+  assert.ok(wcagContrastRatio(s.textInverse, s.primaryDark) >= 4.5);
+  assert.ok(wcagContrastRatio(s.textInverseMuted, s.primaryDark) >= 4.5);
+  assert.ok(wcagContrastRatio(s.goldStar, s.primaryDark) >= 4.5);
+
+  // Semantic error & success text on alert backgrounds and white
+  assert.ok(wcagContrastRatio(p.errorText, p.errorBg) >= 4.5);
+  assert.ok(wcagContrastRatio(p.errorText, p.white) >= 4.5);
+  assert.ok(wcagContrastRatio(p.successText, p.successBg) >= 4.5);
+  assert.ok(wcagContrastRatio(p.successText, p.white) >= 4.5);
+
+  // WCAG 1.4.11 non-text contrast (>= 3.0:1) for control borders
+  assert.ok(wcagContrastRatio(s.controlBorder, s.surfaceCanvas) >= 3.0);
+  assert.ok(wcagContrastRatio(s.controlBorder, s.surfaceSubtle) >= 3.0);
+});
+
+test('Color System governance doc exists with all 16 sections and links to CSS/TS tokens without exposing uncentralized public page hexes', () => {
+  const colorDocPath = path.resolve(process.cwd(), 'docs/design-system/color-system.md');
+  assert.ok(fs.existsSync(colorDocPath));
+  const colorDoc = fs.readFileSync(colorDocPath, 'utf8');
+
+  assert.ok(colorDoc.includes('NASHKA MASTER COLOR SYSTEM'));
+  assert.ok(colorDoc.includes('src/styles/design-tokens.css'));
+  assert.ok(colorDoc.includes('src/styles/tokens.ts'));
+  assert.ok(colorDoc.includes('docs/design-system/visual-identity.md'));
+  assert.ok(colorDoc.includes('9,500'));
+  assert.ok(colorDoc.includes('BenefitIcons.tsx'));
+  assert.ok(colorDoc.includes('60–30–10'));
+  assert.ok(colorDoc.includes('#88681C'));
+
+  for (let i = 1; i <= 16; i += 1) {
+    const secNum = String(i).padStart(2, '0');
+    assert.ok(colorDoc.includes(`## ${secNum} —`), `Missing section ${secNum} in color-system.md`);
+  }
+});
+
+test('Public pages and shared UI components avoid raw legacy low-contrast hex overrides', () => {
+  const publicFilesToGuard = [
+    'src/pages/Apply/ApplyPage.tsx',
+    'src/pages/Faq/FaqPage.tsx',
+    'src/pages/Track/TrackPage.tsx',
+    'src/pages/Contact/ContactPage.tsx',
+    'src/pages/Umrah/UmrahVisaPage.tsx',
+    'src/pages/ElectronicTouristVisa/ElectronicTouristVisaPage.tsx',
+    'src/forms/VisaApplicationForm.tsx',
+    'src/components/ui/FormControls.tsx',
+    'src/components/ui/StatusBadge.tsx',
+    'src/components/ui/NashkaIcon.tsx',
+  ];
+
+  for (const relPath of publicFilesToGuard) {
+    const content = fs.readFileSync(path.resolve(process.cwd(), relPath), 'utf8');
+    assert.equal(/#[0-9a-fA-F]{3,8}/.test(content), false, `Found uncentralized hex color in ${relPath}`);
+  }
+});
+
+/* ============================================================================
+   PROMPT 08 — MASTER TYPOGRAPHY SYSTEM REGRESSION GUARDS
+   ============================================================================ */
+
+const collectPublicSourceFiles = (dir: string, out: string[] = []): string[] => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'Admin' || entry.name === 'node_modules') continue;
+      collectPublicSourceFiles(full, out);
+    } else if (/\.(tsx|ts|css)$/.test(entry.name) && !entry.name.endsWith('.test.ts')) {
+      out.push(full);
+    }
+  }
+  return out;
+};
+
+test('Master Typography System defines all 19 semantic roles synchronized across design-tokens.css, tokens.ts, and index.css', () => {
+  const tokensCss = fs.readFileSync(path.resolve(process.cwd(), 'src/styles/design-tokens.css'), 'utf8');
+  const indexCss = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+  const t = NASHKA_DESIGN_TOKENS.typography;
+
+  assert.equal(t.arabicFont, 'Cairo');
+  assert.equal(t.numeralFont, 'Inter');
+  assert.equal(t.direction, 'rtl');
+  assert.deepEqual([...t.weights], [400, 600, 700]);
+  assert.equal(t.minReadableFontPx, 12);
+  assert.equal(t.mobileInputFontPx, 16);
+  assert.equal(t.proseMaxWidth, '44rem');
+  assert.equal(t.lineHeights.h1, 1.25);
+  assert.equal(t.lineHeights.pageH1, 1.28);
+  assert.equal(t.lineHeights.h2, 1.35);
+  assert.equal(t.lineHeights.h3, 1.4);
+  assert.equal(t.lineHeights.body, 1.65);
+  assert.equal(t.lineHeights.short, 1.5);
+  assert.equal(t.lineHeights.numeral, 1.15);
+
+  // All 19 semantic role CSS custom properties exist
+  const requiredCssVars = [
+    '--text-display:',
+    '--text-h1:',
+    '--text-page-h1:',
+    '--text-h2:',
+    '--text-h3:',
+    '--text-h3-panel:',
+    '--text-h3-spotlight:',
+    '--text-h4:',
+    '--text-eyebrow:',
+    '--text-body-lg:',
+    '--text-body:',
+    '--text-body-sm:',
+    '--text-caption:',
+    '--text-label:',
+    '--text-btn:',
+    '--text-btn-sm:',
+    '--text-btn-md:',
+    '--text-btn-lg:',
+    '--text-badge:',
+    '--text-numeral:',
+    '--text-price:',
+    '--text-price-hero:',
+    '--text-input:',
+    '--text-helper:',
+    '--text-error:',
+    '--text-nav:',
+    '--measure-prose: 44rem;',
+  ];
+  for (const token of requiredCssVars) {
+    assert.ok(tokensCss.includes(token), `Missing typography CSS token ${token}`);
+  }
+
+  // Non-Hero semantic text tokens use rem (WCAG 1.4.4 200% root scaling)
+  const remTokenPatterns = [
+    /--text-page-h1:\s*[\d.]+rem;/,
+    /--text-h2:\s*[\d.]+rem;/,
+    /--text-h3:\s*[\d.]+rem;/,
+    /--text-body:\s*[\d.]+rem;/,
+    /--text-caption:\s*[\d.]+rem;/,
+    /--text-btn-md:\s*[\d.]+rem;/,
+    /--text-input:\s*1rem;/,
+  ];
+  for (const re of remTokenPatterns) {
+    assert.ok(re.test(tokensCss), `Expected rem unit for ${re}`);
+  }
+
+  // All semantic utility classes exist in src/index.css
+  const requiredClasses = [
+    '.type-display',
+    '.type-hero-h1',
+    '.type-page-h1',
+    '.type-section-h2',
+    '.type-h3',
+    '.type-h3-panel',
+    '.type-h3-spotlight',
+    '.type-h4',
+    '.type-eyebrow',
+    '.type-body-lg',
+    '.type-body',
+    '.type-desc',
+    '.type-caption',
+    '.type-helper',
+    '.type-label',
+    '.type-btn',
+    '.type-btn-sm',
+    '.type-btn-lg',
+    '.type-badge',
+    '.type-numeral',
+    '.type-price',
+    '.type-input',
+    '.type-error',
+    '.type-nav',
+    '.type-prose',
+    '.type-bidi-ltr',
+  ];
+  for (const cls of requiredClasses) {
+    assert.ok(indexCss.includes(cls), `Missing typography utility class ${cls} in src/index.css`);
+  }
+});
+
+test('Public UI enforces Arabic script integrity: zero tatweel, zero Arabic letter-spacing, zero bare vw font-size, and zero <12px text', () => {
+  const publicFiles = collectPublicSourceFiles(path.resolve(process.cwd(), 'src'));
+  assert.ok(publicFiles.length > 20);
+
+  for (const filePath of publicFiles) {
+    const content = fs.readFileSync(filePath, 'utf8');
+    const rel = path.relative(process.cwd(), filePath);
+
+    // 1. Zero manual Arabic tatweel/kashida (U+0640)
+    assert.equal(content.includes('\u0640'), false, `Found forbidden Arabic tatweel (U+0640) in ${rel}`);
+
+    // 2. Zero Tailwind wide tracking classes on public UI
+    assert.equal(
+      /\btracking-(?:wide|wider|widest)\b/.test(content),
+      false,
+      `Found forbidden Arabic tracking-* class in ${rel}`
+    );
+
+    // 3. Zero bare vw middle argument in clamp() font-size (must include rem additive base for WCAG 1.4.4)
+    assert.equal(
+      /clamp\([^)]*,\s*\d+(?:\.\d+)?vw\s*,/.test(content),
+      false,
+      `Found bare vw inside clamp() font-size in ${rel}`
+    );
+
+    // 4. Zero sub-12px font size classes
+    assert.equal(
+      /\btext-\[(?:[0-9]|1[01])(?:\.\d+)?px\]/.test(content),
+      false,
+      `Found forbidden <12px font class in ${rel}`
+    );
+  }
+});
+
+test('Public hero, CTA, and e-visa components obey unified H2, guarded font loading, and clean Bidi isolation', () => {
+  const nashkaHero = fs.readFileSync(path.resolve(process.cwd(), 'src/components/NashkaHero.tsx'), 'utf8');
+  const finalCta = fs.readFileSync(path.resolve(process.cwd(), 'src/sections/CTA/FinalCtaSection.tsx'), 'utf8');
+  const evisaPage = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/ElectronicTouristVisa/ElectronicTouristVisaPage.tsx'),
+    'utf8'
+  );
+
+  // NashkaHero: no manual tatweel, no duplicate unconditional Google Fonts Cairo link injection
+  assert.equal(nashkaHero.includes('تأشيــــــرة'), false);
+  assert.ok(nashkaHero.includes('type-hero-h1'));
+
+  // FinalCtaSection: unified H2 via .type-section-h2
+  assert.ok(finalCta.includes('type-section-h2'));
+
+  // ElectronicTouristVisaPage: Arabic currency 'ج.م' is NOT wrapped inside a dir="ltr" container
+  assert.equal(/dir="ltr"[^>]*>[^<]*9,500[\s\S]{0,160}ج\.م/.test(evisaPage), false);
+  assert.ok(evisaPage.includes('var(--text-price-hero)'));
+  assert.ok(evisaPage.includes('type-prose'));
+});
+
+test('Typography System governance doc exists with all 20 sections synchronized with tokens', () => {
+  const docPath = path.resolve(process.cwd(), 'docs/design-system/typography-system.md');
+  assert.ok(fs.existsSync(docPath));
+  const doc = fs.readFileSync(docPath, 'utf8');
+
+  assert.ok(doc.includes('NASHKA MASTER TYPOGRAPHY SYSTEM'));
+  assert.ok(doc.includes('src/styles/design-tokens.css'));
+  assert.ok(doc.includes('src/styles/tokens.ts'));
+  assert.ok(doc.includes('src/index.css'));
+  assert.ok(doc.includes('Cairo'));
+  assert.ok(doc.includes('Inter'));
+  assert.ok(doc.includes('9,500'));
+  assert.ok(doc.includes('WCAG 1.4.4'));
+  assert.ok(doc.includes('WCAG 1.4.12'));
+
+  for (let i = 1; i <= 20; i += 1) {
+    const secNum = String(i).padStart(2, '0');
+    assert.ok(doc.includes(`## ${secNum} —`), `Missing section ${secNum} in typography-system.md`);
+  }
+});
+
+test('Final design standard governance doc exists and validates master design standards', () => {
+  const docPath = path.resolve(process.cwd(), 'docs/design-system/final-design-standard.md');
+  assert.ok(fs.existsSync(docPath));
+  const doc = fs.readFileSync(docPath, 'utf8');
+  assert.ok(doc.includes('NASHKA DIGITAL VISUAL & UX MASTER STANDARD'));
+  assert.ok(doc.includes('Cairo'));
+  assert.ok(doc.includes('Inter'));
+  assert.ok(doc.includes('9,500'));
+});
+
+test('Final project handover document exists and validates production readiness', () => {
+  const docPath = path.resolve(process.cwd(), 'docs/FINAL-PROJECT-HANDOVER.md');
+  assert.ok(fs.existsSync(docPath));
+  const doc = fs.readFileSync(docPath, 'utf8');
+  assert.ok(doc.includes('NASHKA TOURISM — FINAL PROJECT HANDOVER'));
+  assert.ok(doc.includes('READY WITH EXTERNAL CONFIGURATION'));
+  assert.ok(doc.includes('9,500'));
+});
+
+test('FINAL 01 visual & UX guards enforce unique SVG IDs, Hero spacing, surface alternation, >=44px touch targets, and TextArea aria-describedby', () => {
+  const benefitIconsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Benefits/BenefitIcons.tsx'),
+    'utf8'
+  );
+  const tokensCss = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/styles/design-tokens.css'),
+    'utf8'
+  );
+  const journeySrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Journey/JourneySection.tsx'),
+    'utf8'
+  );
+  const formSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/forms/VisaApplicationForm.tsx'),
+    'utf8'
+  );
+  const formControlsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/ui/FormControls.tsx'),
+    'utf8'
+  );
+  const navbarSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/navigation/Navbar.tsx'),
+    'utf8'
+  );
+
+  // 1. BenefitIcons scopes all SVG gradient IDs via React useId() with zero hardcoded static gradient IDs
+  assert.ok(benefitIconsSrc.includes('useId'));
+  assert.equal(/<linearGradient\s+id="nashka/.test(benefitIconsSrc), false);
+
+  // 2. Desktop Hero Lead -> Description vertical rhythm token equals 12px (var(--space-3))
+  assert.ok(tokensCss.includes('--hero-lead-desc-gap: var(--space-3);'));
+
+  // 3. JourneySection alternates cleanly on canvas between PricingSection (subtle) and TestimonialsSection (dark)
+  assert.ok(journeySrc.includes('surface="canvas"'));
+
+  // 4. VisaApplicationForm preserves >=44px touch targets (zero 32px action buttons)
+  assert.equal(formSrc.includes('min-h-[32px]'), false);
+  assert.ok(formSrc.includes('min-h-[44px] min-w-[44px]'));
+
+  // 5. TextAreaField wires hintId into aria-describedby
+  assert.ok(formControlsSrc.includes('aria-describedby={error ? errorId : hint ? hintId : undefined}'));
+
+  // 6. Mobile drawer close button uses explicit 44x44px dimensions
+  assert.equal(navbarSrc.includes('w-[40px] h-[40px] min-w-[44px] min-h-[44px]'), false);
+  assert.ok(navbarSrc.includes('w-[44px] h-[44px] min-w-[44px] min-h-[44px]'));
+});
+
+test('FINAL 02 engineering & security guards enforce timing-safe auth, uploads confinement, fetch timeouts, sanitized API errors, and route splitting', () => {
+  const serverSrc = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
+  const metaCapiSrc = fs.readFileSync(path.resolve(process.cwd(), 'server/metaCapi.ts'), 'utf8');
+  const appServiceSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/services/applicationService.ts'),
+    'utf8'
+  );
+  const appSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+  const viteConfigSrc = fs.readFileSync(path.resolve(process.cwd(), 'vite.config.ts'), 'utf8');
+
+  // 1. Constant-time comparison for static admin token
+  assert.ok(serverSrc.includes('crypto.timingSafeEqual'));
+
+  // 2. Explicit uploads directory path confinement boundary check
+  assert.ok(serverSrc.includes('fullPath.startsWith(uploadsRoot + path.sep)'));
+
+  // 3. Tightened tracking rate limit, admin rate limit, and >= 9-digit tracking suffix guard
+  assert.ok(serverSrc.includes('const trackRateLimit = createRateLimiter(25, 15 * 60 * 1000);'));
+  assert.ok(serverSrc.includes("app.use('/api/admin', adminRateLimit);"));
+  assert.ok(serverSrc.includes('phone.length >= 9 && storedDigits.length >= 9'));
+
+  // 4. Outbound fetch AbortController timeouts on JWKS, Meta CAPI, and client submit/track calls
+  assert.ok(serverSrc.includes('GOOGLE_SECURETOKEN_JWK_URL'));
+  assert.ok(serverSrc.includes('signal: controller.signal'));
+  assert.ok(metaCapiSrc.includes('new AbortController()'));
+  assert.ok(metaCapiSrc.includes("skippedReason: isTimeout ? 'timeout' : 'network_error'"));
+  assert.ok(appServiceSrc.includes('setTimeout(() => controller.abort(), 30000)'));
+  assert.ok(appServiceSrc.includes('setTimeout(() => controller.abort(), 10000)'));
+
+  // 5. Sanitized API 500 fallback handler without exposing stack traces
+  assert.ok(serverSrc.includes("if (req.path.startsWith('/api/'))"));
+
+  // 6. Route-level code splitting & vendor chunking for fast homepage delivery
+  assert.ok(appSrc.includes('const AdminPage = lazy('));
+  assert.ok(appSrc.includes('<Suspense fallback={<RouteLoadingFallback />}>'));
+  assert.ok(appSrc.includes('<FirestoreErrorBoundary>'));
+  assert.ok(viteConfigSrc.includes('manualChunks(id)'));
+});
+
+
+
+

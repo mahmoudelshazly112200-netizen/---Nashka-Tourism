@@ -1,0 +1,782 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // =========================================================================
+    // 1. GLOBAL SAFETY NET (Default Deny Catch-All)
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // 2. GLOBAL HARDENED PRIMITIVES
+    // =========================================================================
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 4
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTrackingKey(key) {
+      return key is string
+        && key.size() == 68
+        && key.matches('^trk_[a-f0-9]{64}$');
+    }
+
+    function isValidStaffKey(key) {
+      return key is string
+        && key.size() == 68
+        && key.matches('^stf_[a-f0-9]{64}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email == 'nashkatourism@gmail.com';
+    }
+
+    function isLiveInvitedStaff() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && 'staffKey' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data
+        && isValidStaffKey(get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.staffKey)
+        && exists(/databases/$(database)/documents/staffDirectory/$(get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.staffKey))
+        && get(/databases/$(database)/documents/staffDirectory/$(get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.staffKey)).data.email == request.auth.token.email;
+    }
+
+    function liveInvitedRole() {
+      return get(/databases/$(database)/documents/staffDirectory/$(get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.staffKey)).data.role;
+    }
+
+    function isLegacyAdminUid() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && !('staffKey' in get(/databases/$(database)/documents/admins/$(request.auth.uid)).data);
+    }
+
+    function isAuthorizedAdmin() {
+      return isBootstrappedAdmin() || isLiveInvitedStaff() || isLegacyAdminUid();
+    }
+
+    function canUpdateApplicationStatus() {
+      return isBootstrappedAdmin()
+        || (isLiveInvitedStaff() && liveInvitedRole() == 'visa_operations_manager')
+        || (isLegacyAdminUid() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'visa_operations_manager');
+    }
+
+    function canReviewDocuments() {
+      return isBootstrappedAdmin()
+        || (isLiveInvitedStaff() && liveInvitedRole() in ['visa_operations_manager', 'document_reviewer'])
+        || (isLegacyAdminUid() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['visa_operations_manager', 'document_reviewer']);
+    }
+
+    function canManageCustomers() {
+      return isBootstrappedAdmin()
+        || (isLiveInvitedStaff() && liveInvitedRole() in ['visa_operations_manager', 'customer_support'])
+        || (isLegacyAdminUid() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['visa_operations_manager', 'customer_support']);
+    }
+
+    // =========================================================================
+    // 3. ENTITY VALIDATION BLUEPRINTS (Synced with firebase-blueprint.json)
+    // =========================================================================
+    function isValidApplicationStatus(status) {
+      return status in [
+        'new_submission',
+        'documents_under_review',
+        'additional_info_needed',
+        'ready_for_processing',
+        'visa_issued',
+        'rejected'
+      ];
+    }
+
+    function isValidDocVerificationStatus(status) {
+      return status in ['pending', 'approved', 'replacement_required'];
+    }
+
+    function isValidDocumentMap(docMap, expectedType) {
+      return docMap is map
+        && docMap.keys().hasOnly([
+          'id',
+          'type',
+          'labelAr',
+          'fileName',
+          'storedFileName',
+          'fileSizeBytes',
+          'mimeType',
+          'verificationStatus',
+          'replacementReason'
+        ])
+        && isValidId(docMap.id)
+        && docMap.type == expectedType
+        && docMap.labelAr is string && docMap.labelAr.size() >= 2 && docMap.labelAr.size() <= 60
+        && docMap.fileName is string && docMap.fileName.size() >= 1 && docMap.fileName.size() <= 160
+        && docMap.storedFileName is string && docMap.storedFileName.size() <= 120
+        && docMap.storedFileName.matches('^[0-9]+-[0-9a-f\\-]+\\.(jpg|jpeg|png|webp|pdf|bin)$')
+        && docMap.fileSizeBytes is int && docMap.fileSizeBytes > 0 && docMap.fileSizeBytes <= 10485760
+        && docMap.mimeType is string && docMap.mimeType.size() <= 40
+        && isValidDocVerificationStatus(docMap.verificationStatus)
+        && (!('replacementReason' in docMap) || (docMap.replacementReason is string && docMap.replacementReason.size() <= 300));
+    }
+
+    function isValidWhatsappConfirmation(wa) {
+      return wa is map
+        && wa.keys().hasOnly([
+          'status',
+          'idempotencyKey',
+          'recipientPhone',
+          'attempts',
+          'lastAttemptAtIso',
+          'sentAtIso',
+          'failureReason',
+          'templateParameters',
+          'messagePreview'
+        ])
+        && wa.status in ['sent', 'failed']
+        && wa.idempotencyKey is string && wa.idempotencyKey.size() <= 80
+        && wa.recipientPhone is string && wa.recipientPhone.size() <= 24
+        && wa.attempts is int && wa.attempts >= 1 && wa.attempts <= 50
+        && wa.lastAttemptAtIso is string && wa.lastAttemptAtIso.size() <= 35
+        && (!('sentAtIso' in wa) || (wa.sentAtIso is string && wa.sentAtIso.size() <= 35))
+        && (!('failureReason' in wa) || (wa.failureReason is string && wa.failureReason.size() <= 300))
+        && wa.templateParameters is list && wa.templateParameters.size() == 4 && wa.templateParameters[0] is string
+        && wa.messagePreview is string && wa.messagePreview.size() <= 600;
+    }
+
+    function isValidVisaApplication(data) {
+      return data is map
+        && data.keys().hasOnly([
+          'id',
+          'referenceId',
+          'trackingKey',
+          'customerId',
+          'adminOwnerEmail',
+          'fullName',
+          'phoneNumber',
+          'nationality',
+          'currentProfession',
+          'expectedTravelDate',
+          'applicantsCount',
+          'totalAmountEgp',
+          'bankStatementStatus',
+          'explanatoryNotes',
+          'dataUsageConsent',
+          'status',
+          'passportDoc',
+          'photoDoc',
+          'statusHistory',
+          'whatsappConfirmation',
+          'createdAtIso',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 8 && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.referenceId is string && data.referenceId.size() <= 20 && data.referenceId.matches('^NSK-[0-9]{4}-[0-9]{6}$')
+        && isValidTrackingKey(data.trackingKey)
+        && data.customerId is string && data.customerId.size() <= 32 && data.customerId.matches('^CUST-NSK-[0-9]{4}-[0-9]{6}$')
+        && data.adminOwnerEmail == 'nashkatourism@gmail.com'
+        && data.fullName is string && data.fullName.size() >= 5 && data.fullName.size() <= 150
+        && data.phoneNumber is string && data.phoneNumber.size() <= 20 && data.phoneNumber.matches('^\\+?[0-9\\s\\-()]{9,20}$')
+        && data.nationality is string && data.nationality.size() >= 2 && data.nationality.size() <= 80
+        && data.currentProfession is string && data.currentProfession.size() >= 2 && data.currentProfession.size() <= 120
+        && data.expectedTravelDate is string && data.expectedTravelDate.size() == 10 && data.expectedTravelDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.applicantsCount is int && data.applicantsCount >= 1 && data.applicantsCount <= 20
+        && data.totalAmountEgp is int && (data.totalAmountEgp == data.applicantsCount * 9500 || data.totalAmountEgp == data.applicantsCount * 7900)
+        && data.bankStatementStatus in ['available_if_requested', 'not_available_currently', 'need_consultation']
+        && data.explanatoryNotes is string && data.explanatoryNotes.size() <= 2000
+        && data.dataUsageConsent == true
+        && isValidApplicationStatus(data.status)
+        && isValidDocumentMap(data.passportDoc, 'passport')
+        && isValidDocumentMap(data.photoDoc, 'personal_photo')
+        && (!('statusHistory' in data) || (data.statusHistory is list && data.statusHistory.size() <= 20))
+        && (!('whatsappConfirmation' in data) || isValidWhatsappConfirmation(data.whatsappConfirmation))
+        && data.createdAtIso is string && data.createdAtIso.size() >= 20 && data.createdAtIso.size() <= 35
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isAllowedApplicationUpdateAction(affected, existingData) {
+      return (
+          (affected.hasOnly(['status', 'updatedAt'])
+            || affected.hasOnly(['status', 'statusHistory', 'updatedAt']))
+          && canUpdateApplicationStatus()
+        )
+        || (
+          (affected.hasOnly(['passportDoc', 'updatedAt'])
+            || affected.hasOnly(['passportDoc', 'statusHistory', 'updatedAt'])
+            || affected.hasOnly(['photoDoc', 'updatedAt'])
+            || affected.hasOnly(['photoDoc', 'statusHistory', 'updatedAt']))
+          && canReviewDocuments()
+        )
+        || (
+          affected.hasOnly([
+            'status',
+            'passportDoc',
+            'photoDoc',
+            'explanatoryNotes',
+            'statusHistory',
+            'updatedAt'
+          ])
+          && canUpdateApplicationStatus()
+          && canReviewDocuments()
+        )
+        || (
+          (affected.hasOnly(['whatsappConfirmation', 'updatedAt'])
+            || affected.hasOnly(['whatsappConfirmation', 'statusHistory', 'updatedAt']))
+          && (canUpdateApplicationStatus() || canManageCustomers())
+          && (!('whatsappConfirmation' in existingData) || existingData.whatsappConfirmation.status != 'sent')
+        );
+    }
+
+    function isValidAttachment(data, docType) {
+      return data is map
+        && data.keys().hasAll([
+          'applicationId',
+          'docType',
+          'fileName',
+          'mimeType',
+          'dataUrl',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'applicationId',
+          'docType',
+          'fileName',
+          'mimeType',
+          'dataUrl',
+          'createdAt'
+        ])
+        && isValidId(data.applicationId)
+        && data.docType is string
+        && data.docType.size() <= 14
+        && data.docType == docType
+        && docType in ['passport', 'personal_photo']
+        && data.fileName is string
+        && data.fileName.size() >= 1
+        && data.fileName.size() <= 160
+        && data.mimeType is string
+        && data.mimeType.size() >= 9
+        && data.mimeType.size() <= 20
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 20
+        && data.dataUrl.size() <= 820000
+        && data.dataUrl.matches('^data:(image/(jpeg|png|webp)|application/pdf);base64,[A-Za-z0-9+/=]+$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidApplicationTracking(data) {
+      return data is map
+        && data.keys().hasAll([
+          'trackingKey',
+          'applicationId',
+          'referenceId',
+          'applicantDisplayName',
+          'applicantsCount',
+          'totalAmountEgp',
+          'expectedTravelDate',
+          'status',
+          'passportVerificationStatus',
+          'photoVerificationStatus',
+          'createdAtIso',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'trackingKey',
+          'applicationId',
+          'referenceId',
+          'applicantDisplayName',
+          'applicantsCount',
+          'totalAmountEgp',
+          'expectedTravelDate',
+          'status',
+          'passportVerificationStatus',
+          'photoVerificationStatus',
+          'passportReplacementReason',
+          'photoReplacementReason',
+          'createdAtIso',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidTrackingKey(data.trackingKey)
+        && data.applicationId is string
+        && data.applicationId.size() >= 8
+        && data.applicationId.size() <= 128
+        && data.applicationId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.referenceId is string
+        && data.referenceId.size() >= 15
+        && data.referenceId.size() <= 20
+        && data.referenceId.matches('^NSK-[0-9]{4}-[0-9]{6}$')
+        && data.applicantDisplayName is string
+        && data.applicantDisplayName.size() >= 2
+        && data.applicantDisplayName.size() <= 150
+        && data.applicantsCount is int
+        && data.applicantsCount >= 1
+        && data.applicantsCount <= 20
+        && data.totalAmountEgp is int
+        && (data.totalAmountEgp == data.applicantsCount * 9500 || data.totalAmountEgp == data.applicantsCount * 7900)
+        && data.expectedTravelDate is string
+        && data.expectedTravelDate.size() == 10
+        && data.expectedTravelDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidApplicationStatus(data.status)
+        && isValidDocVerificationStatus(data.passportVerificationStatus)
+        && isValidDocVerificationStatus(data.photoVerificationStatus)
+        && (!('passportReplacementReason' in data) || (data.passportReplacementReason is string && data.passportReplacementReason.size() <= 300))
+        && (!('photoReplacementReason' in data) || (data.photoReplacementReason is string && data.photoReplacementReason.size() <= 300))
+        && data.createdAtIso is string
+        && data.createdAtIso.size() >= 20
+        && data.createdAtIso.size() <= 35
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminStaffMember(data) {
+      return data is map
+        && data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'role',
+          'addedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'role',
+          'staffKey',
+          'addedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 160
+        && data.displayName is string
+        && data.displayName.size() >= 2
+        && data.displayName.size() <= 120
+        && data.role is string
+        && data.role.size() >= 11
+        && data.role.size() <= 25
+        && data.role in [
+          'super_admin',
+          'visa_operations_manager',
+          'document_reviewer',
+          'customer_support'
+        ]
+        && (!('staffKey' in data) || isValidStaffKey(data.staffKey))
+        && isValidId(data.addedByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffDirectoryEntry(data) {
+      return data is map
+        && data.keys().hasAll([
+          'staffKey',
+          'email',
+          'displayName',
+          'role',
+          'ownerAdminEmail',
+          'addedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'staffKey',
+          'email',
+          'displayName',
+          'role',
+          'ownerAdminEmail',
+          'addedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidStaffKey(data.staffKey)
+        && data.email is string
+        && data.email.size() >= 5
+        && data.email.size() <= 160
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.displayName is string
+        && data.displayName.size() >= 2
+        && data.displayName.size() <= 120
+        && data.role is string
+        && data.role.size() >= 16
+        && data.role.size() <= 25
+        && data.role in [
+          'visa_operations_manager',
+          'document_reviewer',
+          'customer_support'
+        ]
+        && data.ownerAdminEmail is string
+        && data.ownerAdminEmail.size() == 23
+        && data.ownerAdminEmail == 'nashkatourism@gmail.com'
+        && isValidId(data.addedByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTestimonialAvatarUrl(url) {
+      return url is string
+        && url.size() <= 180000
+        && (
+          url == ''
+          || url.matches('^https://[^\\s]{4,1000}$')
+          || url.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        );
+    }
+
+    function isValidTestimonial(data) {
+      return data is map
+        && data.keys().hasAll([
+          'id',
+          'customerName',
+          'quote',
+          'rating',
+          'avatarUrl',
+          'displayOrder',
+          'isVisible',
+          'consentConfirmed',
+          'ownerAdminEmail',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'customerName',
+          'quote',
+          'rating',
+          'avatarUrl',
+          'displayOrder',
+          'isVisible',
+          'consentConfirmed',
+          'ownerAdminEmail',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.customerName is string
+        && data.customerName.size() >= 2
+        && data.customerName.size() <= 80
+        && data.quote is string
+        && data.quote.size() >= 10
+        && data.quote.size() <= 400
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && isValidTestimonialAvatarUrl(data.avatarUrl)
+        && data.displayOrder is int
+        && data.displayOrder >= 0
+        && data.displayOrder <= 1000
+        && data.isVisible is bool
+        && data.consentConfirmed is bool
+        && (!data.isVisible || data.consentConfirmed == true)
+        && data.ownerAdminEmail is string
+        && data.ownerAdminEmail.size() == 23
+        && data.ownerAdminEmail == 'nashkatourism@gmail.com'
+        && isValidId(data.updatedByUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // 4. COLLECTION RULES
+    // =========================================================================
+
+    // Private PII-bearing Visa Applications (Admin-Only Read/Update, Validated Atomic Intake Create)
+    match /applications/{applicationId} {
+      allow get: if isVerifiedUser()
+        && isValidId(applicationId)
+        && isAuthorizedAdmin();
+
+      // Cost-safe Query-Enforced Admin List (zero get()/exists() calls)
+      allow list: if isBootstrappedAdmin()
+        && existing().adminOwnerEmail == request.auth.token.email;
+
+      allow create: if isValidId(applicationId)
+        && isValidVisaApplication(incoming())
+        && incoming().id == applicationId
+        && incoming().totalAmountEgp == incoming().applicantsCount * 9500
+        && incoming().status == 'new_submission'
+        && incoming().passportDoc.verificationStatus == 'pending'
+        && incoming().photoDoc.verificationStatus == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && !exists(/databases/$(database)/documents/applicationTracking/$(incoming().trackingKey));
+
+      allow update: if isValidVisaApplication(incoming())
+        && isVerifiedUser()
+        && isValidId(applicationId)
+        && incoming().id == existing().id
+        && incoming().referenceId == existing().referenceId
+        && incoming().trackingKey == existing().trackingKey
+        && incoming().customerId == existing().customerId
+        && incoming().adminOwnerEmail == existing().adminOwnerEmail
+        && incoming().applicantsCount == existing().applicantsCount
+        && incoming().totalAmountEgp == existing().totalAmountEgp
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdAtIso == existing().createdAtIso
+        && incoming().passportDoc.id == existing().passportDoc.id
+        && incoming().passportDoc.storedFileName == existing().passportDoc.storedFileName
+        && incoming().photoDoc.id == existing().photoDoc.id
+        && incoming().photoDoc.storedFileName == existing().photoDoc.storedFileName
+        && incoming().updatedAt == request.time
+        && isAllowedApplicationUpdateAction(incoming().diff(existing()).affectedKeys(), existing())
+        && (!(existing().status in ['visa_issued', 'rejected']) || isBootstrappedAdmin())
+        && isAuthorizedAdmin();
+
+      allow delete: if false;
+
+      // Admin-Only Cloud Attachment Copies (Passport / Personal Photo)
+      match /attachments/{docType} {
+        allow get: if isVerifiedUser()
+          && isValidId(applicationId)
+          && docType in ['passport', 'personal_photo']
+          && isAuthorizedAdmin();
+
+        allow list: if false;
+
+        allow create: if isValidId(applicationId)
+          && isValidAttachment(incoming(), docType)
+          && incoming().applicationId == applicationId
+          && incoming().createdAt == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Split Non-PII Tracking Projection (Single-Doc Lookup Only; No Listing)
+    match /applicationTracking/{trackingKey} {
+      allow get: if isValidTrackingKey(trackingKey);
+      allow list: if false;
+
+      allow create: if isValidTrackingKey(trackingKey)
+        && isValidApplicationTracking(incoming())
+        && incoming().trackingKey == trackingKey
+        && incoming().totalAmountEgp == incoming().applicantsCount * 9500
+        && incoming().status == 'new_submission'
+        && incoming().passportVerificationStatus == 'pending'
+        && incoming().photoVerificationStatus == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && !exists(/databases/$(database)/documents/applications/$(incoming().applicationId));
+
+      allow update: if isValidApplicationTracking(incoming())
+        && isVerifiedUser()
+        && isValidTrackingKey(trackingKey)
+        && incoming().trackingKey == existing().trackingKey
+        && incoming().applicationId == existing().applicationId
+        && incoming().referenceId == existing().referenceId
+        && incoming().applicantDisplayName == existing().applicantDisplayName
+        && incoming().applicantsCount == existing().applicantsCount
+        && incoming().totalAmountEgp == existing().totalAmountEgp
+        && incoming().expectedTravelDate == existing().expectedTravelDate
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdAtIso == existing().createdAtIso
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) && canUpdateApplicationStatus())
+          || (
+            (incoming().diff(existing()).affectedKeys().hasOnly(['passportVerificationStatus', 'updatedAt'])
+              || incoming().diff(existing()).affectedKeys().hasOnly(['passportVerificationStatus', 'passportReplacementReason', 'updatedAt'])
+              || incoming().diff(existing()).affectedKeys().hasOnly(['photoVerificationStatus', 'updatedAt'])
+              || incoming().diff(existing()).affectedKeys().hasOnly(['photoVerificationStatus', 'photoReplacementReason', 'updatedAt']))
+            && canReviewDocuments()
+          )
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'passportVerificationStatus',
+              'photoVerificationStatus',
+              'passportReplacementReason',
+              'photoReplacementReason',
+              'updatedAt'
+            ])
+            && canUpdateApplicationStatus()
+            && canReviewDocuments()
+          )
+        )
+        && (!(existing().status in ['visa_issued', 'rejected']) || isBootstrappedAdmin())
+        && isAuthorizedAdmin();
+
+      allow delete: if false;
+    }
+
+    // Authorized Admin Staff Directory (UID-keyed + verified against staffDirectory)
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser()
+        && isValidId(adminUid)
+        && (request.auth.uid == adminUid || isBootstrappedAdmin());
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(adminUid)
+        && isValidAdminStaffMember(incoming())
+        && incoming().uid == adminUid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isBootstrappedAdmin() && incoming().addedByUid == request.auth.uid)
+          || (
+            adminUid == request.auth.uid
+            && incoming().email == request.auth.token.email
+            && incoming().role != 'super_admin'
+            && 'staffKey' in incoming()
+            && isValidStaffKey(incoming().staffKey)
+            && exists(/databases/$(database)/documents/staffDirectory/$(incoming().staffKey))
+            && get(/databases/$(database)/documents/staffDirectory/$(incoming().staffKey)).data.email == request.auth.token.email
+            && get(/databases/$(database)/documents/staffDirectory/$(incoming().staffKey)).data.role == incoming().role
+            && get(/databases/$(database)/documents/staffDirectory/$(incoming().staffKey)).data.addedByUid == incoming().addedByUid
+          )
+        );
+
+      allow update: if isValidAdminStaffMember(incoming())
+        && isVerifiedUser()
+        && isValidId(adminUid)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().addedByUid == existing().addedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isBootstrappedAdmin()
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['role', 'updatedAt'])
+              || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt'])
+            )
+          )
+          || (
+            adminUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'staffKey', 'updatedAt'])
+            && incoming().role != 'super_admin'
+            && 'staffKey' in incoming()
+            && isValidStaffKey(incoming().staffKey)
+            && exists(/databases/$(database)/documents/staffDirectory/$(incoming().staffKey))
+            && get(/databases/$(database)/documents/staffDirectory/$(incoming().staffKey)).data.email == request.auth.token.email
+            && get(/databases/$(database)/documents/staffDirectory/$(incoming().staffKey)).data.role == incoming().role
+          )
+        );
+
+      allow delete: if isBootstrappedAdmin()
+        && isValidId(adminUid)
+        && adminUid != request.auth.uid;
+    }
+
+    // Super-Admin-Managed Staff Directory (Email-SHA256-keyed)
+    match /staffDirectory/{staffKey} {
+      allow get: if isVerifiedUser()
+        && isValidStaffKey(staffKey)
+        && (isBootstrappedAdmin() || existing().email == request.auth.token.email);
+
+      allow list: if isBootstrappedAdmin()
+        && existing().ownerAdminEmail == request.auth.token.email;
+
+      allow create: if isBootstrappedAdmin()
+        && isValidStaffKey(staffKey)
+        && isValidStaffDirectoryEntry(incoming())
+        && incoming().staffKey == staffKey
+        && incoming().addedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidStaffDirectoryEntry(incoming())
+        && isBootstrappedAdmin()
+        && isValidStaffKey(staffKey)
+        && incoming().staffKey == existing().staffKey
+        && incoming().email == existing().email
+        && incoming().ownerAdminEmail == existing().ownerAdminEmail
+        && incoming().addedByUid == existing().addedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['role', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt'])
+        );
+
+      allow delete: if isBootstrappedAdmin() && isValidStaffKey(staffKey);
+    }
+
+    // Admin-Managed Customer Testimonials (Public Read Strictly for Visible & Consented Entries)
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId)
+        && (
+          (existing().isVisible == true && existing().consentConfirmed == true)
+          || isAuthorizedAdmin()
+        );
+
+      allow list: if (existing().isVisible == true && existing().consentConfirmed == true)
+        || (isBootstrappedAdmin() && existing().ownerAdminEmail == request.auth.token.email);
+
+      allow create: if isVerifiedUser()
+        && isValidId(testimonialId)
+        && isValidTestimonial(incoming())
+        && incoming().id == testimonialId
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isBootstrappedAdmin() || canManageCustomers());
+
+      allow update: if isValidTestimonial(incoming())
+        && isVerifiedUser()
+        && isValidId(testimonialId)
+        && incoming().id == existing().id
+        && incoming().ownerAdminEmail == existing().ownerAdminEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'customerName',
+            'quote',
+            'rating',
+            'avatarUrl',
+            'displayOrder',
+            'isVisible',
+            'consentConfirmed',
+            'updatedByUid',
+            'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'isVisible',
+            'updatedByUid',
+            'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayOrder',
+            'updatedByUid',
+            'updatedAt'
+          ])
+        )
+        && (isBootstrappedAdmin() || canManageCustomers());
+
+      allow delete: if isVerifiedUser()
+        && isValidId(testimonialId)
+        && (isBootstrappedAdmin() || canManageCustomers());
+    }
+  }
+}

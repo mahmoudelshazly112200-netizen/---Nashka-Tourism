@@ -1,0 +1,775 @@
+/* ============================================================================
+   NASHKA TOURISM — CENTRALIZED DESIGN SYSTEM FOUNDATION (3-TIER ARCHITECTURE)
+   Canonical Runtime Source of Truth for CSS & Synced with src/styles/tokens.ts
+   Tier 1: Primitive Tokens (raw immutable brand, scale, motion, z-index values)
+   Tier 2: Semantic Tokens (role-based aliases + responsive cadence overrides)
+   Tier 3: Component Tokens (standardized UI surface, interactive & state tokens)
+   ============================================================================ */
+
+:root {
+  /* ==========================================================================
+     TIER 1 — PRIMITIVE TOKENS (Foundation Raw Values)
+     ========================================================================== */
+
+  /* 1.1 Color Primitives — Official Royal Blue, Champagne Gold & Neutral Scales */
+  --primitive-royal-50: #F2F3FA;
+  --primitive-royal-100: #E2E5F5;
+  --primitive-royal-200: #C6CBEB;
+  --primitive-royal-300: #9DA4DB;
+  --primitive-royal-400: #6D74C3;
+  --primitive-royal-500: #464DA3;
+  --primitive-royal-600: #383B92;
+  --primitive-royal-700: #2E2F7F; /* Official Nashka Royal Blue */
+  --primitive-royal-800: #232466; /* Deep Hover Royal */
+  --primitive-royal-900: #1B1C54; /* Deep Architectural Navy */
+  --primitive-royal-950: #12133D; /* Midnight Dark Stage */
+  --primitive-royal-ref-dark: #1B1C50; /* Prompt 01 Reference Dark Primary */
+
+  --primitive-gold-50: #FBF7EC;
+  --primitive-gold-100: #F5EBD0;
+  --primitive-gold-200: #E8D6A4;
+  --primitive-gold-300: #DBBE72;
+  --primitive-gold-400: #C9A13B; /* Official Nashka Gold */
+  --primitive-gold-500: #B8902E; /* Interactive Hover Gold */
+  --primitive-gold-600: #947221; /* Deep Gold Reference */
+  --primitive-gold-text-aa: #88681C; /* WCAG 2.2 AA Gold Text (5.19:1 white, 4.89:1 cloud, 4.85:1 goldSoft, 4.61:1 warmSand) */
+  --primitive-gold-active-bg: #B08828; /* WCAG 2.2 AA Active Gold CTA BG (4.77:1 with #1B1C54) */
+  --primitive-gold-highlight: #F2C96B; /* Luminous Gold Accent on Dark Royal Surfaces */
+  --primitive-gold-700: #7A5C19;
+  --primitive-gold-800: #5E4612;
+  --primitive-gold-900: #42310C;
+
+  --primitive-royal-surface-card: #272973; /* Elevated Dark Stage Hover Card */
+  --primitive-white: #FFFFFF;
+  --primitive-cloud: #F7F8FB;
+  --primitive-bg-ref: #F5F6F8; /* Prompt 01 Reference Background */
+  --primitive-gray-border: #DFE5EC;
+  --primitive-gray-subtle: #EDF1F6;
+  --primitive-sky-tint: #DCE3F5;
+  --primitive-sky-rail: #E9EEF9;
+  --primitive-sky-card-tint: #E4E9F6;
+  --primitive-sky-soft: #EEF1FA;
+  --primitive-warm-sand: #F7F1E2;
+
+  --primitive-ink-black: #161616;
+  --primitive-slate-muted: #4B5565;
+  --primitive-slate-placeholder: #647084;
+  --primitive-slate-border: #7E8A9D; /* WCAG 1.4.11 >= 3:1 Interactive Control Border (3.49:1 white, 3.29:1 cloud) */
+
+  --primitive-success-700: #15803D;
+  --primitive-success-600: #16A36A;
+  --primitive-success-50: #ECFDF5;
+  --primitive-success-border: #A7F3D0;
+  --primitive-warning-700: #B45309;
+  --primitive-warning-600: #C98515;
+  --primitive-warning-50: #FFF8EB;
+  --primitive-warning-border: #F3D19B;
+  --primitive-error-600: #DC3545;
+  --primitive-error-700: #B82534;
+  --primitive-error-50: #FEF2F2;
+  --primitive-error-border: #FECACA;
+  --primitive-whatsapp-green: #25D366;
+
+  /* 1.2 Typography Primitives */
+  --primitive-font-cairo: 'Cairo', system-ui, -apple-system, sans-serif;
+  --primitive-font-inter: 'Inter', 'Cairo', system-ui, -apple-system, sans-serif;
+  --primitive-fw-regular: 400;
+  --primitive-fw-semibold: 600;
+  --primitive-fw-bold: 700;
+
+  /* 1.3 Master Geometric Spacing Scale (4px Base Unit + 2px Micro Exception) */
+  --space-0: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  /* 1.4 Breakpoint Reference Tokens (All 11 Audited Target Widths Covered) */
+  --bp-xs: 320px;
+  --bp-sm: 360px;
+  --bp-mobile: 375px;
+  --bp-mobile-md: 390px;
+  --bp-mobile-lg: 414px;
+  --bp-phablet: 430px;
+  --bp-mobile-wide: 480px;
+  --bp-tablet: 768px;
+  --bp-laptop: 1024px;
+  --bp-desktop: 1280px;
+  --bp-wide: 1440px;
+  --bp-fullhd: 1920px;
+
+  /* 1.5 Border Primitives */
+  --border-width-none: 0px;
+  --border-width-hairline: 1px;
+  --border-width-medium: 1.5px;
+  --border-width-strong: 2px;
+  --border-width-connector: 3px;
+  --border-width-ring: 4px;
+  --border-style-solid: solid;
+
+  /* 1.6 Radius Primitives */
+  --radius-none: 0px;
+  --radius-xs: 0.375rem; /* 6px */
+  --radius-sm: 0.5rem;   /* 8px */
+  --radius-control: 0.625rem; /* 10px */
+  --radius-md: 0.75rem;  /* 12px */
+  --radius-panel: 0.875rem; /* 14px */
+  --radius-lg: 1rem;     /* 16px */
+  --radius-xl: 1.25rem;  /* 20px */
+  --radius-full: 9999px;
+
+  /* 1.7 Motion Primitives */
+  --motion-duration-instant: 120ms;
+  --motion-duration-fast: 180ms;
+  --motion-duration-base: 220ms;
+  --motion-duration-slow: 360ms;
+  --motion-duration-shimmer: 1350ms;
+  --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-ease-linear: linear;
+
+  /* 1.8 Z-Index Scale (Strictly Ordered Stacking Layers) */
+  --z-base: 0;
+  --z-elevated: 10;
+  --z-dropdown: 40;
+  --z-sticky-nav: 50;
+  --z-consent-banner: 55;
+  --z-floating-cta: 60;
+  --z-drawer-backdrop: 65;
+  --z-drawer: 70;
+  --z-modal: 80;
+  --z-toast: 90;
+
+  /* ==========================================================================
+     TIER 2 — SEMANTIC TOKENS (Role-Based Architecture & Backwards-Compatible Aliases)
+     ========================================================================== */
+
+  /* 2.1 Semantic Color Tokens */
+  --royal-50: var(--primitive-royal-50);
+  --royal-100: var(--primitive-royal-100);
+  --royal-200: var(--primitive-royal-200);
+  --royal-300: var(--primitive-royal-300);
+  --royal-400: var(--primitive-royal-400);
+  --royal-500: var(--primitive-royal-500);
+  --royal-600: var(--primitive-royal-600);
+  --royal-700: var(--primitive-royal-700);
+  --royal-800: var(--primitive-royal-800);
+  --royal-900: var(--primitive-royal-900);
+
+  --gold-50: var(--primitive-gold-50);
+  --gold-100: var(--primitive-gold-100);
+  --gold-200: var(--primitive-gold-200);
+  --gold-300: var(--primitive-gold-300);
+  --gold-400: var(--primitive-gold-400);
+  --gold-500: var(--primitive-gold-500);
+  --gold-600: var(--primitive-gold-600);
+  --gold-700: var(--primitive-gold-700);
+  --gold-800: var(--primitive-gold-800);
+  --gold-900: var(--primitive-gold-900);
+
+  --color-primary: var(--primitive-royal-700);
+  --color-primary-hover: var(--primitive-royal-800);
+  --color-primary-dark: var(--primitive-royal-900);
+  --color-midnight-navy: var(--primitive-royal-950);
+  --color-action-blue: var(--primitive-royal-700);
+  --color-secondary: var(--primitive-sky-tint);
+  --color-sky-surface: var(--primitive-sky-soft);
+
+  --color-gold: var(--primitive-gold-400);
+  --color-gold-hover: var(--primitive-gold-500);
+  --color-gold-active: var(--primitive-gold-active-bg);
+  --color-gold-accessible: var(--primitive-gold-text-aa);
+  --color-gold-star: var(--primitive-gold-highlight);
+  --color-champagne-gold: var(--primitive-gold-400);
+  --color-gold-soft: var(--primitive-gold-50);
+  --color-gold-border: var(--primitive-gold-200);
+  --color-warm-sand: var(--primitive-warm-sand);
+
+  --color-white: var(--primitive-white);
+  --color-cloud-white: var(--primitive-cloud);
+  --color-surface-canvas: var(--primitive-white);
+  --color-surface-subtle: var(--primitive-cloud);
+  --color-surface-dark: var(--primitive-royal-900);
+  --color-surface-dark-card: var(--primitive-royal-surface-card);
+  --color-surface-dark-divider: var(--primitive-sky-rail);
+  --color-surface-soft-divider: var(--primitive-sky-card-tint);
+  --color-soft-gray: var(--primitive-gray-border);
+  --color-border-hairline: var(--primitive-gray-border);
+  --color-border-subtle: var(--primitive-gray-subtle);
+  --color-control-border: var(--primitive-slate-border);
+  --color-focus-ring: var(--color-primary);
+  --color-focus-ring-dark: var(--color-gold);
+
+  --color-black: var(--primitive-ink-black);
+  --color-text-black: var(--primitive-ink-black);
+  --color-text-primary: var(--primitive-ink-black);
+  --color-text-secondary: var(--primitive-slate-muted);
+  --color-text-muted: var(--primitive-slate-muted);
+  --color-text-placeholder: var(--primitive-slate-placeholder);
+  --color-text-heading: var(--color-primary);
+  --color-text-brand: var(--color-primary);
+  --color-text-accent: var(--color-gold-accessible);
+  --color-text-inverse: var(--primitive-white);
+  --color-text-inverse-muted: var(--primitive-sky-tint);
+  --color-text-link: var(--color-primary);
+  --color-text-link-hover: var(--color-primary-hover);
+  --color-text-disabled: var(--primitive-slate-placeholder);
+
+  --color-primary-deep: var(--royal-900);
+  --color-soft-bg: var(--color-cloud-white);
+  --color-neutral: var(--color-soft-gray);
+  --color-royal-blue: var(--color-primary);
+  --color-royal-blue-hover: var(--color-primary-hover);
+  --color-royal-blue-deep: var(--color-primary-dark);
+  --color-sky-blue: var(--color-secondary);
+  --color-sky-blue-soft: var(--color-cloud-white);
+  --color-gold-badge-border: var(--color-gold);
+
+  --color-success: var(--primitive-success-600);
+  --color-success-text: var(--primitive-success-700);
+  --color-success-bg: var(--primitive-success-50);
+  --color-success-border: var(--primitive-success-border);
+  --color-warning: var(--primitive-warning-600);
+  --color-warning-text: var(--primitive-warning-700);
+  --color-warning-bg: var(--primitive-warning-50);
+  --color-warning-border: var(--primitive-warning-border);
+  --color-error: var(--primitive-error-600);
+  --color-error-text: var(--primitive-error-700);
+  --color-error-hover: var(--primitive-error-700);
+  --color-error-bg: var(--primitive-error-50);
+  --color-error-border: var(--primitive-error-border);
+  --color-info: var(--color-primary);
+  --color-info-bg: var(--royal-50);
+
+  --color-status-success: var(--color-success);
+  --color-status-warning: var(--color-warning);
+  --color-status-error: var(--color-error);
+
+  /* 2.2 Semantic Border & Gradient Tokens */
+  --border-hairline: var(--border-width-hairline) var(--border-style-solid) var(--color-border-hairline);
+  --border-subtle: var(--border-width-hairline) var(--border-style-solid) var(--color-border-subtle);
+  --border-gold: var(--border-width-hairline) var(--border-style-solid) var(--color-gold-border);
+  --border-focus: var(--border-width-strong) var(--border-style-solid) var(--color-focus-ring);
+
+  --gradient-hero-ambient: radial-gradient(ellipse 56% 68% at 18% 46%, rgba(46, 47, 127, 0.045) 0%, rgba(201, 161, 59, 0.04) 44%, rgba(255, 255, 255, 0) 74%);
+  --gradient-dark-hero-ambient: radial-gradient(ellipse 64% 66% at 18% 45%, rgba(201, 161, 59, 0.14) 0%, rgba(46, 47, 127, 0.28) 42%, rgba(18, 19, 61, 0) 74%);
+  --gradient-journey-scrim: linear-gradient(to top, rgba(18, 19, 61, 0.96) 0%, rgba(18, 19, 61, 0.88) 38%, rgba(27, 28, 84, 0.56) 70%, rgba(27, 28, 84, 0) 100%);
+  --gradient-visa-ledger-bar: linear-gradient(to left, #2E2F7F, #C9A13B, #2E2F7F);
+
+  /* 2.3 Semantic Typography Tokens */
+  --font-arabic: var(--primitive-font-cairo);
+  --font-heading: var(--primitive-font-cairo);
+  --font-body: var(--primitive-font-cairo);
+  --font-english: var(--primitive-font-inter);
+  --font-nums: var(--primitive-font-inter);
+  --font-display-nums: var(--primitive-font-inter);
+
+  --fw-regular: var(--primitive-fw-regular);
+  --fw-semibold: var(--primitive-fw-semibold);
+  --fw-bold: var(--primitive-fw-bold);
+
+  --line-height-h1: 1.25;
+  --line-height-page-h1: 1.28;
+  --line-height-h2: 1.35;
+  --line-height-h3: 1.40;
+  --line-height-h4: 1.40;
+  --line-height-h5: 1.45;
+  --line-height-h6: 1.45;
+  --line-height-short: 1.50;
+  --line-height-body: 1.65;
+  --line-height-button: 1.40;
+  --line-height-caption: 1.50;
+  --line-height-badge: 1.25;
+  --line-height-numeral: 1.15;
+
+  --letter-spacing-ar: 0;
+  --letter-spacing-en: 0.01em;
+  --letter-spacing-code: 0.02em;
+  --word-spacing-ar: normal;
+
+  --paragraph-gap: var(--space-3);
+  --list-item-gap: var(--space-2);
+
+  --lh-h1: var(--line-height-h1);
+  --lh-h2: var(--line-height-h2);
+  --lh-h3: var(--line-height-h3);
+  --lh-h4: var(--line-height-h4);
+  --lh-h5: var(--line-height-h5);
+  --lh-h6: var(--line-height-h6);
+  --lh-body: var(--line-height-body);
+  --lh-card-desc: var(--line-height-short);
+  --lh-caption: var(--line-height-caption);
+  --measure-prose: 44rem;
+  --measure-narrow: 34rem;
+
+  /* 2.4 Layout & Container Tokens (Max Content Width: 1280px) */
+  --container-max: 1280px;
+  --container-padding: 12px;
+  --page-outer-px: var(--container-padding);
+  --container-px: var(--container-padding);
+  --container-wide-max: var(--container-max);
+  --container-wide-px: var(--container-padding);
+
+  /* 2.5 Responsive Type & Hero Tokens (Mobile Baseline) */
+  --header-h: 56px;
+  --hero-h1-size: 32px;
+  --hero-lead-size: 19px;
+  --hero-desc-size: 14px;
+  --hero-btn-h: 48px;
+  --hero-img-w: 276px;
+
+  --text-display: clamp(2.5rem, 1.9rem + 2.1vw, 3.75rem);
+  --text-h1: var(--hero-h1-size);
+  --text-page-h1: 1.625rem;        /* 26px */
+  --text-h2: 1.5rem;               /* 24px */
+  --text-h3: 1.03125rem;           /* 16.5px */
+  --text-h3-panel: 1.125rem;       /* 18px */
+  --text-h3-spotlight: 1.25rem;    /* 20px */
+  --text-h4: 0.9375rem;            /* 15px */
+  --text-h5: 0.875rem;             /* 14px */
+  --text-h6: 0.8125rem;            /* 13px */
+  --text-eyebrow: 0.8125rem;       /* 13px */
+  --text-lead: var(--hero-lead-size);
+  --text-body-lg: 0.90625rem;      /* 14.5px */
+  --text-body: 0.90625rem;         /* 14.5px */
+  --text-body-sm: 0.84375rem;      /* 13.5px */
+  --text-card: 0.9375rem;          /* 15px */
+  --text-caption: 0.78125rem;      /* 12.5px */
+  --text-helper: 0.75rem;          /* 12px */
+  --text-badge: 0.75rem;           /* 12px */
+  --text-btn: 0.90625rem;          /* 14.5px */
+  --text-btn-sm: 0.8125rem;        /* 13px */
+  --text-btn-md: 0.875rem;         /* 14px */
+  --text-btn-lg: 0.9375rem;        /* 15px */
+  --text-label: 0.875rem;          /* 14px */
+  --text-input: 1rem;              /* 16px — >= 16px on mobile to prevent iOS Safari auto-zoom */
+  --text-error: 0.8125rem;         /* 13px */
+  --text-nav: 0.875rem;            /* 14px */
+  --text-numeral: 0.8125rem;       /* 13px */
+  --text-step-num: 0.875rem;       /* 14px */
+  --text-price: clamp(2.5rem, 1.9rem + 2.1vw, 3.75rem);
+  --text-price-hero: clamp(3rem, 2.2rem + 2.6vw, 4.75rem);
+
+  /* 2.6 Section Cadence Tokens (Mobile: 48px | Tablet: 64px | Desktop: 80px) */
+  --section-gap: var(--space-12);
+  --section-band-py: calc(var(--section-gap) / 2);
+  --section-py: var(--section-band-py);
+  --section-related-gap: var(--space-8);
+  --section-related-band-py: calc(var(--section-related-gap) / 2);
+  --section-compact-gap: var(--space-6);
+  --section-compact-band-py: calc(var(--section-compact-gap) / 2);
+  --section-subsection-gap: var(--space-6);
+  --section-heading-gap: var(--space-6);
+  --header-mb: var(--section-heading-gap);
+  --section-desc-content-gap: var(--space-4);
+  --section-cta-gap: var(--space-5);
+  --hero-next-gap: var(--space-8);
+  --last-section-footer-gap: var(--space-10);
+  --section-scroll-margin: calc(var(--header-h) + var(--space-3));
+
+  /* 2.7 Grid & Surface Cadence Tokens */
+  --grid-cols: 4;
+  --grid-gutter: var(--space-3); /* 12px on 320-359px, 16px on >=360px */
+  --grid-gap: var(--space-4);
+  --grid-gap-compact: var(--space-3);
+  --grid-gap-trust: var(--space-3);
+  --grid-gap-faq: var(--space-2);
+  --card-padding: var(--space-4);
+  --card-content-gap: var(--space-3);
+  --card-icon-title-gap: var(--space-2);
+  --card-title-desc-gap: 6px;
+  --card-num-title-gap: var(--space-1);
+  --title-description-gap: 6px;
+  --card-desc-mt: var(--card-title-desc-gap);
+
+  /* 2.8 Hero Layout Tokens */
+  --hero-stage-pt: var(--space-5);
+  --hero-stage-pb: var(--space-6);
+  --hero-split-gap: var(--space-4);
+  --hero-gap: var(--space-4);
+  --hero-eyebrow-h1-gap: 6px;
+  --hero-h1-lead-gap: var(--space-2);
+  --hero-lead-desc-gap: 6px;
+  --cta-gap: var(--space-4);
+  --hero-trust-row-gap: var(--space-3);
+  --hero-trust-icon-gap: var(--space-1);
+
+  /* 2.9 Form Spacing Tokens */
+  --form-gap: var(--space-4);
+  --form-group-gap: var(--space-6);
+  --form-label-gap: 6px;
+  --form-input-px: var(--space-3);
+  --form-error-gap: var(--space-1);
+  --form-upload-padding: var(--space-4);
+  --form-submit-gap: var(--space-5);
+
+  /* 2.10 Semantic Radius Tokens */
+  --radius-btn: var(--radius-md);
+  --radius-card: var(--radius-lg);
+
+  /* 2.11 Semantic Icon Tokens */
+  --icon-size-sm: 18px;
+  --icon-size-md: 20px;
+  --icon-size-lg: 24px;
+  --icon-stroke: 1.9;
+  --icon-box-sm: 40px;
+  --icon-box-md: 44px;
+  --icon-box-lg: 48px;
+  --icon-box-radius: 12px;
+
+  /* 2.12 Semantic Image Tokens */
+  --img-ratio-hero: 4 / 3;
+  --img-ratio-feature: 16 / 10;
+  --img-ratio-card: 4 / 3;
+  --img-ratio-portrait: 4 / 5;
+  --img-ratio-avatar: 1 / 1;
+  --img-surface-placeholder: var(--color-cloud-white);
+  --img-border-radius: var(--radius-card);
+
+  /* 2.13 Semantic Shadow Tokens */
+  --shadow-card: 0 2px 10px -6px rgba(46, 47, 127, 0.06);
+  --shadow-card-hover: 0 10px 24px -14px rgba(46, 47, 127, 0.14);
+  --shadow-ledger: 0 8px 24px -16px rgba(46, 47, 127, 0.12);
+  --shadow-elevated: 0 16px 36px -16px rgba(27, 28, 84, 0.18);
+  --shadow-dark-stage: 0 16px 36px -16px rgba(46, 47, 127, 0.36);
+  --shadow-dark-card: 0 12px 28px -16px rgba(12, 13, 44, 0.6);
+  --shadow-btn-primary: 0 12px 28px -12px rgba(46, 47, 127, 0.45);
+  --shadow-gold-emblem: 0 6px 18px -10px rgba(201, 161, 59, 0.35);
+  --shadow-journey-text: 0 2px 10px rgba(12, 13, 44, 0.78);
+  --shadow-header-scrolled: 0 4px 18px -12px rgba(46, 47, 127, 0.16);
+  --shadow-modal: 0 24px 56px -18px rgba(27, 28, 84, 0.42);
+  --shadow-floating-cta: 0 12px 28px -8px rgba(27, 28, 84, 0.45);
+  --shadow-floating-menu: 0 18px 40px -12px rgba(27, 28, 84, 0.22);
+
+  /* 2.14 Unified Button Scale */
+  --btn-h-sm: 44px;
+  --btn-h-md: 48px;
+  --btn-h-lg: 52px;
+  --btn-gap: var(--space-2);
+
+  /* ==========================================================================
+     TIER 3 — COMPONENT TOKENS (UI Element Contracts)
+     ========================================================================== */
+
+  /* 3.1 Header / Navbar Component Tokens */
+  --comp-header-height: var(--header-h);
+  --comp-header-bg: rgba(255, 255, 255, 0.96);
+  --comp-header-border: var(--color-border-hairline);
+  --comp-header-text: var(--color-text-primary);
+  --comp-header-link-active: var(--color-primary);
+  --comp-header-underline: var(--color-gold);
+  --comp-header-z: var(--z-sticky-nav);
+
+  /* 3.2 Footer Component Tokens */
+  --comp-footer-bg: var(--color-primary-dark);
+  --comp-footer-text: var(--color-white);
+  --comp-footer-text-muted: var(--color-secondary);
+  --comp-footer-accent: var(--color-gold);
+  --comp-footer-border: rgba(255, 255, 255, 0.15);
+
+  /* 3.3 Button Component Tokens */
+  --comp-btn-primary-bg: var(--color-primary);
+  --comp-btn-primary-bg-hover: var(--color-primary-hover);
+  --comp-btn-primary-bg-active: var(--color-primary-dark);
+  --comp-btn-primary-text: var(--color-white);
+  --comp-btn-gold-bg: var(--color-gold);
+  --comp-btn-gold-bg-hover: var(--color-gold-hover);
+  --comp-btn-gold-bg-active: var(--color-gold-active);
+  --comp-btn-gold-text: var(--color-primary-dark);
+  --comp-btn-secondary-bg: var(--color-sky-surface);
+  --comp-btn-secondary-bg-hover: var(--color-secondary);
+  --comp-btn-secondary-text: var(--color-primary);
+  --comp-btn-outline-bg: var(--color-white);
+  --comp-btn-outline-border: var(--color-border-hairline);
+  --comp-btn-outline-text: var(--color-primary);
+  --comp-btn-destructive-bg: var(--color-error-bg);
+  --comp-btn-destructive-text: var(--color-error-text);
+  --comp-btn-radius: var(--radius-btn);
+  --comp-btn-transition: var(--motion-duration-fast) var(--motion-ease-out);
+
+  /* 3.4 Card & Accordion Component Tokens */
+  --comp-card-bg: var(--color-surface-canvas);
+  --comp-card-subtle-bg: var(--color-surface-subtle);
+  --comp-card-border: var(--color-border-hairline);
+  --comp-card-border-hover: var(--color-gold);
+  --comp-card-radius: var(--radius-card);
+  --comp-card-padding: var(--card-padding);
+  --comp-card-shadow: var(--shadow-card);
+  --comp-card-shadow-hover: var(--shadow-card-hover);
+
+  --comp-accordion-radius: var(--radius-panel);
+  --comp-accordion-bg: var(--color-surface-canvas);
+  --comp-accordion-open-bg: var(--color-gold-soft);
+  --comp-accordion-border: var(--color-border-hairline);
+  --comp-accordion-open-border: var(--color-gold);
+
+  /* 3.5 Form Input / Select / Textarea Component Tokens */
+  --comp-input-bg: var(--color-surface-canvas);
+  --comp-input-bg-subtle: var(--color-surface-subtle);
+  --comp-input-border: var(--color-control-border);
+  --comp-checkbox-border: var(--color-control-border);
+  --comp-input-border-focus: var(--color-primary);
+  --comp-input-border-error: var(--color-error-text);
+  --comp-input-text: var(--color-text-primary);
+  --comp-input-placeholder: var(--color-text-placeholder);
+  --comp-input-radius: var(--radius-btn);
+  --comp-input-min-h: 48px;
+  --comp-input-px: var(--form-input-px);
+
+  /* 3.6 Badge & Icon Box Component Tokens */
+  --comp-badge-min-text: var(--text-badge);
+  --comp-badge-radius: var(--radius-sm);
+  --comp-icon-box-bg: var(--color-cloud-white);
+  --comp-icon-box-gold-bg: var(--color-gold-soft);
+  --comp-icon-box-gold-border: var(--color-gold-border);
+  --comp-icon-box-radius: var(--radius-control);
+
+  /* 3.7 Floating Overlays, Drawer & Modal Component Tokens */
+  --comp-consent-banner-z: var(--z-consent-banner);
+  --comp-consent-banner-bg: rgba(255, 255, 255, 0.98);
+  --comp-floating-wa-z: var(--z-floating-cta);
+  --comp-floating-wa-bg: var(--color-primary);
+  --comp-floating-wa-border: var(--color-gold);
+  --comp-drawer-z: var(--z-drawer);
+  --comp-drawer-bg: var(--color-surface-canvas);
+  --comp-drawer-border: var(--color-border-hairline);
+  --comp-modal-z: var(--z-modal);
+  --comp-modal-bg: var(--color-surface-canvas);
+  --comp-modal-border: var(--color-border-hairline);
+  --comp-modal-backdrop: rgba(27, 28, 84, 0.58);
+}
+
+/* ============================================================================
+   RESPONSIVE BREAKPOINT OVERRIDES (Matches Tier 1 Breakpoint Tokens)
+   ============================================================================ */
+
+/* Narrow Mobile Hero Guard (320px – 359px) */
+@media (max-width: 359px) {
+  :root {
+    --container-padding: 12px;
+    --hero-h1-size: 30px;
+    --hero-lead-size: 18px;
+    --hero-desc-size: 14px;
+    --hero-btn-h: 48px;
+    --hero-img-w: 240px;
+    --text-page-h1: 1.5rem;        /* 24px */
+    --text-h2: 1.375rem;           /* 22px */
+    --text-h3: 1rem;               /* 16px */
+    --text-h4: 0.9375rem;          /* 15px */
+    --text-body-lg: 0.875rem;      /* 14px */
+    --text-body: 0.875rem;         /* 14px */
+    --text-body-sm: 0.8125rem;     /* 13px */
+  }
+}
+
+/* Standard Mobile (360px – 429px, including 375px, 390px, 414px) */
+@media (min-width: 360px) {
+  :root {
+    --container-padding: 16px;
+    --grid-cols: 4;
+    --grid-gutter: var(--space-4); /* 16px */
+    --hero-btn-h: 48px;
+    --text-page-h1: 1.625rem;      /* 26px */
+    --text-h2: 1.5rem;             /* 24px */
+    --text-h3: 1.03125rem;         /* 16.5px */
+    --text-body-lg: 0.90625rem;    /* 14.5px */
+    --text-body: 0.90625rem;       /* 14.5px */
+    --text-body-sm: 0.84375rem;    /* 13.5px */
+  }
+}
+
+/* Large Mobile / Phablet (430px – 767px) */
+@media (min-width: 430px) {
+  :root {
+    --text-page-h1: 1.75rem;       /* 28px */
+    --text-h2: 1.625rem;           /* 26px */
+    --text-h3: 1.0625rem;          /* 17px */
+    --text-body: 0.9375rem;        /* 15px */
+  }
+}
+
+/* Wide Mobile Container Margin Guard (480px – 767px) */
+@media (min-width: 480px) {
+  :root {
+    --container-padding: 24px;
+  }
+}
+
+/* Tablet (768px – 1023px) */
+@media (min-width: 768px) {
+  :root {
+    --container-padding: 32px;
+    --header-h: 72px;
+    --hero-h1-size: 42px;
+    --hero-lead-size: 23px;
+    --hero-desc-size: 15.5px;
+    --hero-btn-h: 52px;
+    --hero-img-w: 420px;
+
+    --text-page-h1: 2rem;          /* 32px */
+    --text-h2: 2rem;               /* 32px */
+    --text-h3: 1.125rem;           /* 18px */
+    --text-h3-panel: 1.25rem;      /* 20px */
+    --text-h3-spotlight: 1.375rem; /* 22px */
+    --text-h4: 1rem;               /* 16px */
+    --text-h5: 0.9375rem;          /* 15px */
+    --text-h6: 0.875rem;           /* 14px */
+    --text-eyebrow: 0.875rem;      /* 14px */
+    --text-body-lg: 0.96875rem;    /* 15.5px */
+    --text-body: 0.96875rem;       /* 15.5px */
+    --text-body-sm: 0.875rem;      /* 14px */
+    --text-caption: 0.8125rem;     /* 13px */
+    --text-helper: 0.78125rem;     /* 12.5px */
+    --text-badge: 0.78125rem;      /* 12.5px */
+    --text-btn: 0.9375rem;         /* 15px */
+    --text-btn-sm: 0.84375rem;     /* 13.5px */
+    --text-btn-md: 0.9375rem;      /* 15px */
+    --text-btn-lg: 1rem;           /* 16px */
+    --text-label: 0.90625rem;      /* 14.5px */
+    --text-input: 0.9375rem;       /* 15px */
+    --text-error: 0.84375rem;      /* 13.5px */
+    --text-nav: 0.875rem;          /* 14px */
+    --text-numeral: 0.875rem;      /* 14px */
+    --text-step-num: 0.96875rem;   /* 15.5px */
+
+    --list-item-gap: 10px;
+    --section-gap: var(--space-16);         /* 64px */
+    --section-related-gap: var(--space-10); /* 40px */
+    --section-compact-gap: var(--space-8);  /* 32px */
+    --section-heading-gap: 28px;
+    --section-desc-content-gap: var(--space-5);
+    --section-cta-gap: var(--space-6);
+    --hero-next-gap: var(--space-10);
+    --last-section-footer-gap: var(--space-12);
+
+    --grid-cols: 8;
+    --grid-gutter: var(--space-5); /* 20px */
+    --grid-gap: var(--space-5);
+    --grid-gap-compact: var(--space-4);
+    --grid-gap-trust: var(--space-4);
+    --grid-gap-faq: 10px;
+    --card-padding: var(--space-5);
+    --card-icon-title-gap: 10px;
+    --card-num-title-gap: 6px;
+    --title-description-gap: var(--space-2);
+
+    --hero-stage-pt: var(--space-6);
+    --hero-stage-pb: var(--space-8);
+    --hero-split-gap: var(--space-8);
+    --hero-gap: var(--space-5);
+    --hero-eyebrow-h1-gap: var(--space-2);
+    --hero-h1-lead-gap: 10px;
+    --hero-lead-desc-gap: var(--space-2);
+    --cta-gap: 18px;
+    --hero-trust-row-gap: var(--space-5);
+    --hero-trust-icon-gap: 6px;
+  }
+}
+
+/* Desktop & Small Laptop (1024px – 1279px) */
+@media (min-width: 1024px) {
+  :root {
+    --container-padding: 40px;
+    --header-h: 76px;
+    --hero-h1-size: 46px;
+    --hero-lead-size: 24px;
+    --hero-desc-size: 16px;
+    --hero-btn-h: 52px;
+    --hero-img-w: 460px;
+
+    --text-page-h1: 2.25rem;       /* 36px */
+    --text-h2: 2.25rem;            /* 36px */
+    --text-h3: 1.25rem;            /* 20px */
+    --text-h3-panel: 1.375rem;     /* 22px */
+    --text-h3-spotlight: 1.5rem;   /* 24px */
+    --text-h4: 1.0625rem;          /* 17px */
+    --text-body-lg: 1.03125rem;    /* 16.5px */
+    --text-body: 1rem;             /* 16px */
+    --text-body-sm: 0.90625rem;    /* 14.5px */
+    --text-caption: 0.84375rem;    /* 13.5px */
+    --text-helper: 0.8125rem;      /* 13px */
+    --text-btn: 0.96875rem;        /* 15.5px */
+    --text-btn-sm: 0.84375rem;     /* 13.5px */
+    --text-btn-md: 0.9375rem;      /* 15px */
+    --text-btn-lg: 1rem;           /* 16px */
+    --text-label: 0.9375rem;       /* 15px */
+    --text-nav: 0.96875rem;        /* 15.5px */
+    --text-step-num: 1rem;         /* 16px */
+
+    --paragraph-gap: var(--space-4);
+    --list-item-gap: var(--space-3);
+    --section-gap: var(--space-20);         /* 80px */
+    --section-related-gap: var(--space-12); /* 48px */
+    --section-subsection-gap: var(--space-8);
+    --section-heading-gap: var(--space-8);
+    --section-desc-content-gap: var(--space-6);
+    --section-cta-gap: var(--space-8);
+    --hero-next-gap: var(--space-12);
+    --last-section-footer-gap: var(--space-16);
+
+    --grid-cols: 12;
+    --grid-gutter: var(--space-6); /* 24px */
+    --grid-gap: var(--space-6);
+    --grid-gap-compact: var(--space-6);
+    --grid-gap-trust: var(--space-5);
+    --grid-gap-faq: var(--space-3);
+    --card-padding: var(--space-6);
+    --card-content-gap: var(--space-4);
+    --card-icon-title-gap: var(--space-3);
+    --card-title-desc-gap: var(--space-2);
+    --card-num-title-gap: var(--space-2);
+
+    --hero-stage-pt: var(--space-8);
+    --hero-stage-pb: var(--space-10);
+    --hero-split-gap: var(--space-12);
+    --hero-gap: var(--space-6);
+    --hero-h1-lead-gap: var(--space-3);
+    --hero-lead-desc-gap: var(--space-3);
+    --cta-gap: var(--space-5);
+    --hero-trust-row-gap: var(--space-6);
+
+    --form-gap: var(--space-5);
+    --form-group-gap: var(--space-8);
+    --form-label-gap: var(--space-2);
+    --form-input-px: var(--space-4);
+    --form-error-gap: 6px;
+    --form-upload-padding: var(--space-6);
+    --form-submit-gap: var(--space-6);
+  }
+}
+
+/* Laptop & Desktop (1280px – 1439px) */
+@media (min-width: 1280px) {
+  :root {
+    --container-padding: 48px;
+    --header-h: 80px;
+    --hero-h1-size: 50px;
+    --hero-lead-size: 26px;
+    --hero-desc-size: 16px;
+    --hero-btn-h: 52px;
+    --hero-img-w: 500px;
+    --text-page-h1: 2.375rem;      /* 38px */
+  }
+}
+
+/* Wide Desktop (>= 1440px, 1280px Content Grid + 64px Side Margins) */
+@media (min-width: 1440px) {
+  :root {
+    --container-padding: 64px;
+    --header-h: 80px;
+    --hero-h1-size: 52px;
+    --hero-lead-size: 26px;
+    --hero-desc-size: 16px;
+    --hero-btn-h: 52px;
+    --hero-img-w: 520px;
+    --text-page-h1: 2.5rem;        /* 40px */
+  }
+}
