@@ -34,7 +34,7 @@ export function SectionHeader({
     <div className={`nashka-section-header ${alignmentClass}`}>
       {kicker && (
         <p
-          className={`type-eyebrow inline-flex items-center gap-[8px] mb-[6px] md:mb-[8px] ${kickerAlignClass} ${
+          className={`type-eyebrow inline-flex items-center gap-[8px] mb-[var(--hero-eyebrow-h1-gap)] ${kickerAlignClass} ${
             inverted ? 'text-[var(--color-gold)]' : 'text-[var(--color-gold-accessible)]'
           }`}
         >
@@ -51,7 +51,7 @@ export function SectionHeader({
       </h2>
       {(description || mobileDescription) && (
         <p
-          className={`mt-[6px] md:mt-[8px] type-body-lg md:[text-wrap:balance] ${descAlignClass} ${
+          className={`mt-[var(--title-description-gap)] type-body-lg md:[text-wrap:balance] ${descAlignClass} ${
             inverted ? 'text-[var(--color-text-inverse-muted)]' : 'text-[var(--color-text-secondary)]'
           }`}
         >

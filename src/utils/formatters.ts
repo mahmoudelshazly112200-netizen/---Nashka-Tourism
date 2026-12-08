@@ -79,3 +79,15 @@ export function getDocumentStatusLabel(status: DocumentVerificationStatus | stri
       return 'بانتظار الفحص';
   }
 }
+
+export function getOrderConfirmationStatusLabel(status?: string): string {
+  if (!status || status === ApplicationRecordStatus.NEW_SUBMISSION) {
+    return 'تم الاستلام';
+  }
+  return getApplicationStatusLabel(status);
+}
+
+export function buildSafeOrderReferenceShareMessage(referenceId: string): string {
+  const cleanRef = referenceId.trim();
+  return `مرحباً، رقم الطلب المرجعي الخاص بي لدى نشكا للسياحة هو: ${cleanRef}`;
+}

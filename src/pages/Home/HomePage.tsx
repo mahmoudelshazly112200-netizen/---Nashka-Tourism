@@ -22,7 +22,7 @@ export function HomePage() {
   });
 
   return (
-    <CustomerLayout>
+    <CustomerLayout fixedHeader>
       <div className="flex flex-col">
         {/* SECTION 01 + 02: Hero Stage (Primary) & Anchored Trust Rail (Compact) — Canvas */}
         <HeroSection />

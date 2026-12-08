@@ -14,6 +14,7 @@ interface CustomerLayoutProps {
   headerCtaHref?: string;
   onHeaderCtaClick?: () => void;
   hasDarkHero?: boolean;
+  fixedHeader?: boolean;
 }
 
 export function CustomerLayout({
@@ -25,6 +26,7 @@ export function CustomerLayout({
   headerCtaHref,
   onHeaderCtaClick,
   hasDarkHero,
+  fixedHeader,
 }: CustomerLayoutProps) {
   const { pathname, hash } = useLocation();
 
@@ -58,6 +60,7 @@ export function CustomerLayout({
         headerCtaHref={headerCtaHref}
         onHeaderCtaClick={onHeaderCtaClick}
         hasDarkHero={hasDarkHero}
+        fixedHeader={fixedHeader}
       />
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         {children}

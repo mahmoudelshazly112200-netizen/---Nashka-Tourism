@@ -4,23 +4,18 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  CheckCircle2,
-  Copy,
-  MessageCircle,
-  RotateCcw,
-  Search,
   Send,
   ShieldCheck,
 } from 'lucide-react';
 import {
   APPLICATION_FORM_CONFIG,
-  CONTACT_CONFIG,
   VISA_SERVICE_CONFIG,
 } from '../constants/brand';
 import { BANK_STATEMENT_OPTIONS } from '../constants/content';
 import { useApplicationForm } from '../hooks/useApplicationForm';
 import {
   BankStatementStatus,
+  OrderReceiptSummary,
   SubmissionOutcomeStatus,
   VisaApplicationFormData,
 } from '../types/visa';
@@ -28,7 +23,6 @@ import {
   calculateTotalVisaPrice,
   formatApplicantsLabel,
   formatEgpAmount,
-  getBankStatementStatusLabel,
 } from '../utils/formatters';
 import { getLocalTodayIso, validateVisaApplicationForm } from '../utils/validation';
 import { Button } from '../components/ui/Button';
@@ -40,7 +34,6 @@ import {
   TextField,
 } from '../components/ui/FormControls';
 import { useVisaFormTracking } from '../tracking/formTracking';
-import { trackCtaClick, trackWhatsAppClick } from '../tracking/trackingManager';
 
 type WizardStepNumber = 1 | 2 | 3 | 4;
 
@@ -82,7 +75,11 @@ const WIZARD_STEPS: readonly WizardStepConfig[] = [
   },
 ];
 
-export function VisaApplicationForm() {
+interface VisaApplicationFormProps {
+  onOrderConfirmed?: (receipt: OrderReceiptSummary, confirmedPhone: string) => void;
+}
+
+export function VisaApplicationForm({ onOrderConfirmed }: VisaApplicationFormProps) {
   const {
     formData,
     errors,
@@ -95,19 +92,17 @@ export function VisaApplicationForm() {
     validateStepFields,
     captureStepOneLead,
     handleSubmit,
-    resetForm,
   } = useApplicationForm();
 
   const topFeedbackRef = React.useRef<HTMLDivElement>(null);
   const errorAlertRef = React.useRef<HTMLDivElement>(null);
+  const notifiedConfirmedRef = React.useRef<string | null>(null);
   const [currentStep, setCurrentStep] = React.useState<WizardStepNumber>(1);
-  const [copiedRef, setCopiedRef] = React.useState(false);
 
   const {
     markFormStarted,
     reportFormErrors,
     reportSubmitAttempt,
-    resetFormTrackingSession,
   } = useVisaFormTracking({
     currentStep,
     outcome,
@@ -121,13 +116,43 @@ export function VisaApplicationForm() {
   const hasVisibleErrors = activeStepErrors.length > 0;
 
   React.useEffect(() => {
-    if (
-      outcome.status === SubmissionOutcomeStatus.SUBMITTED_CONFIRMED ||
-      outcome.status === SubmissionOutcomeStatus.ERROR
-    ) {
+    if (outcome.status === SubmissionOutcomeStatus.ERROR) {
       topFeedbackRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, [outcome.status]);
+
+  React.useEffect(() => {
+    if (
+      outcome.status === SubmissionOutcomeStatus.SUBMITTED_CONFIRMED &&
+      outcome.confirmedReferenceId &&
+      notifiedConfirmedRef.current !== outcome.confirmedReferenceId
+    ) {
+      notifiedConfirmedRef.current = outcome.confirmedReferenceId;
+      onOrderConfirmed?.(
+        {
+          referenceId: outcome.confirmedReferenceId,
+          status: outcome.confirmedStatus || 'new_submission',
+          applicantsCount: outcome.confirmedApplicantsCount ?? formData.applicantsCount,
+          totalAmountEgp: outcome.calculatedTotalEgp ?? totalAmountEgp,
+          createdAt: outcome.timestamp || new Date().toISOString(),
+          ...(outcome.receiptToken ? { receiptToken: outcome.receiptToken } : {}),
+        },
+        formData.phoneNumber.trim()
+      );
+    }
+  }, [
+    formData.applicantsCount,
+    formData.phoneNumber,
+    onOrderConfirmed,
+    outcome.calculatedTotalEgp,
+    outcome.confirmedApplicantsCount,
+    outcome.confirmedReferenceId,
+    outcome.confirmedStatus,
+    outcome.receiptToken,
+    outcome.status,
+    outcome.timestamp,
+    totalAmountEgp,
+  ]);
 
   const scrollToFormTop = () => {
     topFeedbackRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -223,170 +248,8 @@ export function VisaApplicationForm() {
     await handleSubmit(event);
   };
 
-  const handleResetWizard = () => {
-    resetForm();
-    resetFormTrackingSession();
-    setCurrentStep(1);
-    scrollToFormTop();
-  };
-
-  const confirmedRef = outcome.confirmedReferenceId || '';
-  const whatsappSummaryMessage = [
-    'مرحباً نشكا للسياحة، قمت بتسجيل طلب التأشيرة السياحية السعودية عبر المنصة:',
-    confirmedRef ? `- رقم الطلب المرجعي: ${confirmedRef}` : null,
-    `- الاسم الكامل: ${formData.fullName || '-'}`,
-    `- الجنسية: ${formData.nationality || '-'}`,
-    `- المهنة الحالية: ${formData.currentProfession || '-'}`,
-    `- تاريخ السفر المتوقع: ${formData.expectedTravelDate || '-'}`,
-    `- عدد المتقدمين: ${formData.applicantsCount} (${formatEgpAmount(totalAmountEgp)} ج.م)`,
-    SHOW_BANK_STATEMENT
-      ? `- حالة كشف الحساب: ${getBankStatementStatusLabel(formData.bankStatementStatus)}`
-      : null,
-  ]
-    .filter(Boolean)
-    .join('\n');
-
-  const trackUrl = confirmedRef
-    ? `/track?ref=${encodeURIComponent(confirmedRef)}&phone=${encodeURIComponent(formData.phoneNumber)}`
-    : '/track';
-
-  const isConfirmed =
-    outcome.status === SubmissionOutcomeStatus.SUBMITTED_CONFIRMED && Boolean(confirmedRef);
-
   return (
     <div ref={topFeedbackRef} className="space-y-[var(--space-4)] sm:space-y-[var(--space-6)] scroll-mt-[calc(var(--header-h)+12px)]">
-      {/* Server-Confirmed Submission Receipt */}
-      {isConfirmed && (
-        <section
-          role="status"
-          aria-live="polite"
-          data-testid="submission-confirmed-panel"
-          className="rounded-[var(--radius-lg)] border-2 border-[var(--color-success)]/45 bg-[var(--color-surface-canvas)] p-[var(--card-padding)] space-y-[var(--space-6)] shadow-[var(--shadow-card-hover)]"
-        >
-          <div className="flex items-start gap-[var(--space-3)] md:gap-[var(--space-4)]">
-            <div className="w-12 h-12 rounded-[var(--radius-md)] bg-[var(--color-success-bg)] border border-[var(--color-success-border)] text-[var(--color-success-text)] flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="m-0 type-eyebrow !font-bold text-[var(--color-success-text)]">
-                تم حفظ الطلب وتأكيد استلام المستندات
-              </p>
-              <h2 className="m-0 mt-1 type-h3-panel text-[var(--color-primary)]">
-                شكراً لك، تم تسجيل طلب التأشيرة السياحية بنجاح
-              </h2>
-              <p className="m-0 mt-1.5 type-body type-prose text-[var(--color-text-secondary)]">
-                {outcome.message}
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-[var(--radius-md)] bg-[var(--color-surface-subtle)] border border-[var(--color-border-hairline)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <span className="type-caption !font-semibold text-[var(--color-text-secondary)] block">
-                رقم الطلب المرجعي المؤكد
-              </span>
-              <span
-                data-testid="confirmed-reference-id"
-                className="type-h3-spotlight text-[var(--color-primary)] font-nums tabular-nums [unicode-bidi:isolate] [letter-spacing:0.02em] block text-right mt-0.5"
-                dir="ltr"
-              >
-                {confirmedRef}
-              </span>
-            </div>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              leadingIcon={copiedRef ? Check : Copy}
-              leadingIconClassName={copiedRef ? 'text-[var(--color-success-text)]' : 'text-[var(--color-primary)]'}
-              className="w-full sm:w-auto bg-[var(--color-surface-canvas)]"
-              onClick={() => {
-                if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                  void navigator.clipboard.writeText(confirmedRef);
-                }
-                setCopiedRef(true);
-                window.setTimeout(() => setCopiedRef(false), 2000);
-              }}
-            >
-              <span className={copiedRef ? 'text-[var(--color-success-text)]' : ''}>
-                {copiedRef ? 'تم نسخ رقم الطلب' : 'نسخ رقم الطلب'}
-              </span>
-            </Button>
-          </div>
-
-          <div className="rounded-[var(--radius-md)] bg-[var(--color-surface-subtle)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-4)] type-desc">
-            <div>
-              <span className="type-caption text-[var(--color-text-secondary)] block">اسم مقدم الطلب</span>
-              <span className="font-bold text-[var(--color-text-primary)] block mt-1">{formData.fullName}</span>
-            </div>
-            <div>
-              <span className="type-caption text-[var(--color-text-secondary)] block">عدد المتقدمين والإجمالي</span>
-              <span className="font-bold text-[var(--color-primary)] tabular-nums block mt-1">
-                {formatApplicantsLabel(formData.applicantsCount)} ·{' '}
-                <span dir="ltr" className="inline-block [unicode-bidi:isolate] font-nums tabular-nums">
-                  {formatEgpAmount(outcome.calculatedTotalEgp ?? totalAmountEgp)}
-                </span>{' '}
-                {VISA_SERVICE_CONFIG.currencyLabelAr}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
-            <Button
-              to={trackUrl}
-              variant="primary"
-              size="lg"
-              leadingIcon={Search}
-              className="w-full sm:w-auto"
-              onClick={() =>
-                trackCtaClick({
-                  button_name: 'post_submit_track_application',
-                  button_location: 'submission_confirmed_panel',
-                  section_name: 'visa_application_form',
-                  event_source: 'apply_page',
-                  target_path: '/track',
-                })
-              }
-            >
-              <span>متابعة حالة الطلب الآن</span>
-            </Button>
-
-            <Button
-              href={CONTACT_CONFIG.getWhatsappHref(whatsappSummaryMessage)}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() =>
-                trackWhatsAppClick({
-                  button_name: 'post_submit_whatsapp_reference',
-                  button_location: 'submission_confirmed_panel',
-                  section_name: 'visa_application_form',
-                  event_source: 'apply_page',
-                })
-              }
-              variant="outline"
-              size="lg"
-              leadingIcon={MessageCircle}
-              leadingIconClassName="text-[var(--color-gold)]"
-              className="w-full sm:w-auto border-[var(--color-gold-border)] text-[var(--color-primary)] hover:bg-[var(--color-gold-soft)]"
-            >
-              <span>إرسال رقم المرجع عبر واتساب</span>
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="lg"
-              leadingIcon={RotateCcw}
-              onClick={handleResetWizard}
-              className="w-full sm:w-auto text-[var(--color-text-secondary)]"
-            >
-              <span>تقديم طلب آخر</span>
-            </Button>
-          </div>
-        </section>
-      )}
-
       {outcome.status === SubmissionOutcomeStatus.ERROR && (
         <section
           role="alert"
@@ -402,7 +265,7 @@ export function VisaApplicationForm() {
         </section>
       )}
 
-      {!isConfirmed && (
+      {outcome.status !== SubmissionOutcomeStatus.SUBMITTED_CONFIRMED && (
         <form onSubmit={handleFormSubmit} noValidate className="space-y-[var(--space-4)] sm:space-y-[var(--space-6)]">
           {/* 4-Step Progress Indicator */}
           <nav aria-label="خطوات تقديم الطلب" className="bg-[var(--color-surface-canvas)] rounded-[var(--radius-lg)] border border-[var(--color-border-hairline)] p-[8px] sm:p-[12px] shadow-[var(--shadow-card)]">
@@ -518,6 +381,7 @@ export function VisaApplicationForm() {
                   value={formData.nationality}
                   onChange={(e) => handleFieldChange('nationality', e.target.value)}
                   error={errors.nationality}
+                  hint="الجنسية المثبتة في جواز السفر"
                   requiredMark
                 />
 
@@ -585,19 +449,17 @@ export function VisaApplicationForm() {
                       {formatApplicantsLabel(formData.applicantsCount)}
                     </p>
                   </div>
-                  <div className="rounded-[var(--radius-md)] bg-[var(--color-surface-canvas)] border border-[var(--color-gold-border)] px-4 py-2.5 sm:text-left">
-                    <p
-                      data-testid="calculated-total-price"
-                      className="m-0 type-h3-spotlight text-[var(--color-primary)] tabular-nums"
-                    >
-                      <span dir="ltr" className="inline-block [unicode-bidi:isolate] font-nums tabular-nums">
-                        {formatEgpAmount(totalAmountEgp)}
-                      </span>{' '}
-                      <span className="type-label text-[var(--color-gold-accessible)]">
-                        {VISA_SERVICE_CONFIG.currencyLabelAr}
-                      </span>
-                    </p>
-                  </div>
+                  <p
+                    data-testid="calculated-total-price"
+                    className="m-0 type-h3-spotlight text-[var(--color-primary)] tabular-nums sm:text-left"
+                  >
+                    <span dir="ltr" className="inline-block [unicode-bidi:isolate] font-nums tabular-nums">
+                      {formatEgpAmount(totalAmountEgp)}
+                    </span>{' '}
+                    <span className="type-label text-[var(--color-gold-accessible)]">
+                      {VISA_SERVICE_CONFIG.currencyLabelAr}
+                    </span>
+                  </p>
                 </div>
               </div>
             )}

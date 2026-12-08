@@ -1,92 +1,112 @@
 import React from 'react';
-import { Info } from 'lucide-react';
+import {
+  CalendarClock,
+  Clock3,
+  FileBadge2,
+  Fingerprint,
+  Info,
+  Repeat,
+  Timer,
+} from 'lucide-react';
 import {
   VISA_DETAIL_ITEMS,
   VISA_DETAILS_HEADER,
   VISA_DETAILS_PROTECTED_NOTE,
 } from '../../constants/content';
 import { NashkaReveal } from '../../components/ui/NashkaReveal';
-import { NashkaSection } from '../../components/layout/NashkaSection';
-import { SectionHeading } from '../../components/ui/SectionHeading';
+
+const DETAIL_MICRO_ICONS = {
+  'visa-type': FileBadge2,
+  validity: CalendarClock,
+  'stay-duration': Clock3,
+  entries: Repeat,
+  'processing-time': Timer,
+  biometric: Fingerprint,
+} as const;
 
 export function VisaDetailsSection() {
   return (
-    <NashkaSection
+    <section
       id="visa-details"
-      ariaLabelledBy="visa-details-heading"
-      variant="afterHero"
-      surface="subtle"
+      dir="rtl"
+      aria-labelledby="visa-details-heading"
+      className="relative w-full bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)] border-b border-[var(--color-border-hairline)] pt-[24px] pb-[32px] md:pt-[32px] md:pb-[40px] lg:pt-[40px] lg:pb-[48px] scroll-mt-[var(--section-scroll-margin)]"
     >
-      <SectionHeading
-        id="visa-details-heading"
-        title={VISA_DETAILS_HEADER.title}
-      />
-
-      {/* Architectural Specification Ledger (Single Unified Hairline Matrix) */}
-      <NashkaReveal delay={0.04}>
-        <div className="rounded-[20px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-canvas)] overflow-hidden shadow-[var(--shadow-ledger)]">
-          <div
-            aria-hidden="true"
-            className="h-[3px] w-full"
-            style={{ background: 'var(--gradient-visa-ledger-bar)' }}
-          />
-
-          <div
-            dir="rtl"
-            data-testid="visa-details-grid"
-            className="grid grid-cols-2 lg:grid-cols-3 auto-rows-fr gap-px bg-[var(--color-border-hairline)]"
+      <div className="nashka-container">
+        <NashkaReveal>
+          <h2
+            id="visa-details-heading"
+            className="m-0 mb-[20px] md:mb-[24px] text-center font-cairo font-bold text-[24px] md:text-[28px] lg:text-[32px] leading-[1.3] text-[var(--color-primary)]"
           >
-            {VISA_DETAIL_ITEMS.map((item) => {
-              const hasNumeric = 'numericValue' in item;
+            {VISA_DETAILS_HEADER.title}
+          </h2>
+        </NashkaReveal>
 
-              return (
-                <article
-                  key={item.id}
-                  className="[container-type:inline-size] w-full h-full bg-[var(--color-surface-canvas)] hover:bg-[var(--color-gold-soft)]/45 p-[16px] sm:p-[20px] lg:p-[28px] transition-colors duration-200 flex flex-col justify-between gap-[12px] sm:gap-[16px] text-right"
-                >
-                  {/* Specification Label */}
-                  <h3 className="m-0 font-cairo font-semibold text-[var(--color-text-secondary)] leading-[var(--line-height-h4)] text-[clamp(12.5px,7.2cqi,14px)] sm:text-[length:var(--text-body-sm)] min-w-0">
-                    {item.label}
-                  </h3>
+        <NashkaReveal delay={0.04}>
+          <div className="w-full max-w-[1120px] mx-auto rounded-[16px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-canvas)] overflow-hidden">
+            <div
+              dir="rtl"
+              data-testid="visa-details-grid"
+              className="grid grid-cols-2 md:grid-cols-3 auto-rows-fr gap-px bg-[var(--color-border-subtle)]"
+            >
+              {VISA_DETAIL_ITEMS.map((item) => {
+                const hasNumeric = 'numericValue' in item;
+                const MicroIcon =
+                  DETAIL_MICRO_ICONS[item.id as keyof typeof DETAIL_MICRO_ICONS] ?? FileBadge2;
 
-                  {/* Prominent Specification Datum */}
-                  <div className="pt-[8px] border-t border-[var(--color-border-subtle)]">
-                    {hasNumeric ? (
-                      <p className="m-0 flex items-baseline gap-[6px] leading-[var(--line-height-numeral)] whitespace-nowrap">
-                        <span
-                          dir="ltr"
-                          className="font-nums font-bold text-[var(--color-primary)] tabular-nums [unicode-bidi:isolate] text-[clamp(24px,16cqi,32px)] sm:text-[32px] md:text-[36px] lg:text-[40px] leading-[var(--line-height-numeral)]"
-                        >
-                          {item.numericValue}
-                        </span>
-                        <span className="font-cairo font-bold text-[var(--color-primary)] text-[clamp(13.5px,8.5cqi,16.5px)] sm:text-[17px] md:text-[19px] lg:text-[20px] leading-[var(--line-height-numeral)]">
-                          {item.unitText}
-                        </span>
-                      </p>
-                    ) : (
-                      <p className="m-0 font-cairo font-bold text-[var(--color-primary)] leading-[var(--line-height-h2)] text-[clamp(16.5px,10.5cqi,21px)] sm:text-[21px] md:text-[24px] lg:text-[25px]">
-                        {item.valueText}
-                      </p>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+                return (
+                  <article
+                    key={item.id}
+                    className="w-full h-full bg-[var(--color-surface-canvas)] px-[12px] py-[16px] min-[360px]:p-[16px] md:p-[20px] lg:p-[24px] flex flex-col justify-start text-right"
+                  >
+                    <div className="flex items-center justify-start gap-[6px] md:gap-[8px]">
+                      <MicroIcon
+                        aria-hidden="true"
+                        className="w-[18px] h-[18px] md:w-[20px] md:h-[20px] text-[var(--color-primary)] shrink-0"
+                        strokeWidth={1.8}
+                      />
+                      <h3 className="m-0 font-cairo font-semibold text-[13px] md:text-[14px] leading-[1.4] text-[var(--color-text-secondary)] min-w-0">
+                        {item.label}
+                      </h3>
+                    </div>
+
+                    <div className="mt-[8px] md:mt-[12px]">
+                      {hasNumeric ? (
+                        <p className="m-0 flex items-baseline justify-start gap-[4px] leading-[1.15] whitespace-nowrap">
+                          <span
+                            dir="ltr"
+                            className="font-nums font-bold text-[var(--color-primary-dark)] tabular-nums [unicode-bidi:isolate] text-[26px] md:text-[28px] lg:text-[32px] leading-[1.15]"
+                          >
+                            {item.numericValue}
+                          </span>
+                          <span className="font-cairo font-semibold text-[var(--color-text-secondary)] text-[14px] md:text-[15px] lg:text-[16px] leading-[1.4]">
+                            {item.unitText}
+                          </span>
+                        </p>
+                      ) : (
+                        <p className="m-0 font-cairo font-bold text-[var(--color-primary-dark)] text-[20px] md:text-[22px] lg:text-[24px] leading-[1.3]">
+                          {item.valueText}
+                        </p>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="border-t border-[var(--color-border-subtle)] bg-[var(--color-surface-canvas)] px-[16px] py-[12px] md:px-[20px] lg:px-[24px] lg:py-[16px] flex items-start md:items-center justify-start md:justify-center gap-[8px] text-right md:text-center">
+              <Info
+                aria-hidden="true"
+                className="w-[16px] h-[16px] text-[var(--color-primary)] shrink-0 mt-[2px] md:mt-0"
+                strokeWidth={1.8}
+              />
+              <p className="m-0 font-cairo font-normal text-[12px] md:text-[13px] leading-[1.5] text-[var(--color-text-secondary)]">
+                {VISA_DETAILS_PROTECTED_NOTE}
+              </p>
+            </div>
           </div>
-
-          {/* Protected Essential Clarifications Strip */}
-          <div className="border-t border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)]/70 px-[16px] sm:px-[24px] py-[12px] flex items-center justify-center gap-[8px] text-center">
-            <Info
-              aria-hidden="true"
-              className="w-[16px] h-[16px] text-[var(--color-gold-accessible)] shrink-0"
-              strokeWidth={2}
-            />
-            <p className="m-0 type-caption text-[var(--color-text-secondary)]">
-              {VISA_DETAILS_PROTECTED_NOTE}
-            </p>
-          </div>
-        </div>
-      </NashkaReveal>
-    </NashkaSection>
+        </NashkaReveal>
+      </div>
+    </section>
   );
 }

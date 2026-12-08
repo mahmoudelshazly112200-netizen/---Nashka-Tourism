@@ -160,6 +160,13 @@ service cloud.firestore {
         && wa.messagePreview is string && wa.messagePreview.size() <= 600;
     }
 
+    function isValidReferenceId(refId) {
+      return refId is string
+        && refId.size() >= 15
+        && refId.size() <= 20
+        && refId.matches('^NSK-[0-9]{4}-[0-9]{6}$');
+    }
+
     function isValidVisaApplication(data) {
       return data is map
         && data.keys().hasOnly([
@@ -183,12 +190,18 @@ service cloud.firestore {
           'photoDoc',
           'statusHistory',
           'whatsappConfirmation',
+          'internalNotes',
+          'assignedToEmail',
+          'assignedToNameAr',
+          'biometricsAppointmentDate',
+          'biometricsCenter',
+          'applicants',
           'createdAtIso',
           'createdAt',
           'updatedAt'
         ])
         && data.id is string && data.id.size() >= 8 && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.referenceId is string && data.referenceId.size() <= 20 && data.referenceId.matches('^NSK-[0-9]{4}-[0-9]{6}$')
+        && isValidReferenceId(data.referenceId)
         && isValidTrackingKey(data.trackingKey)
         && data.customerId is string && data.customerId.size() <= 32 && data.customerId.matches('^CUST-NSK-[0-9]{4}-[0-9]{6}$')
         && data.adminOwnerEmail == 'nashkatourism@gmail.com'
@@ -205,8 +218,14 @@ service cloud.firestore {
         && isValidApplicationStatus(data.status)
         && isValidDocumentMap(data.passportDoc, 'passport')
         && isValidDocumentMap(data.photoDoc, 'personal_photo')
-        && (!('statusHistory' in data) || (data.statusHistory is list && data.statusHistory.size() <= 20))
+        && (!('statusHistory' in data) || (data.statusHistory is list && data.statusHistory.size() <= 20 && (data.statusHistory.size() == 0 || data.statusHistory[0] is map)))
         && (!('whatsappConfirmation' in data) || isValidWhatsappConfirmation(data.whatsappConfirmation))
+        && (!('internalNotes' in data) || (data.internalNotes is string && data.internalNotes.size() <= 2000))
+        && (!('assignedToEmail' in data) || (data.assignedToEmail is string && data.assignedToEmail.size() <= 160))
+        && (!('assignedToNameAr' in data) || (data.assignedToNameAr is string && data.assignedToNameAr.size() <= 120))
+        && (!('biometricsAppointmentDate' in data) || (data.biometricsAppointmentDate is string && data.biometricsAppointmentDate.size() <= 10 && data.biometricsAppointmentDate.matches('^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$')))
+        && (!('biometricsCenter' in data) || (data.biometricsCenter is string && data.biometricsCenter.size() <= 120))
+        && (!('applicants' in data) || (data.applicants is list && data.applicants.size() <= 20 && (data.applicants.size() == 0 || data.applicants[0] is map)))
         && data.createdAtIso is string && data.createdAtIso.size() >= 20 && data.createdAtIso.size() <= 35
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -224,6 +243,19 @@ service cloud.firestore {
             || affected.hasOnly(['photoDoc', 'updatedAt'])
             || affected.hasOnly(['photoDoc', 'statusHistory', 'updatedAt']))
           && canReviewDocuments()
+        )
+        || (
+          affected.hasOnly([
+            'internalNotes',
+            'assignedToEmail',
+            'assignedToNameAr',
+            'biometricsAppointmentDate',
+            'biometricsCenter',
+            'applicants',
+            'statusHistory',
+            'updatedAt'
+          ])
+          && (canUpdateApplicationStatus() || canManageCustomers())
         )
         || (
           affected.hasOnly([
@@ -502,6 +534,75 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidReferenceReservation(data) {
+      return data is map
+        && data.keys().hasAll(['referenceId', 'applicationId', 'createdAt'])
+        && data.keys().hasOnly(['referenceId', 'applicationId', 'createdAt'])
+        && isValidReferenceId(data.referenceId)
+        && data.applicationId is string
+        && data.applicationId.size() >= 8
+        && data.applicationId.size() <= 128
+        && data.applicationId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data is map
+        && data.keys().hasAll([
+          'id',
+          'timestampIso',
+          'actorEmail',
+          'actorRole',
+          'actorRoleAr',
+          'actionType',
+          'targetType',
+          'targetId',
+          'summaryAr',
+          'ownerAdminEmail',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'timestampIso',
+          'actorEmail',
+          'actorRole',
+          'actorRoleAr',
+          'actionType',
+          'targetType',
+          'targetId',
+          'referenceId',
+          'summaryAr',
+          'note',
+          'ownerAdminEmail',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.timestampIso is string && data.timestampIso.size() >= 20 && data.timestampIso.size() <= 35
+        && data.actorEmail is string && data.actorEmail.size() >= 5 && data.actorEmail.size() <= 160
+        && data.actorRole is string && data.actorRole.size() >= 2 && data.actorRole.size() <= 40
+        && data.actorRoleAr is string && data.actorRoleAr.size() >= 2 && data.actorRoleAr.size() <= 60
+        && data.actionType in [
+          'application_created',
+          'status_change',
+          'document_review',
+          'note_update',
+          'assignment_update',
+          'whatsapp_notification',
+          'document_viewed',
+          'csv_exported',
+          'staff_role_change',
+          'testimonial_change',
+          'diagnostics_run'
+        ]
+        && data.targetType in ['application', 'document', 'customer', 'staff', 'testimonial', 'system']
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+        && (!('referenceId' in data) || (data.referenceId is string && data.referenceId.size() <= 20))
+        && data.summaryAr is string && data.summaryAr.size() >= 2 && data.summaryAr.size() <= 200
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && data.ownerAdminEmail is string && data.ownerAdminEmail.size() == 23 && data.ownerAdminEmail == 'nashkatourism@gmail.com'
+        && data.createdAt is timestamp;
+    }
+
     // =========================================================================
     // 4. COLLECTION RULES
     // =========================================================================
@@ -525,7 +626,9 @@ service cloud.firestore {
         && incoming().photoDoc.verificationStatus == 'pending'
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && !exists(/databases/$(database)/documents/applicationTracking/$(incoming().trackingKey));
+        && !exists(/databases/$(database)/documents/applicationTracking/$(incoming().trackingKey))
+        && !exists(/databases/$(database)/documents/referenceReservations/$(incoming().referenceId))
+        && existsAfter(/databases/$(database)/documents/referenceReservations/$(incoming().referenceId));
 
       allow update: if isValidVisaApplication(incoming())
         && isVerifiedUser()
@@ -777,6 +880,44 @@ service cloud.firestore {
       allow delete: if isVerifiedUser()
         && isValidId(testimonialId)
         && (isBootstrappedAdmin() || canManageCustomers());
+    }
+
+    // Atomic Reference ID Reservation Guard (Create Once Atomically with Application)
+    match /referenceReservations/{referenceId} {
+      allow get: if isVerifiedUser()
+        && isValidReferenceId(referenceId)
+        && isAuthorizedAdmin();
+
+      allow list: if false;
+
+      allow create: if isValidReferenceId(referenceId)
+        && isValidReferenceReservation(incoming())
+        && incoming().referenceId == referenceId
+        && incoming().createdAt == request.time
+        && !exists(/databases/$(database)/documents/applications/$(incoming().applicationId))
+        && existsAfter(/databases/$(database)/documents/applications/$(incoming().applicationId));
+
+      allow update, delete: if false;
+    }
+
+    // Immutable Administrative Audit Logs
+    match /auditLogs/{logId} {
+      allow get: if isVerifiedUser()
+        && isValidId(logId)
+        && isAuthorizedAdmin();
+
+      allow list: if isBootstrappedAdmin()
+        && existing().ownerAdminEmail == request.auth.token.email;
+
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().id == logId
+        && incoming().actorEmail == request.auth.token.email
+        && incoming().createdAt == request.time
+        && isAuthorizedAdmin();
+
+      allow update, delete: if false;
     }
   }
 }

@@ -259,9 +259,9 @@
   --border-gold: var(--border-width-hairline) var(--border-style-solid) var(--color-gold-border);
   --border-focus: var(--border-width-strong) var(--border-style-solid) var(--color-focus-ring);
 
-  --gradient-hero-ambient: radial-gradient(ellipse 56% 68% at 18% 46%, rgba(46, 47, 127, 0.045) 0%, rgba(201, 161, 59, 0.04) 44%, rgba(255, 255, 255, 0) 74%);
-  --gradient-dark-hero-ambient: radial-gradient(ellipse 64% 66% at 18% 45%, rgba(201, 161, 59, 0.14) 0%, rgba(46, 47, 127, 0.28) 42%, rgba(18, 19, 61, 0) 74%);
-  --gradient-journey-scrim: linear-gradient(to top, rgba(18, 19, 61, 0.96) 0%, rgba(18, 19, 61, 0.88) 38%, rgba(27, 28, 84, 0.56) 70%, rgba(27, 28, 84, 0) 100%);
+  --gradient-hero-ambient: radial-gradient(ellipse 58% 60% at 22% 48%, rgba(46, 47, 127, 0.025) 0%, rgba(255, 255, 255, 0) 70%);
+  --gradient-dark-hero-ambient: radial-gradient(ellipse 62% 64% at 20% 46%, rgba(46, 47, 127, 0.24) 0%, rgba(18, 19, 61, 0) 74%);
+  --gradient-journey-scrim: linear-gradient(180deg, rgba(27, 28, 84, 0.04) 0%, transparent 42%, rgba(27, 28, 84, 0.90) 100%);
   --gradient-visa-ledger-bar: linear-gradient(to left, #2E2F7F, #C9A13B, #2E2F7F);
 
   /* 2.3 Semantic Typography Tokens */
@@ -322,7 +322,7 @@
   --header-h: 56px;
   --hero-h1-size: 32px;
   --hero-lead-size: 19px;
-  --hero-desc-size: 14px;
+  --hero-desc-size: 14.5px;
   --hero-btn-h: 48px;
   --hero-img-w: 276px;
 
@@ -330,7 +330,7 @@
   --text-h1: var(--hero-h1-size);
   --text-page-h1: 1.625rem;        /* 26px */
   --text-h2: 1.5rem;               /* 24px */
-  --text-h3: 1.03125rem;           /* 16.5px */
+  --text-h3: 1.0625rem;            /* 17px */
   --text-h3-panel: 1.125rem;       /* 18px */
   --text-h3-spotlight: 1.25rem;    /* 20px */
   --text-h4: 0.9375rem;            /* 15px */
@@ -338,23 +338,23 @@
   --text-h6: 0.8125rem;            /* 13px */
   --text-eyebrow: 0.8125rem;       /* 13px */
   --text-lead: var(--hero-lead-size);
-  --text-body-lg: 0.90625rem;      /* 14.5px */
-  --text-body: 0.90625rem;         /* 14.5px */
+  --text-body-lg: 0.96875rem;      /* 15.5px */
+  --text-body: 0.9375rem;          /* 15px */
   --text-body-sm: 0.84375rem;      /* 13.5px */
   --text-card: 0.9375rem;          /* 15px */
   --text-caption: 0.78125rem;      /* 12.5px */
   --text-helper: 0.75rem;          /* 12px */
   --text-badge: 0.75rem;           /* 12px */
-  --text-btn: 0.90625rem;          /* 14.5px */
+  --text-btn: 0.9375rem;           /* 15px */
   --text-btn-sm: 0.8125rem;        /* 13px */
-  --text-btn-md: 0.875rem;         /* 14px */
-  --text-btn-lg: 0.9375rem;        /* 15px */
+  --text-btn-md: 0.90625rem;       /* 14.5px */
+  --text-btn-lg: 0.96875rem;       /* 15.5px */
   --text-label: 0.875rem;          /* 14px */
   --text-input: 1rem;              /* 16px — >= 16px on mobile to prevent iOS Safari auto-zoom */
   --text-error: 0.8125rem;         /* 13px */
   --text-nav: 0.875rem;            /* 14px */
-  --text-numeral: 0.8125rem;       /* 13px */
-  --text-step-num: 0.875rem;       /* 14px */
+  --text-numeral: 0.84375rem;      /* 13.5px */
+  --text-step-num: 0.90625rem;     /* 14.5px */
   --text-price: clamp(2.5rem, 1.9rem + 2.1vw, 3.75rem);
   --text-price-hero: clamp(3rem, 2.2rem + 2.6vw, 4.75rem);
 
@@ -387,7 +387,7 @@
   --card-icon-title-gap: var(--space-2);
   --card-title-desc-gap: 6px;
   --card-num-title-gap: var(--space-1);
-  --title-description-gap: 6px;
+  --title-description-gap: var(--space-3);
   --card-desc-mt: var(--card-title-desc-gap);
 
   /* 2.8 Hero Layout Tokens */
@@ -434,20 +434,20 @@
   --img-surface-placeholder: var(--color-cloud-white);
   --img-border-radius: var(--radius-card);
 
-  /* 2.13 Semantic Shadow Tokens */
-  --shadow-card: 0 2px 10px -6px rgba(46, 47, 127, 0.06);
-  --shadow-card-hover: 0 10px 24px -14px rgba(46, 47, 127, 0.14);
-  --shadow-ledger: 0 8px 24px -16px rgba(46, 47, 127, 0.12);
-  --shadow-elevated: 0 16px 36px -16px rgba(27, 28, 84, 0.18);
-  --shadow-dark-stage: 0 16px 36px -16px rgba(46, 47, 127, 0.36);
-  --shadow-dark-card: 0 12px 28px -16px rgba(12, 13, 44, 0.6);
-  --shadow-btn-primary: 0 12px 28px -12px rgba(46, 47, 127, 0.45);
-  --shadow-gold-emblem: 0 6px 18px -10px rgba(201, 161, 59, 0.35);
+  /* 2.13 Semantic Shadow Tokens (Unified Quiet Elevation) */
+  --shadow-card: 0 2px 10px -6px rgba(27, 28, 84, 0.05);
+  --shadow-card-hover: 0 8px 20px -12px rgba(27, 28, 84, 0.10);
+  --shadow-ledger: 0 6px 20px -14px rgba(27, 28, 84, 0.09);
+  --shadow-elevated: 0 12px 28px -14px rgba(27, 28, 84, 0.14);
+  --shadow-dark-stage: 0 12px 28px -14px rgba(18, 19, 61, 0.26);
+  --shadow-dark-card: 0 10px 24px -14px rgba(12, 13, 44, 0.45);
+  --shadow-btn-primary: 0 4px 14px -8px rgba(46, 47, 127, 0.25);
+  --shadow-gold-emblem: 0 2px 10px -6px rgba(27, 28, 84, 0.08);
   --shadow-journey-text: 0 2px 10px rgba(12, 13, 44, 0.78);
-  --shadow-header-scrolled: 0 4px 18px -12px rgba(46, 47, 127, 0.16);
-  --shadow-modal: 0 24px 56px -18px rgba(27, 28, 84, 0.42);
-  --shadow-floating-cta: 0 12px 28px -8px rgba(27, 28, 84, 0.45);
-  --shadow-floating-menu: 0 18px 40px -12px rgba(27, 28, 84, 0.22);
+  --shadow-header-scrolled: 0 4px 16px -12px rgba(27, 28, 84, 0.12);
+  --shadow-modal: 0 20px 48px -16px rgba(27, 28, 84, 0.34);
+  --shadow-floating-cta: 0 8px 22px -8px rgba(27, 28, 84, 0.32);
+  --shadow-floating-menu: 0 14px 32px -12px rgba(27, 28, 84, 0.18);
 
   /* 2.14 Unified Button Scale */
   --btn-h-sm: 44px;
@@ -563,10 +563,13 @@
     --text-page-h1: 1.5rem;        /* 24px */
     --text-h2: 1.375rem;           /* 22px */
     --text-h3: 1rem;               /* 16px */
+    --text-h3-panel: 1.0625rem;    /* 17px */
+    --text-h3-spotlight: 1.1875rem;/* 19px */
     --text-h4: 0.9375rem;          /* 15px */
-    --text-body-lg: 0.875rem;      /* 14px */
+    --text-body-lg: 0.90625rem;    /* 14.5px */
     --text-body: 0.875rem;         /* 14px */
     --text-body-sm: 0.8125rem;     /* 13px */
+    --text-caption: 0.75rem;       /* 12px */
   }
 }
 
@@ -579,9 +582,11 @@
     --hero-btn-h: 48px;
     --text-page-h1: 1.625rem;      /* 26px */
     --text-h2: 1.5rem;             /* 24px */
-    --text-h3: 1.03125rem;         /* 16.5px */
-    --text-body-lg: 0.90625rem;    /* 14.5px */
-    --text-body: 0.90625rem;       /* 14.5px */
+    --text-h3: 1.0625rem;          /* 17px */
+    --text-h3-panel: 1.125rem;     /* 18px */
+    --text-h3-spotlight: 1.25rem;  /* 20px */
+    --text-body-lg: 0.96875rem;    /* 15.5px */
+    --text-body: 0.9375rem;        /* 15px */
     --text-body-sm: 0.84375rem;    /* 13.5px */
   }
 }
@@ -589,10 +594,18 @@
 /* Large Mobile / Phablet (430px – 767px) */
 @media (min-width: 430px) {
   :root {
+    --hero-h1-size: 36px;
+    --hero-lead-size: 20px;
+    --hero-desc-size: 15px;
     --text-page-h1: 1.75rem;       /* 28px */
     --text-h2: 1.625rem;           /* 26px */
-    --text-h3: 1.0625rem;          /* 17px */
+    --text-h3: 1.125rem;           /* 18px */
+    --text-h3-panel: 1.1875rem;    /* 19px */
+    --text-h3-spotlight: 1.3125rem;/* 21px */
+    --text-h4: 0.96875rem;         /* 15.5px */
+    --text-body-lg: 1rem;          /* 16px */
     --text-body: 0.9375rem;        /* 15px */
+    --text-body-sm: 0.875rem;      /* 14px */
   }
 }
 
@@ -609,22 +622,22 @@
     --container-padding: 32px;
     --header-h: 72px;
     --hero-h1-size: 42px;
-    --hero-lead-size: 23px;
-    --hero-desc-size: 15.5px;
+    --hero-lead-size: 22px;
+    --hero-desc-size: 16px;
     --hero-btn-h: 52px;
     --hero-img-w: 420px;
 
-    --text-page-h1: 2rem;          /* 32px */
-    --text-h2: 2rem;               /* 32px */
+    --text-page-h1: 1.875rem;      /* 30px */
+    --text-h2: 1.75rem;            /* 28px */
     --text-h3: 1.125rem;           /* 18px */
     --text-h3-panel: 1.25rem;      /* 20px */
     --text-h3-spotlight: 1.375rem; /* 22px */
     --text-h4: 1rem;               /* 16px */
     --text-h5: 0.9375rem;          /* 15px */
     --text-h6: 0.875rem;           /* 14px */
-    --text-eyebrow: 0.875rem;      /* 14px */
-    --text-body-lg: 0.96875rem;    /* 15.5px */
-    --text-body: 0.96875rem;       /* 15.5px */
+    --text-eyebrow: 0.9375rem;     /* 15px */
+    --text-body-lg: 1rem;          /* 16px */
+    --text-body: 0.9375rem;        /* 15px */
     --text-body-sm: 0.875rem;      /* 14px */
     --text-caption: 0.8125rem;     /* 13px */
     --text-helper: 0.78125rem;     /* 12.5px */
@@ -659,7 +672,7 @@
     --card-padding: var(--space-5);
     --card-icon-title-gap: 10px;
     --card-num-title-gap: 6px;
-    --title-description-gap: var(--space-2);
+    --title-description-gap: var(--space-3);
 
     --hero-stage-pt: var(--space-6);
     --hero-stage-pb: var(--space-8);
@@ -689,19 +702,22 @@
     --text-h2: 2.25rem;            /* 36px */
     --text-h3: 1.25rem;            /* 20px */
     --text-h3-panel: 1.375rem;     /* 22px */
-    --text-h3-spotlight: 1.5rem;   /* 24px */
+    --text-h3-spotlight: 1.5625rem;/* 25px */
     --text-h4: 1.0625rem;          /* 17px */
-    --text-body-lg: 1.03125rem;    /* 16.5px */
+    --text-eyebrow: 0.9375rem;     /* 15px */
+    --text-body-lg: 1.0625rem;     /* 17px */
     --text-body: 1rem;             /* 16px */
-    --text-body-sm: 0.90625rem;    /* 14.5px */
+    --text-body-sm: 0.9375rem;     /* 15px */
     --text-caption: 0.84375rem;    /* 13.5px */
     --text-helper: 0.8125rem;      /* 13px */
+    --text-badge: 0.8125rem;       /* 13px */
     --text-btn: 0.96875rem;        /* 15.5px */
     --text-btn-sm: 0.84375rem;     /* 13.5px */
     --text-btn-md: 0.9375rem;      /* 15px */
     --text-btn-lg: 1rem;           /* 16px */
     --text-label: 0.9375rem;       /* 15px */
     --text-nav: 0.96875rem;        /* 15.5px */
+    --text-numeral: 0.90625rem;    /* 14.5px */
     --text-step-num: 1rem;         /* 16px */
 
     --paragraph-gap: var(--space-4);
@@ -726,6 +742,7 @@
     --card-icon-title-gap: var(--space-3);
     --card-title-desc-gap: var(--space-2);
     --card-num-title-gap: var(--space-2);
+    --title-description-gap: var(--space-4);
 
     --hero-stage-pt: var(--space-8);
     --hero-stage-pb: var(--space-10);
@@ -753,10 +770,20 @@
     --header-h: 80px;
     --hero-h1-size: 50px;
     --hero-lead-size: 26px;
-    --hero-desc-size: 16px;
+    --hero-desc-size: 18px;
     --hero-btn-h: 52px;
-    --hero-img-w: 500px;
-    --text-page-h1: 2.375rem;      /* 38px */
+    --hero-img-w: 480px;
+    --text-page-h1: 2.125rem;      /* 34px */
+    --text-h2: 2.125rem;           /* 34px */
+    --text-h3: 1.25rem;            /* 20px */
+    --text-h3-panel: 1.375rem;     /* 22px */
+    --text-h3-spotlight: 1.5625rem;/* 25px */
+    --text-h4: 1.0625rem;          /* 17px */
+    --text-eyebrow: 1rem;          /* 16px */
+    --text-body-lg: 1.0625rem;     /* 17px */
+    --text-body: 1rem;             /* 16px */
+    --text-body-sm: 0.9375rem;     /* 15px */
+    --text-btn-lg: 1rem;           /* 16px */
   }
 }
 
@@ -766,10 +793,21 @@
     --container-padding: 64px;
     --header-h: 80px;
     --hero-h1-size: 52px;
-    --hero-lead-size: 26px;
-    --hero-desc-size: 16px;
+    --hero-lead-size: 28px;
+    --hero-desc-size: 18px;
     --hero-btn-h: 52px;
     --hero-img-w: 520px;
-    --text-page-h1: 2.5rem;        /* 40px */
+    --text-page-h1: 2.25rem;       /* 36px */
+    --text-h2: 2.25rem;            /* 36px */
+    --text-h3: 1.25rem;            /* 20px */
+    --text-h3-panel: 1.4375rem;    /* 23px */
+    --text-h3-spotlight: 1.625rem; /* 26px */
+    --text-h4: 1.0625rem;          /* 17px */
+    --text-eyebrow: 1rem;          /* 16px */
+    --text-body-lg: 1.125rem;      /* 18px */
+    --text-body: 1rem;             /* 16px */
+    --text-body-sm: 0.9375rem;     /* 15px */
+    --text-caption: 0.875rem;      /* 14px */
+    --text-btn-lg: 1rem;           /* 16px */
   }
 }

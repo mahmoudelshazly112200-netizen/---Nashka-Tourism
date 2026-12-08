@@ -36,7 +36,7 @@ export function FaqPage() {
               className="inline-flex items-center gap-[8px] type-btn-sm text-[var(--color-primary)] hover:text-[var(--color-gold-accessible)] min-h-[44px] px-[8px] -mx-[8px] rounded-[var(--radius-md)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
             >
               <NashkaIcon icon={ArrowRight} size="sm" tone="inherit" />
-              <span>العودة إلى الصفحة الرئيسية</span>
+              <span>العودة للرئيسية</span>
             </Link>
           </div>
           <p className="m-0 mt-[var(--title-description-gap)] type-body-lg text-[var(--color-text-secondary)] md:max-w-2xl">
@@ -92,7 +92,7 @@ export function FaqPage() {
                   })
                 }
               >
-                <span>ابدأ الطلب الآن</span>
+                <span>قدّم طلبك الآن</span>
               </Button>
               <Button
                 href={CONTACT_CONFIG.getWhatsappHref()}

@@ -18,6 +18,15 @@ import {
   isMakeWhatsappConfigured,
   type WhatsappConfirmationRecord,
 } from './server/makeWhatsapp.ts';
+import {
+  buildNonDestructiveDataQualityReport,
+  findRecentNearDuplicate,
+  generateAtomicUniqueReferenceId,
+  readAuditLogsFromDisk,
+  recordAuditLogSerialized,
+  runSerialized,
+  sanitizePlainText,
+} from './server/operationsCore.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -325,7 +334,7 @@ function isStorageDirWritable(dirPath: string): boolean {
     fs.writeFileSync(probeFile, 'ok', 'utf-8');
     fs.unlinkSync(probeFile);
 
-    for (const jsonFile of ['applications.json', 'leads.json']) {
+    for (const jsonFile of ['applications.json', 'leads.json', 'audit_logs.json']) {
       const target = path.join(dirPath, jsonFile);
       if (fs.existsSync(target)) {
         fs.accessSync(target, fs.constants.R_OK | fs.constants.W_OK);
@@ -354,6 +363,8 @@ const DATA_DIR = resolveWritableDataDir();
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const APPLICATIONS_DB_PATH = path.join(DATA_DIR, 'applications.json');
 const LEADS_DB_PATH = path.join(DATA_DIR, 'leads.json');
+const AUDIT_LOGS_DB_PATH = path.join(DATA_DIR, 'audit_logs.json');
+const IN_FLIGHT_REFERENCE_IDS = new Set<string>();
 
 function ensureStorageReady(): void {
   if (!fs.existsSync(UPLOADS_DIR)) {
@@ -364,6 +375,9 @@ function ensureStorageReady(): void {
   }
   if (!fs.existsSync(LEADS_DB_PATH)) {
     fs.writeFileSync(LEADS_DB_PATH, JSON.stringify([], null, 2), 'utf-8');
+  }
+  if (!fs.existsSync(AUDIT_LOGS_DB_PATH)) {
+    fs.writeFileSync(AUDIT_LOGS_DB_PATH, JSON.stringify([], null, 2), 'utf-8');
   }
 }
 
@@ -384,9 +398,24 @@ interface StoredHistoryEntry {
   timestampIso: string;
   actorEmail: string;
   actorRoleAr: string;
-  actionType: 'status_change' | 'document_review' | 'note_update' | 'whatsapp_notification';
+  actionType:
+    | 'status_change'
+    | 'document_review'
+    | 'note_update'
+    | 'assignment_update'
+    | 'whatsapp_notification';
   summaryAr: string;
   note?: string;
+}
+
+interface StoredApplicantItem {
+  id: string;
+  fullName: string;
+  relationAr: string;
+  passportStatus: string;
+  photoStatus: string;
+  biometricStatus: 'pending' | 'scheduled' | 'completed';
+  notes?: string;
 }
 
 interface StoredAttributionMetadata {
@@ -407,13 +436,32 @@ interface StoredApplicationRecord {
   totalAmountEgp: number;
   bankStatementStatus: string;
   explanatoryNotes: string;
+  internalNotes?: string;
+  assignedToEmail?: string;
+  assignedToNameAr?: string;
+  biometricsAppointmentDate?: string;
+  biometricsCenter?: string;
+  applicants?: StoredApplicantItem[];
   status: string;
   documents: StoredDocumentItem[];
   statusHistory?: StoredHistoryEntry[];
   whatsappConfirmation?: WhatsappConfirmationRecord;
   createdAt: string;
   source: 'backend_persisted';
+  clientSubmissionId?: string;
+  receiptTokenHash?: string;
   attribution?: StoredAttributionMetadata;
+}
+
+function hashReceiptToken(token: string): string {
+  return crypto.createHash('sha256').update(token, 'utf8').digest('hex');
+}
+
+function stripInternalApplicationFields(
+  record: StoredApplicationRecord
+): Omit<StoredApplicationRecord, 'receiptTokenHash' | 'clientSubmissionId'> {
+  const { receiptTokenHash: _tokenHash, clientSubmissionId: _subId, ...safeRecord } = record;
+  return safeRecord;
 }
 
 interface StoredProgressiveLeadRecord {
@@ -612,17 +660,11 @@ function createRateLimiter(maxRequests: number, windowMs: number) {
   };
 }
 
-function generateUniqueReferenceId(existing: StoredApplicationRecord[]): string {
-  const existingIds = new Set(existing.map((r) => r.referenceId));
-  const year = new Date().getFullYear();
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const num = crypto.randomInt(100000, 999999);
-    const candidate = `NSK-${year}-${num}`;
-    if (!existingIds.has(candidate)) {
-      return candidate;
-    }
-  }
-  return `NSK-${year}-${Date.now().toString().slice(-6)}`;
+function allocateReferenceIdAtomically(existing: StoredApplicationRecord[]): string {
+  return generateAtomicUniqueReferenceId(
+    existing.map((r) => r.referenceId),
+    IN_FLIGHT_REFERENCE_IDS
+  );
 }
 
 const MIME_TO_EXT: Record<string, string> = {
@@ -1145,7 +1187,7 @@ async function startServer(): Promise<void> {
     });
   });
 
-  app.post('/api/leads/progressive', leadsRateLimit, (req, res) => {
+  app.post('/api/leads/progressive', leadsRateLimit, async (req, res) => {
     const body = (req.body || {}) as {
       leadSessionId?: unknown;
       fullName?: unknown;
@@ -1155,11 +1197,11 @@ async function startServer(): Promise<void> {
       attribution?: unknown;
     };
 
-    const leadSessionId = String(body.leadSessionId || '').trim();
-    const fullName = String(body.fullName || '').trim();
-    const phoneNumber = String(body.phoneNumber || '').trim();
-    const nationality = String(body.nationality || '').trim();
-    const currentProfession = String(body.currentProfession || '').trim();
+    const leadSessionId = sanitizePlainText(body.leadSessionId, 80);
+    const fullName = sanitizePlainText(body.fullName, 150);
+    const phoneNumber = sanitizePlainText(body.phoneNumber, 20);
+    const nationality = sanitizePlainText(body.nationality, 80);
+    const currentProfession = sanitizePlainText(body.currentProfession, 120);
 
     if (
       !/^[a-zA-Z0-9_-]{8,80}$/.test(leadSessionId) ||
@@ -1182,51 +1224,49 @@ async function startServer(): Promise<void> {
 
     const nowIso = new Date().toISOString();
     const optionalAttribution = parseOptionalAttribution(body.attribution);
-    const existingLeads = readProgressiveLeads();
-    const existingIdx = existingLeads.findIndex((item) => item.leadSessionId === leadSessionId);
 
-    if (existingIdx !== -1) {
-      const current = existingLeads[existingIdx];
-      const updatedLead: StoredProgressiveLeadRecord = {
-        ...current,
+    const outcome = await runSerialized('leads', () => {
+      const existingLeads = readProgressiveLeads();
+      const existingIdx = existingLeads.findIndex((item) => item.leadSessionId === leadSessionId);
+
+      if (existingIdx !== -1) {
+        const current = existingLeads[existingIdx];
+        const updatedLead: StoredProgressiveLeadRecord = {
+          ...current,
+          fullName,
+          phoneNumber,
+          nationality,
+          currentProfession,
+          updatedAt: nowIso,
+          ...(optionalAttribution ? { attribution: optionalAttribution } : {}),
+        };
+        existingLeads[existingIdx] = updatedLead;
+        writeProgressiveLeads(existingLeads);
+        return { statusCode: 200 as const, lead: updatedLead };
+      }
+
+      const newLead: StoredProgressiveLeadRecord = {
+        id: `LEAD-${crypto.randomUUID()}`,
+        leadSessionId,
         fullName,
         phoneNumber,
         nationality,
         currentProfession,
+        status: 'preliminary_lead',
+        sourceStep: 1,
+        createdAt: nowIso,
         updatedAt: nowIso,
         ...(optionalAttribution ? { attribution: optionalAttribution } : {}),
       };
-      existingLeads[existingIdx] = updatedLead;
-      writeProgressiveLeads(existingLeads);
 
-      res.status(200).json({
-        ok: true,
-        leadId: updatedLead.id,
-        status: updatedLead.status,
-      });
-      return;
-    }
+      writeProgressiveLeads([newLead, ...existingLeads]);
+      return { statusCode: 201 as const, lead: newLead };
+    });
 
-    const newLead: StoredProgressiveLeadRecord = {
-      id: `LEAD-${crypto.randomUUID()}`,
-      leadSessionId,
-      fullName,
-      phoneNumber,
-      nationality,
-      currentProfession,
-      status: 'preliminary_lead',
-      sourceStep: 1,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      ...(optionalAttribution ? { attribution: optionalAttribution } : {}),
-    };
-
-    writeProgressiveLeads([newLead, ...existingLeads]);
-
-    res.status(201).json({
+    res.status(outcome.statusCode).json({
       ok: true,
-      leadId: newLead.id,
-      status: newLead.status,
+      leadId: outcome.lead.id,
+      status: outcome.lead.status,
     });
   });
 
@@ -1254,14 +1294,14 @@ async function startServer(): Promise<void> {
       const passportFile = filesDict?.passportDocument?.[0];
       const photoFile = filesDict?.personalPhoto?.[0];
 
-      const fullName = String(req.body.fullName || '').trim();
-      const phoneNumber = String(req.body.phoneNumber || '').trim();
-      const nationality = String(req.body.nationality || '').trim();
-      const currentProfession = String(req.body.currentProfession || '').trim();
-      const expectedTravelDate = String(req.body.expectedTravelDate || '').trim();
+      const fullName = sanitizePlainText(req.body.fullName, 150);
+      const phoneNumber = sanitizePlainText(req.body.phoneNumber, 20);
+      const nationality = sanitizePlainText(req.body.nationality, 80);
+      const currentProfession = sanitizePlainText(req.body.currentProfession, 120);
+      const expectedTravelDate = sanitizePlainText(req.body.expectedTravelDate, 10);
       const applicantsCount = Number.parseInt(String(req.body.applicantsCount || '1'), 10);
-      const bankStatementStatus = String(req.body.bankStatementStatus || '').trim();
-      const explanatoryNotes = String(req.body.explanatoryNotes || '').trim();
+      const bankStatementStatus = sanitizePlainText(req.body.bankStatementStatus, 30);
+      const explanatoryNotes = sanitizePlainText(req.body.explanatoryNotes, 2000);
       const dataUsageConsent = String(req.body.dataUsageConsent || '') === 'true';
 
       if (
@@ -1306,98 +1346,256 @@ async function startServer(): Promise<void> {
         return;
       }
 
-      const existingRecords = readApplications();
-      const referenceId = generateUniqueReferenceId(existingRecords);
-      const nowIso = new Date().toISOString();
-      const totalAmountEgp = applicantsCount * PRICE_PER_PERSON_EGP;
-      const recordUuid = crypto.randomUUID();
+      const clientSubmissionIdRaw = String(req.body.clientSubmissionId || '').trim();
+      const clientSubmissionId = /^[a-zA-Z0-9_-]{8,80}$/.test(clientSubmissionIdRaw)
+        ? clientSubmissionIdRaw
+        : '';
 
       const optionalAttribution = parseOptionalAttribution(req.body.attribution);
+      const nowIso = new Date().toISOString();
 
-      const newRecord: StoredApplicationRecord = {
-        id: recordUuid,
-        referenceId,
-        customerId: `CUST-${referenceId}`,
-        fullName,
-        phoneNumber,
-        nationality,
-        currentProfession,
-        expectedTravelDate,
-        applicantsCount,
-        totalAmountEgp,
-        bankStatementStatus,
-        explanatoryNotes,
-        status: 'new_submission',
-        createdAt: nowIso,
-        source: 'backend_persisted',
-        ...(optionalAttribution ? { attribution: optionalAttribution } : {}),
-        documents: [
-          {
-            id: `DOC-PASS-${recordUuid.slice(0, 8)}`,
-            type: 'passport',
-            labelAr: 'صورة جواز السفر',
-            fileName: path.basename(passportFile.originalname).slice(0, 140),
-            storedFileName: passportFile.filename,
-            fileSizeBytes: passportFile.size,
-            mimeType: passportFile.mimetype,
-            verificationStatus: 'pending',
-          },
-          {
-            id: `DOC-PHOTO-${recordUuid.slice(0, 8)}`,
-            type: 'personal_photo',
-            labelAr: 'صورة شخصية',
-            fileName: path.basename(photoFile.originalname).slice(0, 140),
-            storedFileName: photoFile.filename,
-            fileSizeBytes: photoFile.size,
-            mimeType: photoFile.mimetype,
-            verificationStatus: 'pending',
-          },
-        ],
-      };
+      const reservationOutcome = await runSerialized('applications', () => {
+        const existingRecords = readApplications();
 
-      writeApplications([newRecord, ...existingRecords]);
-
-      const progressiveLeadSessionId = String(req.body.progressiveLeadSessionId || '').trim();
-      if (/^[a-zA-Z0-9_-]{8,80}$/.test(progressiveLeadSessionId)) {
-        const leads = readProgressiveLeads();
-        const leadIdx = leads.findIndex((item) => item.leadSessionId === progressiveLeadSessionId);
-        if (leadIdx !== -1) {
-          leads[leadIdx] = {
-            ...leads[leadIdx],
-            status: 'converted',
-            convertedReferenceId: newRecord.referenceId,
-            convertedAt: nowIso,
-            updatedAt: nowIso,
-          };
-          writeProgressiveLeads(leads);
+        // 1. Idempotent replay protection by clientSubmissionId
+        if (clientSubmissionId) {
+          const duplicateIdx = existingRecords.findIndex(
+            (item) => item.clientSubmissionId && item.clientSubmissionId === clientSubmissionId
+          );
+          if (duplicateIdx !== -1) {
+            const existingMatch = existingRecords[duplicateIdx];
+            const refreshedReceiptToken = crypto.randomBytes(24).toString('base64url');
+            existingRecords[duplicateIdx] = {
+              ...existingMatch,
+              receiptTokenHash: hashReceiptToken(refreshedReceiptToken),
+            };
+            writeApplications(existingRecords);
+            return {
+              kind: 'replay' as const,
+              record: existingRecords[duplicateIdx],
+              receiptToken: refreshedReceiptToken,
+            };
+          }
+        } else {
+          // 2. Short-window near-duplicate submission protection when no clientSubmissionId was sent
+          const nearMatch = findRecentNearDuplicate(existingRecords, {
+            fullName,
+            phoneNumber,
+            expectedTravelDate,
+            applicantsCount,
+          });
+          if (nearMatch) {
+            const idx = existingRecords.findIndex((item) => item.id === nearMatch.id);
+            const refreshedReceiptToken = crypto.randomBytes(24).toString('base64url');
+            if (idx !== -1) {
+              existingRecords[idx] = {
+                ...nearMatch,
+                receiptTokenHash: hashReceiptToken(refreshedReceiptToken),
+              };
+              writeApplications(existingRecords);
+            }
+            return {
+              kind: 'replay' as const,
+              record: idx !== -1 ? existingRecords[idx] : nearMatch,
+              receiptToken: refreshedReceiptToken,
+            };
+          }
         }
-      }
 
-      // Trigger automatic Make.com WhatsApp order confirmation once on saved order (non-blocking if Make fails)
-      const whatsappConfirmation = await dispatchOrderWhatsappConfirmation(newRecord, {
-        previousAttempts: 0,
+        // 3. Atomic Reference ID reservation & immediate persistence inside mutex
+        const referenceId = allocateReferenceIdAtomically(existingRecords);
+        const totalAmountEgp = applicantsCount * PRICE_PER_PERSON_EGP;
+        const recordUuid = crypto.randomUUID();
+        const receiptToken = crypto.randomBytes(24).toString('base64url');
+
+        const newRecord: StoredApplicationRecord = {
+          id: recordUuid,
+          referenceId,
+          customerId: `CUST-${referenceId}`,
+          fullName,
+          phoneNumber,
+          nationality,
+          currentProfession,
+          expectedTravelDate,
+          applicantsCount,
+          totalAmountEgp,
+          bankStatementStatus,
+          explanatoryNotes,
+          status: 'new_submission',
+          createdAt: nowIso,
+          source: 'backend_persisted',
+          ...(clientSubmissionId ? { clientSubmissionId } : {}),
+          receiptTokenHash: hashReceiptToken(receiptToken),
+          ...(optionalAttribution ? { attribution: optionalAttribution } : {}),
+          documents: [
+            {
+              id: `DOC-PASS-${recordUuid.slice(0, 8)}`,
+              type: 'passport',
+              labelAr: 'صورة جواز السفر',
+              fileName: path.basename(passportFile.originalname).slice(0, 140),
+              storedFileName: passportFile.filename,
+              fileSizeBytes: passportFile.size,
+              mimeType: passportFile.mimetype,
+              verificationStatus: 'pending',
+            },
+            {
+              id: `DOC-PHOTO-${recordUuid.slice(0, 8)}`,
+              type: 'personal_photo',
+              labelAr: 'صورة شخصية',
+              fileName: path.basename(photoFile.originalname).slice(0, 140),
+              storedFileName: photoFile.filename,
+              fileSizeBytes: photoFile.size,
+              mimeType: photoFile.mimetype,
+              verificationStatus: 'pending',
+            },
+          ],
+        };
+
+        writeApplications([newRecord, ...existingRecords]);
+        return {
+          kind: 'created' as const,
+          record: newRecord,
+          receiptToken,
+        };
       });
 
-      const persistedRecord: StoredApplicationRecord = {
-        ...newRecord,
-        whatsappConfirmation,
-      };
-      const refreshedRecords = readApplications();
-      const targetIdx = refreshedRecords.findIndex((r) => r.id === newRecord.id);
-      if (targetIdx !== -1) {
-        refreshedRecords[targetIdx] = persistedRecord;
-        writeApplications(refreshedRecords);
+      if (reservationOutcome.kind === 'replay') {
+        cleanupUploadedFiles(filesDict);
+        res.status(200).json({
+          ok: true,
+          idempotentReplay: true,
+          referenceId: reservationOutcome.record.referenceId,
+          status: reservationOutcome.record.status,
+          applicantsCount: reservationOutcome.record.applicantsCount,
+          createdAt: reservationOutcome.record.createdAt,
+          totalAmountEgp: reservationOutcome.record.totalAmountEgp,
+          receiptToken: reservationOutcome.receiptToken,
+          application: stripInternalApplicationFields(reservationOutcome.record),
+        });
+        return;
       }
 
-      res.status(201).json({
-        ok: true,
-        referenceId: persistedRecord.referenceId,
-        createdAt: persistedRecord.createdAt,
-        totalAmountEgp: persistedRecord.totalAmountEgp,
-        application: persistedRecord,
-      });
+      const newRecord = reservationOutcome.record;
+      const receiptToken = reservationOutcome.receiptToken;
+
+      try {
+        const progressiveLeadSessionId = String(req.body.progressiveLeadSessionId || '').trim();
+        if (/^[a-zA-Z0-9_-]{8,80}$/.test(progressiveLeadSessionId)) {
+          await runSerialized('leads', () => {
+            const leads = readProgressiveLeads();
+            const leadIdx = leads.findIndex(
+              (item) => item.leadSessionId === progressiveLeadSessionId
+            );
+            if (leadIdx !== -1) {
+              leads[leadIdx] = {
+                ...leads[leadIdx],
+                status: 'converted',
+                convertedReferenceId: newRecord.referenceId,
+                convertedAt: nowIso,
+                updatedAt: nowIso,
+              };
+              writeProgressiveLeads(leads);
+            }
+          });
+        }
+
+        // Trigger automatic Make.com WhatsApp order confirmation once on saved order (non-blocking if Make fails)
+        const whatsappConfirmation = await dispatchOrderWhatsappConfirmation(newRecord, {
+          previousAttempts: 0,
+        });
+
+        const persistedRecord = await runSerialized('applications', () => {
+          const refreshedRecords = readApplications();
+          const targetIdx = refreshedRecords.findIndex((r) => r.id === newRecord.id);
+          const nextRecord: StoredApplicationRecord = {
+            ...(targetIdx !== -1 ? refreshedRecords[targetIdx] : newRecord),
+            whatsappConfirmation,
+          };
+          if (targetIdx !== -1) {
+            refreshedRecords[targetIdx] = nextRecord;
+            writeApplications(refreshedRecords);
+          }
+          return nextRecord;
+        });
+
+        await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+          actorEmail: 'public_intake',
+          actorRole: 'applicant',
+          actorRoleAr: 'تقديم عميل',
+          actionType: 'application_created',
+          targetType: 'application',
+          targetId: persistedRecord.id,
+          referenceId: persistedRecord.referenceId,
+          summaryAr: `تسجيل طلب تأشيرة جديد (${persistedRecord.referenceId}) لعدد ${persistedRecord.applicantsCount} فرد`,
+        });
+
+        res.status(201).json({
+          ok: true,
+          referenceId: persistedRecord.referenceId,
+          status: persistedRecord.status,
+          applicantsCount: persistedRecord.applicantsCount,
+          createdAt: persistedRecord.createdAt,
+          totalAmountEgp: persistedRecord.totalAmountEgp,
+          receiptToken,
+          application: stripInternalApplicationFields(persistedRecord),
+        });
+      } finally {
+        IN_FLIGHT_REFERENCE_IDS.delete(newRecord.referenceId);
+      }
     }
   );
+
+  app.get('/api/applications/receipt', trackRateLimit, (req, res) => {
+    const referenceId = String(req.query.ref || '').trim().toUpperCase();
+    const rawToken = String(req.get('x-receipt-token') || '').trim();
+
+    if (
+      !/^NSK-\d{4}-\d{6}$/.test(referenceId) ||
+      rawToken.length < 16 ||
+      rawToken.length > 128
+    ) {
+      res.status(400).json({
+        ok: false,
+        error: 'تعذر التحقق من بيانات تأكيد هذا الطلب.',
+      });
+      return;
+    }
+
+    const records = readApplications();
+    const match = records.find((item) => item.referenceId.toUpperCase() === referenceId);
+    if (!match || !match.receiptTokenHash) {
+      res.status(404).json({
+        ok: false,
+        error: 'تعذر العثور على تأكيد صالح لهذا الطلب.',
+      });
+      return;
+    }
+
+    const incomingHashBuf = Buffer.from(hashReceiptToken(rawToken), 'utf8');
+    const storedHashBuf = Buffer.from(match.receiptTokenHash, 'utf8');
+    if (
+      incomingHashBuf.length !== storedHashBuf.length ||
+      !crypto.timingSafeEqual(incomingHashBuf, storedHashBuf)
+    ) {
+      res.status(404).json({
+        ok: false,
+        error: 'تعذر التحقق من بيانات تأكيد هذا الطلب.',
+      });
+      return;
+    }
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      receipt: {
+        referenceId: match.referenceId,
+        status: match.status,
+        applicantsCount: match.applicantsCount,
+        totalAmountEgp: match.totalAmountEgp,
+        createdAt: match.createdAt,
+      },
+    });
+  });
 
   app.get('/api/applications/track', trackRateLimit, (req, res) => {
     const referenceId = String(req.query.referenceId || '').trim().toUpperCase();
@@ -1462,7 +1660,7 @@ async function startServer(): Promise<void> {
   });
 
   app.get('/api/admin/applications', requireAdminPermission('viewApplications'), (_req, res) => {
-    const records = readApplications();
+    const records = readApplications().map(stripInternalApplicationFields);
     res.json({
       ok: true,
       applications: records,
@@ -1480,129 +1678,314 @@ async function startServer(): Promise<void> {
   app.patch(
     '/api/admin/applications/:id/status',
     requireAdminPermission('updateApplicationStatus'),
-    (req, res) => {
+    async (req, res) => {
       const session = (req as AdminRequest).adminSession!;
       const { id } = req.params;
-      const status = String(req.body.status || '');
-      const note = typeof req.body.note === 'string' ? req.body.note.trim().slice(0, 500) : '';
+      const status = sanitizePlainText(req.body.status, 32);
+      const note = sanitizePlainText(req.body.note, 500);
       if (!VALID_APP_STATUSES.has(status)) {
         res.status(400).json({ ok: false, error: 'حالة الطلب غير صالحة.' });
         return;
       }
 
-      const records = readApplications();
-      const idx = records.findIndex((r) => r.id === id);
-      if (idx === -1) {
-        res.status(404).json({ ok: false, error: 'الطلب غير موجود.' });
-        return;
-      }
-
-      const current = records[idx];
       if (
-        (current.status === 'visa_issued' || current.status === 'rejected') &&
-        session.role !== 'super_admin'
+        (status === 'rejected' || status === 'additional_info_needed') &&
+        note.length < 4
       ) {
-        res.status(403).json({
+        res.status(400).json({
           ok: false,
-          error: 'تقتصر إعادة فتح أو تعديل الطلبات المغلقة على المدير العام فقط.',
+          error:
+            status === 'rejected'
+              ? 'يجب إدخال سبب واضح عند رفض أو إغلاق الطلب (4 أحرف على الأقل).'
+              : 'يجب توضيح البيانات المطلوب استكمالها من العميل (4 أحرف على الأقل).',
         });
         return;
       }
 
-      const historyEntry: StoredHistoryEntry = {
-        id: `hist-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
-        timestampIso: new Date().toISOString(),
+      const outcome = await runSerialized('applications', () => {
+        const records = readApplications();
+        const idx = records.findIndex((r) => r.id === id);
+        if (idx === -1) {
+          return { errorStatus: 404 as const, error: 'الطلب غير موجود.' };
+        }
+
+        const current = records[idx];
+        if (
+          (current.status === 'visa_issued' || current.status === 'rejected') &&
+          session.role !== 'super_admin'
+        ) {
+          return {
+            errorStatus: 403 as const,
+            error: 'تقتصر إعادة فتح أو تعديل الطلبات المغلقة على المدير العام فقط.',
+          };
+        }
+
+        const historyEntry: StoredHistoryEntry = {
+          id: `hist-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+          timestampIso: new Date().toISOString(),
+          actorEmail: session.email,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: 'status_change',
+          summaryAr: `تغيير حالة الطلب إلى «${APP_STATUS_LABELS_AR[status] || status}»`,
+          ...(note ? { note } : {}),
+        };
+
+        const nextHistory = [historyEntry, ...(current.statusHistory || [])].slice(0, 25);
+        records[idx] = { ...current, status, statusHistory: nextHistory };
+        writeApplications(records);
+        return { ok: true as const, record: records[idx] };
+      });
+
+      if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+        res.status(outcome.errorStatus).json({ ok: false, error: outcome.error });
+        return;
+      }
+
+      await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
         actorEmail: session.email,
+        actorRole: session.role,
         actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
         actionType: 'status_change',
-        summaryAr: `تغيير حالة الطلب إلى «${APP_STATUS_LABELS_AR[status] || status}»`,
+        targetType: 'application',
+        targetId: outcome.record.id,
+        referenceId: outcome.record.referenceId,
+        summaryAr: `تغيير حالة الطلب ${outcome.record.referenceId} إلى «${APP_STATUS_LABELS_AR[status] || status}»`,
         ...(note ? { note } : {}),
+      });
+
+      res.json({ ok: true, application: stripInternalApplicationFields(outcome.record) });
+    }
+  );
+
+  app.patch(
+    '/api/admin/applications/:id/details',
+    requireAdminPermission(['updateApplicationStatus', 'manageCustomers']),
+    async (req, res) => {
+      const session = (req as AdminRequest).adminSession!;
+      const { id } = req.params;
+      const body = (req.body || {}) as {
+        internalNotes?: unknown;
+        assignedToEmail?: unknown;
+        assignedToNameAr?: unknown;
+        biometricsAppointmentDate?: unknown;
+        biometricsCenter?: unknown;
+        applicants?: unknown;
       };
 
-      const nextHistory = [historyEntry, ...(current.statusHistory || [])].slice(0, 25);
-      records[idx] = { ...current, status, statusHistory: nextHistory };
-      writeApplications(records);
-      res.json({ ok: true, application: records[idx] });
+      const hasInternalNotes = Object.prototype.hasOwnProperty.call(body, 'internalNotes');
+      const hasAssignment = Object.prototype.hasOwnProperty.call(body, 'assignedToEmail');
+      const hasBiometrics =
+        Object.prototype.hasOwnProperty.call(body, 'biometricsAppointmentDate') ||
+        Object.prototype.hasOwnProperty.call(body, 'biometricsCenter');
+      const hasApplicants = Array.isArray(body.applicants);
+
+      const safeInternalNotes = hasInternalNotes
+        ? sanitizePlainText(body.internalNotes, 2000)
+        : undefined;
+      const safeAssignedEmail = hasAssignment
+        ? sanitizePlainText(body.assignedToEmail, 160).toLowerCase()
+        : undefined;
+      const safeAssignedName = hasAssignment
+        ? sanitizePlainText(body.assignedToNameAr, 120)
+        : undefined;
+      const rawBiometricsDate = sanitizePlainText(body.biometricsAppointmentDate, 10);
+      if (
+        Object.prototype.hasOwnProperty.call(body, 'biometricsAppointmentDate') &&
+        rawBiometricsDate &&
+        !/^\d{4}-\d{2}-\d{2}$/.test(rawBiometricsDate)
+      ) {
+        res.status(400).json({ ok: false, error: 'صيغة تاريخ موعد البصمة غير صالحة.' });
+        return;
+      }
+      const safeBiometricsCenter = Object.prototype.hasOwnProperty.call(body, 'biometricsCenter')
+        ? sanitizePlainText(body.biometricsCenter, 120)
+        : undefined;
+
+      const sanitizedApplicants: StoredApplicantItem[] | undefined = hasApplicants
+        ? (body.applicants as Array<Record<string, unknown>>)
+            .slice(0, 20)
+            .map((item, idx) => ({
+              id: sanitizePlainText(item?.id || `app-slot-${idx + 1}`, 64) || `app-slot-${idx + 1}`,
+              fullName: sanitizePlainText(item?.fullName, 150) || `متقدم ${idx + 1}`,
+              relationAr: sanitizePlainText(item?.relationAr, 60) || (idx === 0 ? 'مقدم الطلب الرئيسي' : 'مرافق'),
+              passportStatus: VALID_DOC_STATUSES.has(String(item?.passportStatus || ''))
+                ? String(item.passportStatus)
+                : 'pending',
+              photoStatus: VALID_DOC_STATUSES.has(String(item?.photoStatus || ''))
+                ? String(item.photoStatus)
+                : 'pending',
+              biometricStatus:
+                item?.biometricStatus === 'scheduled' || item?.biometricStatus === 'completed'
+                  ? item.biometricStatus
+                  : 'pending',
+              ...(sanitizePlainText(item?.notes, 300)
+                ? { notes: sanitizePlainText(item?.notes, 300) }
+                : {}),
+            }))
+        : undefined;
+
+      const outcome = await runSerialized('applications', () => {
+        const records = readApplications();
+        const idx = records.findIndex((r) => r.id === id);
+        if (idx === -1) {
+          return { errorStatus: 404 as const, error: 'الطلب غير موجود.' };
+        }
+        const current = records[idx];
+        const summaryParts: string[] = [];
+        if (hasInternalNotes) summaryParts.push('تحديث الملاحظات الداخلية');
+        if (hasAssignment) summaryParts.push('تحديث الموظف المسؤول');
+        if (hasBiometrics) summaryParts.push('تحديث بيانات موعد البصمة');
+        if (hasApplicants) summaryParts.push('تحديث ملفات المتقدمين بالطلب');
+
+        const historyEntry: StoredHistoryEntry = {
+          id: `hist-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+          timestampIso: new Date().toISOString(),
+          actorEmail: session.email,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: hasAssignment ? 'assignment_update' : 'note_update',
+          summaryAr: summaryParts.join(' · ') || 'تحديث تفاصيل الطلب',
+        };
+
+        const nextHistory = [historyEntry, ...(current.statusHistory || [])].slice(0, 25);
+        records[idx] = {
+          ...current,
+          ...(hasInternalNotes ? { internalNotes: safeInternalNotes } : {}),
+          ...(hasAssignment
+            ? {
+                assignedToEmail: safeAssignedEmail || undefined,
+                assignedToNameAr: safeAssignedName || undefined,
+              }
+            : {}),
+          ...(Object.prototype.hasOwnProperty.call(body, 'biometricsAppointmentDate')
+            ? { biometricsAppointmentDate: rawBiometricsDate || undefined }
+            : {}),
+          ...(safeBiometricsCenter !== undefined
+            ? { biometricsCenter: safeBiometricsCenter || undefined }
+            : {}),
+          ...(sanitizedApplicants ? { applicants: sanitizedApplicants } : {}),
+          statusHistory: nextHistory,
+        };
+        writeApplications(records);
+        return { ok: true as const, record: records[idx], summaryAr: historyEntry.summaryAr };
+      });
+
+      if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+        res.status(outcome.errorStatus).json({ ok: false, error: outcome.error });
+        return;
+      }
+
+      await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+        actorEmail: session.email,
+        actorRole: session.role,
+        actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+        actionType: hasAssignment ? 'assignment_update' : 'note_update',
+        targetType: 'application',
+        targetId: outcome.record.id,
+        referenceId: outcome.record.referenceId,
+        summaryAr: `${outcome.summaryAr} (${outcome.record.referenceId})`,
+      });
+
+      res.json({ ok: true, application: stripInternalApplicationFields(outcome.record) });
     }
   );
 
   app.patch(
     '/api/admin/applications/:id/documents/:docId',
     requireAdminPermission('reviewDocuments'),
-    (req, res) => {
+    async (req, res) => {
       const session = (req as AdminRequest).adminSession!;
       const { id, docId } = req.params;
-      const verificationStatus = String(req.body.verificationStatus || '');
-      const replacementReason =
-        typeof req.body.replacementReason === 'string'
-          ? req.body.replacementReason.trim().slice(0, 300)
-          : '';
+      const verificationStatus = sanitizePlainText(req.body.verificationStatus, 32);
+      const replacementReason = sanitizePlainText(req.body.replacementReason, 300);
 
       if (!VALID_DOC_STATUSES.has(verificationStatus)) {
         res.status(400).json({ ok: false, error: 'حالة المستند غير صالحة.' });
         return;
       }
 
-      if (verificationStatus === 'replacement_required' && !replacementReason) {
+      if (verificationStatus === 'replacement_required' && replacementReason.length < 4) {
         res.status(400).json({
           ok: false,
-          error: 'يرجى توضيح سبب طلب استبدال المستند.',
+          error: 'يرجى توضيح سبب طلب استبدال المستند (4 أحرف على الأقل).',
         });
         return;
       }
 
-      const records = readApplications();
-      const idx = records.findIndex((r) => r.id === id);
-      if (idx === -1) {
-        res.status(404).json({ ok: false, error: 'الطلب غير موجود.' });
+      const outcome = await runSerialized('applications', () => {
+        const records = readApplications();
+        const idx = records.findIndex((r) => r.id === id);
+        if (idx === -1) {
+          return { errorStatus: 404 as const, error: 'الطلب غير موجود.' };
+        }
+
+        const current = records[idx];
+        const targetDoc = current.documents.find((d) => d.id === docId);
+        if (!targetDoc) {
+          return { errorStatus: 404 as const, error: 'المستند غير موجود.' };
+        }
+
+        const historyEntry: StoredHistoryEntry = {
+          id: `hist-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+          timestampIso: new Date().toISOString(),
+          actorEmail: session.email,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: 'document_review',
+          summaryAr:
+            verificationStatus === 'approved'
+              ? `اعتماد ${targetDoc.labelAr}`
+              : verificationStatus === 'replacement_required'
+              ? `طلب استبدال ${targetDoc.labelAr}`
+              : `إعادة فحص ${targetDoc.labelAr}`,
+          ...(verificationStatus === 'replacement_required' && replacementReason
+            ? { note: replacementReason }
+            : {}),
+        };
+
+        const nextHistory = [historyEntry, ...(current.statusHistory || [])].slice(0, 25);
+
+        records[idx] = {
+          ...current,
+          statusHistory: nextHistory,
+          documents: current.documents.map((docItem) => {
+            if (docItem.id !== docId) return docItem;
+            const nextDoc: StoredDocumentItem = {
+              ...docItem,
+              verificationStatus,
+            };
+            if (verificationStatus === 'replacement_required' && replacementReason) {
+              nextDoc.replacementReason = replacementReason;
+            } else {
+              delete nextDoc.replacementReason;
+            }
+            return nextDoc;
+          }),
+        };
+        writeApplications(records);
+        return {
+          ok: true as const,
+          record: records[idx],
+          summaryAr: historyEntry.summaryAr,
+        };
+      });
+
+      if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+        res.status(outcome.errorStatus).json({ ok: false, error: outcome.error });
         return;
       }
 
-      const current = records[idx];
-      const targetDoc = current.documents.find((d) => d.id === docId);
-      if (!targetDoc) {
-        res.status(404).json({ ok: false, error: 'المستند غير موجود.' });
-        return;
-      }
-
-      const historyEntry: StoredHistoryEntry = {
-        id: `hist-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
-        timestampIso: new Date().toISOString(),
+      await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
         actorEmail: session.email,
+        actorRole: session.role,
         actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
         actionType: 'document_review',
-        summaryAr:
-          verificationStatus === 'approved'
-            ? `اعتماد ${targetDoc.labelAr}`
-            : verificationStatus === 'replacement_required'
-            ? `طلب استبدال ${targetDoc.labelAr}`
-            : `إعادة فحص ${targetDoc.labelAr}`,
-        ...(verificationStatus === 'replacement_required' && replacementReason
-          ? { note: replacementReason }
-          : {}),
-      };
+        targetType: 'document',
+        targetId: docId,
+        referenceId: outcome.record.referenceId,
+        summaryAr: `${outcome.summaryAr} — ${outcome.record.referenceId}`,
+        ...(replacementReason ? { note: replacementReason } : {}),
+      });
 
-      const nextHistory = [historyEntry, ...(current.statusHistory || [])].slice(0, 25);
-
-      records[idx] = {
-        ...current,
-        statusHistory: nextHistory,
-        documents: current.documents.map((docItem) => {
-          if (docItem.id !== docId) return docItem;
-          const nextDoc: StoredDocumentItem = {
-            ...docItem,
-            verificationStatus,
-          };
-          if (verificationStatus === 'replacement_required' && replacementReason) {
-            nextDoc.replacementReason = replacementReason;
-          } else {
-            delete nextDoc.replacementReason;
-          }
-          return nextDoc;
-        }),
-      };
-      writeApplications(records);
-      res.json({ ok: true, application: records[idx] });
+      res.json({ ok: true, application: stripInternalApplicationFields(outcome.record) });
     }
   );
 
@@ -1615,9 +1998,10 @@ async function startServer(): Promise<void> {
       const authHeader = String(req.headers.authorization || '');
       const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
 
-      const records = readApplications();
-      let idx = records.findIndex((r) => r.id === id);
-      let current: StoredApplicationRecord | null = idx !== -1 ? records[idx] : null;
+      let current = await runSerialized('applications', () => {
+        const records = readApplications();
+        return records.find((r) => r.id === id) || null;
+      });
 
       if (!current && bearerToken && session.uid !== 'static_admin') {
         current = await fetchStoredApplicationFromFirestore(id, bearerToken);
@@ -1635,7 +2019,7 @@ async function startServer(): Promise<void> {
           alreadySent: true,
           whatsappConfirmation: current.whatsappConfirmation,
           statusHistory: current.statusHistory || [],
-          application: current,
+          application: stripInternalApplicationFields(current),
         });
         return;
       }
@@ -1660,31 +2044,151 @@ async function startServer(): Promise<void> {
           : {}),
       };
 
-      const nextHistory = [historyEntry, ...(current.statusHistory || [])].slice(0, 20);
-      const updatedRecord: StoredApplicationRecord = {
-        ...current,
-        whatsappConfirmation: nextConfirmation,
-        statusHistory: nextHistory,
-      };
+      const updatedRecord = await runSerialized('applications', () => {
+        const records = readApplications();
+        const idx = records.findIndex((r) => r.id === id);
+        const latest = idx !== -1 ? records[idx] : current!;
+        const nextHistory = [historyEntry, ...(latest.statusHistory || [])].slice(0, 25);
+        const nextRec: StoredApplicationRecord = {
+          ...latest,
+          whatsappConfirmation: nextConfirmation,
+          statusHistory: nextHistory,
+        };
+        if (idx !== -1) {
+          records[idx] = nextRec;
+          writeApplications(records);
+        } else {
+          writeApplications([nextRec, ...records]);
+        }
+        return nextRec;
+      });
 
-      if (idx !== -1) {
-        records[idx] = updatedRecord;
-        writeApplications(records);
-      } else {
-        writeApplications([updatedRecord, ...records]);
-      }
+      await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+        actorEmail: session.email,
+        actorRole: session.role,
+        actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+        actionType: 'whatsapp_notification',
+        targetType: 'application',
+        targetId: updatedRecord.id,
+        referenceId: updatedRecord.referenceId,
+        summaryAr: `${historyEntry.summaryAr} (${updatedRecord.referenceId})`,
+        ...(historyEntry.note ? { note: historyEntry.note } : {}),
+      });
 
       res.json({
         ok: true,
         alreadySent: false,
         whatsappConfirmation: nextConfirmation,
-        statusHistory: nextHistory,
-        application: updatedRecord,
+        statusHistory: updatedRecord.statusHistory || [],
+        application: stripInternalApplicationFields(updatedRecord),
       });
     }
   );
 
+  app.get('/api/admin/audit-logs', requireAdminPermission('viewApplications'), (req, res) => {
+    const actionFilter = sanitizePlainText(req.query.actionType, 40);
+    const search = sanitizePlainText(req.query.q, 120).toLowerCase();
+    const limitParam = Math.max(10, Math.min(500, Number.parseInt(String(req.query.limit || '200'), 10) || 200));
+
+    let logs = readAuditLogsFromDisk(AUDIT_LOGS_DB_PATH);
+    if (actionFilter && actionFilter !== 'all') {
+      logs = logs.filter((item) => item.actionType === actionFilter);
+    }
+    if (search) {
+      logs = logs.filter(
+        (item) =>
+          item.summaryAr.toLowerCase().includes(search) ||
+          item.actorEmail.toLowerCase().includes(search) ||
+          (item.referenceId || '').toLowerCase().includes(search) ||
+          (item.note || '').toLowerCase().includes(search)
+      );
+    }
+
+    res.json({
+      ok: true,
+      logs: logs.slice(0, limitParam),
+      total: logs.length,
+    });
+  });
+
+  app.post('/api/admin/audit-logs/event', requireAdminPermission('viewApplications'), async (req, res) => {
+    const session = (req as AdminRequest).adminSession!;
+    const body = (req.body || {}) as {
+      actionType?: unknown;
+      targetType?: unknown;
+      targetId?: unknown;
+      referenceId?: unknown;
+      summaryAr?: unknown;
+      note?: unknown;
+    };
+
+    const allowedClientEvents = new Set([
+      'csv_exported',
+      'staff_role_change',
+      'testimonial_change',
+      'note_update',
+      'assignment_update',
+      'status_change',
+      'document_review',
+    ]);
+    const actionType = sanitizePlainText(body.actionType, 40);
+    const targetType = sanitizePlainText(body.targetType, 24);
+    const targetId = sanitizePlainText(body.targetId, 128);
+    const summaryAr = sanitizePlainText(body.summaryAr, 220);
+
+    if (
+      !allowedClientEvents.has(actionType) ||
+      !['application', 'document', 'customer', 'staff', 'testimonial', 'system'].includes(targetType) ||
+      !targetId ||
+      !summaryAr
+    ) {
+      res.status(400).json({ ok: false, error: 'بيانات سجل النشاط غير صالحة.' });
+      return;
+    }
+
+    const created = await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+      actorEmail: session.email,
+      actorRole: session.role,
+      actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+      actionType: actionType as
+        | 'csv_exported'
+        | 'staff_role_change'
+        | 'testimonial_change'
+        | 'note_update'
+        | 'assignment_update'
+        | 'status_change'
+        | 'document_review',
+      targetType: targetType as 'application' | 'document' | 'customer' | 'staff' | 'testimonial' | 'system',
+      targetId,
+      referenceId: sanitizePlainText(body.referenceId, 24) || undefined,
+      summaryAr,
+      note: sanitizePlainText(body.note, 300) || undefined,
+    });
+
+    res.status(201).json({ ok: true, entry: created });
+  });
+
+  app.get('/api/admin/diagnostics', requireAdminPermission('manageCustomers'), async (req, res) => {
+    const session = (req as AdminRequest).adminSession!;
+    const records = readApplications();
+    const leads = readProgressiveLeads();
+    const report = buildNonDestructiveDataQualityReport(records, leads.length, UPLOADS_DIR);
+
+    await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+      actorEmail: session.email,
+      actorRole: session.role,
+      actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+      actionType: 'diagnostics_run',
+      targetType: 'system',
+      targetId: 'data_quality',
+      summaryAr: `تشغيل فحص جودة البيانات غير الإتلافي (${report.issues.length} ملاحظة)`,
+    });
+
+    res.json({ ok: true, report });
+  });
+
   app.get('/api/admin/documents/:storedFileName', requireAdminPermission('viewApplications'), (req, res) => {
+    const session = (req as AdminRequest).adminSession!;
     const safeName = path.basename(String(req.params.storedFileName || ''));
     if (!safeName || !SAFE_STORED_FILENAME_REGEX.test(safeName)) {
       res.status(400).end();
@@ -1700,6 +2204,15 @@ async function startServer(): Promise<void> {
       res.status(404).end();
       return;
     }
+    void recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+      actorEmail: session.email,
+      actorRole: session.role,
+      actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+      actionType: 'document_viewed',
+      targetType: 'document',
+      targetId: safeName,
+      summaryAr: `معاينة نسخة مستند محمي (${safeName.slice(0, 28)})`,
+    });
     res.setHeader(
       'Content-Security-Policy',
       "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; sandbox"

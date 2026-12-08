@@ -65,6 +65,8 @@ export function NashkaLogo({
         <img
           src="/assets/aistudio/PROFILE_PICTURE-19_980081a6.jpg"
           alt="شعار نشكا للسياحة — Nashka Tourism"
+          width={44}
+          height={44}
           className="w-full h-full object-cover"
           decoding="async"
         />
@@ -84,6 +86,8 @@ export function NashkaLogo({
         <img
           src="/assets/nashka-logo-white-transparent.png"
           alt="نشكا للسياحة — Nashka Tourism"
+          width={210}
+          height={54}
           className={[
             'object-contain block pointer-events-none',
             imgClassName ? imgClassName : `w-auto ${horizontalSizeClass}`,
@@ -105,6 +109,8 @@ export function NashkaLogo({
       <img
         src="/assets/nashka-logo-light-transparent.png"
         alt="نشكا للسياحة — Nashka Tourism"
+        width={210}
+        height={54}
         className={[
           'object-contain block pointer-events-none',
           imgClassName ? imgClassName : `w-auto ${horizontalSizeClass}`,

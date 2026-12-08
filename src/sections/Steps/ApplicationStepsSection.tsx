@@ -1,113 +1,81 @@
 import React from 'react';
 import {
-  BadgeCheck,
-  CalendarCheck,
-  ClipboardCheck,
-  FileCheck2,
-  FileUp,
-} from 'lucide-react';
-import {
   APPLICATION_STEPS,
   APPLICATION_STEPS_HEADER,
 } from '../../constants/content';
 import { NashkaReveal } from '../../components/ui/NashkaReveal';
-import { NashkaSection } from '../../components/layout/NashkaSection';
-import { SectionHeading } from '../../components/ui/SectionHeading';
-
-const STEP_ICONS = [
-  FileUp,
-  FileCheck2,
-  ClipboardCheck,
-  CalendarCheck,
-  BadgeCheck,
-] as const;
 
 export function ApplicationStepsSection() {
   return (
-    <NashkaSection
+    <section
       id="steps"
-      ariaLabelledBy="steps-heading"
-      variant="primary"
-      surface="canvas"
+      dir="rtl"
+      aria-labelledby="steps-heading"
+      className="relative w-full bg-[var(--color-surface-canvas)] text-[var(--color-text-primary)] border-b border-[var(--color-border-hairline)] pt-[32px] pb-[32px] md:pt-[40px] md:pb-[40px] lg:pt-[48px] lg:pb-[48px] scroll-mt-[var(--section-scroll-margin)]"
     >
-      <SectionHeading
-        id="steps-heading"
-        title={APPLICATION_STEPS_HEADER.title}
-      />
+      <div className="nashka-container">
+        <NashkaReveal>
+          <h2
+            id="steps-heading"
+            className="m-0 mb-[24px] lg:mb-[32px] text-center font-cairo font-bold text-[24px] md:text-[28px] lg:text-[32px] leading-[1.3] text-[var(--color-primary)]"
+          >
+            {APPLICATION_STEPS_HEADER.title}
+          </h2>
+        </NashkaReveal>
 
-      {/* Architectural 5-Step Timeline: Vertical on Mobile/Tablet, 5-Col Horizontal on Desktop */}
-      <NashkaReveal delay={0.04}>
-        <ol
-          data-testid="steps-timeline"
-          className="m-0 p-0 list-none max-w-2xl mx-auto lg:max-w-none flex flex-col lg:grid lg:grid-cols-5 lg:auto-rows-fr gap-[var(--grid-gap)] w-full"
-        >
-          {APPLICATION_STEPS.map(({ stepNumber, title }, idx) => {
-            const Icon = STEP_ICONS[idx] ?? FileCheck2;
-            const isFirst = idx === 0;
-            const isLast = idx === APPLICATION_STEPS.length - 1;
+        {/* Open Architectural 5-Step Timeline: Vertical on Mobile, Horizontal on Tablet & Desktop */}
+        <NashkaReveal delay={0.04} className="w-full max-w-[1120px] mx-auto">
+          <div className="relative w-full">
+            {/* Horizontal Neutral Hairline Connecting Circle Centers (Tablet & Desktop) */}
+            <div
+              aria-hidden="true"
+              className="hidden md:block pointer-events-none absolute top-[20px] inset-x-[10%] h-[2px] bg-[var(--color-border-hairline)]"
+            />
 
-            return (
-              <li
-                key={stepNumber}
-                className="relative flex flex-row lg:flex-col items-stretch gap-[12px] md:gap-[16px] lg:gap-0"
-              >
-                {/* Step Number Node & High-Clarity 3px Gold Connectors */}
-                <div className="relative flex items-center justify-center shrink-0 w-[40px] md:w-[44px] lg:w-full lg:h-[48px] lg:mb-[16px]">
-                  {/* Mobile & Tablet Vertical Gold Connectors */}
-                  {!isFirst && (
-                    <span
-                      aria-hidden="true"
-                      className="lg:hidden pointer-events-none absolute top-0 bottom-1/2 left-1/2 -translate-x-1/2 w-[3px] bg-[var(--color-gold)]"
-                    />
-                  )}
-                  {!isLast && (
-                    <span
-                      aria-hidden="true"
-                      className="lg:hidden pointer-events-none absolute top-1/2 -bottom-[16px] md:-bottom-[20px] left-1/2 -translate-x-1/2 w-[3px] bg-[var(--color-gold)]"
-                    />
-                  )}
+            <ol
+              data-testid="steps-timeline"
+              className="m-0 p-0 list-none flex flex-col md:grid md:grid-cols-5 md:gap-[16px] lg:gap-[24px] w-full"
+            >
+              {APPLICATION_STEPS.map(({ stepNumber, title, description }, idx) => {
+                const isLast = idx === APPLICATION_STEPS.length - 1;
 
-                  {/* Desktop Horizontal Gold Connectors (RTL right-to-left) */}
-                  {!isFirst && (
-                    <span
-                      aria-hidden="true"
-                      className="hidden lg:block pointer-events-none absolute top-1/2 -translate-y-1/2 right-0 left-1/2 h-[3px] bg-[var(--color-gold)]"
-                    />
-                  )}
-                  {!isLast && (
-                    <span
-                      aria-hidden="true"
-                      className="hidden lg:block pointer-events-none absolute top-1/2 -translate-y-1/2 right-1/2 -left-[24px] h-[3px] bg-[var(--color-gold)]"
-                    />
-                  )}
-
-                  {/* Unified Step Number Circle (All 5 Steps Unified at >= 14px) */}
-                  <span
-                    dir="ltr"
-                    className="relative z-[var(--z-elevated)] w-[40px] h-[40px] md:w-[44px] md:h-[44px] lg:w-[48px] lg:h-[48px] rounded-full bg-[var(--color-primary)] text-[var(--color-white)] ring-[4px] ring-[var(--color-white)] font-nums font-bold leading-[var(--line-height-numeral)] tabular-nums text-[length:var(--text-step-num)] flex items-center justify-center shrink-0 shadow-[0_4px_12px_-4px_rgba(46,47,127,0.34)]"
+                return (
+                  <li
+                    key={stepNumber}
+                    className="relative flex flex-row md:flex-col items-start md:items-center gap-[16px] md:gap-0 pb-[24px] last:pb-0 md:pb-0"
                   >
-                    {stepNumber}
-                  </span>
-                </div>
+                    {/* Mobile Vertical Hairline Connecting Step Centers */}
+                    {!isLast && (
+                      <span
+                        aria-hidden="true"
+                        className="md:hidden pointer-events-none absolute top-[20px] bottom-[-20px] right-[19px] w-[2px] bg-[var(--color-border-hairline)]"
+                      />
+                    )}
 
-                {/* Clean Unified Step Card */}
-                <article className="group flex-1 bg-[var(--comp-card-bg)] border border-[var(--comp-card-border)] hover:border-[var(--comp-card-border-hover)]/75 rounded-[var(--comp-card-radius)] p-[var(--comp-card-padding)] shadow-[var(--comp-card-shadow)] hover:shadow-[var(--comp-card-shadow-hover)] transition-all duration-[var(--motion-duration-base)] flex flex-row lg:flex-col items-center justify-start lg:justify-center text-right lg:text-center gap-[var(--card-icon-title-gap)]">
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex items-center justify-center w-[42px] h-[42px] lg:w-[var(--icon-box-lg)] lg:h-[var(--icon-box-lg)] rounded-[var(--icon-box-radius)] bg-[var(--comp-icon-box-gold-bg)] border border-[var(--comp-icon-box-gold-border)] text-[var(--color-gold-accessible)] group-hover:bg-[var(--color-primary)] group-hover:border-[var(--color-primary)] group-hover:text-[var(--color-gold)] transition-colors duration-[var(--motion-duration-base)] shrink-0"
-                  >
-                    <Icon className="w-[var(--icon-size-md)] h-[var(--icon-size-md)] lg:w-[22px] lg:h-[22px]" strokeWidth={1.9} />
-                  </span>
+                    {/* Unified Step Number Circle (01–05 Identical Hierarchy) */}
+                    <span
+                      dir="ltr"
+                      className="relative z-[1] w-[40px] h-[40px] rounded-full bg-[var(--color-primary)] text-[var(--color-white)] ring-[4px] ring-[var(--color-surface-canvas)] font-nums font-bold leading-[1] tabular-nums text-[14px] md:text-[15px] lg:text-[16px] flex items-center justify-center shrink-0 md:mb-[16px]"
+                    >
+                      {stepNumber}
+                    </span>
 
-                  <h3 className="m-0 type-h3 text-[var(--color-primary)] min-w-0">
-                    {title}
-                  </h3>
-                </article>
-              </li>
-            );
-          })}
-        </ol>
-      </NashkaReveal>
-    </NashkaSection>
+                    {/* Direct Open Step Content (Zero Card Frames or Extra Icons) */}
+                    <div className="min-w-0 flex-1 md:flex-none text-right md:text-center pt-[2px] md:pt-0">
+                      <h3 className="m-0 font-cairo font-bold text-[16px] lg:text-[18px] leading-[1.35] text-[var(--color-primary-dark)]">
+                        {title}
+                      </h3>
+                      <p className="m-0 mt-[8px] font-cairo font-normal text-[14px] leading-[1.55] text-[var(--color-text-secondary)]">
+                        {description}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </NashkaReveal>
+      </div>
+    </section>
   );
 }

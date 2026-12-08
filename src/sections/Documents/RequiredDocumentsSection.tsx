@@ -5,33 +5,21 @@ import {
   togglePreparationItem,
 } from '../../utils/checklist';
 import { NashkaReveal } from '../../components/ui/NashkaReveal';
-import { NashkaSection } from '../../components/layout/NashkaSection';
-import { SectionHeading } from '../../components/ui/SectionHeading';
+import {
+  REQUIRED_DOCUMENTS_CARDS,
+  REQUIRED_DOCUMENTS_SECTION_CONTENT,
+} from '../../constants/content';
 import {
   BankStatementIcon,
   PassportDocumentIcon,
   PersonalPhotoIcon,
 } from '../../components/ui/DocumentIcons';
 
-const START_STAGE_DOCUMENTS: readonly {
-  id: PreparationItemId;
-  title: string;
-  spec: string;
-  Icon: React.ComponentType<{ className?: string; strokeWidth?: number | string }>;
-}[] = [
-  {
-    id: 'doc-passport',
-    title: 'صورة جواز السفر',
-    spec: 'ساري لمدة 6 أشهر على الأقل',
-    Icon: PassportDocumentIcon,
-  },
-  {
-    id: 'doc-photo',
-    title: 'صورة شخصية',
-    spec: 'حديثة بمقاس 4×6 سم',
-    Icon: PersonalPhotoIcon,
-  },
-] as const;
+const DOC_ICON_MAP = {
+  passport: PassportDocumentIcon,
+  photo: PersonalPhotoIcon,
+  bank: BankStatementIcon,
+} as const;
 
 export function RequiredDocumentsSection() {
   const [checkedIds, setCheckedIds] = useState<PreparationItemId[]>([]);
@@ -40,124 +28,122 @@ export function RequiredDocumentsSection() {
     setCheckedIds((prev) => togglePreparationItem(prev, id));
   };
 
+  const startStageDocs = REQUIRED_DOCUMENTS_CARDS.filter((doc) => !doc.isBiometricOnly);
+  const biometricDoc = REQUIRED_DOCUMENTS_CARDS.find((doc) => doc.isBiometricOnly);
+
   return (
-    <NashkaSection
+    <section
       id="documents"
-      ariaLabelledBy="documents-heading"
-      variant="primary"
-      surface="subtle"
+      dir="rtl"
+      aria-labelledby="documents-heading"
+      className="relative w-full bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)] border-b border-[var(--color-border-hairline)] pt-[32px] pb-[32px] md:pt-[40px] md:pb-[40px] lg:pt-[48px] lg:pb-[48px] scroll-mt-[var(--section-scroll-margin)]"
     >
-      <SectionHeading id="documents-heading" title="المستندات المطلوبة" />
+      <div className="nashka-container">
+        <NashkaReveal>
+          <h2
+            id="documents-heading"
+            className="m-0 mb-[20px] md:mb-[24px] text-center font-cairo font-bold text-[24px] md:text-[28px] lg:text-[32px] leading-[1.3] text-[var(--color-primary)]"
+          >
+            {REQUIRED_DOCUMENTS_SECTION_CONTENT.title}
+          </h2>
+        </NashkaReveal>
 
-      {/* Balanced Two-Stage Grid: Stage 1 (Start) + Stage 2 (Biometric) */}
-      <NashkaReveal
-        delay={0.04}
-        className="grid grid-cols-1 lg:grid-cols-12 gap-[var(--grid-gap-compact)] items-stretch"
-      >
-        {/* Stage 1: Upon Application Start */}
-        <div className="lg:col-span-7 rounded-[16px] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] shadow-[var(--shadow-card)] flex flex-col">
-          <h3 className="m-0 pb-[var(--space-3)] border-b border-[var(--color-border-hairline)] type-h3-panel text-[var(--color-primary)]">
-            عند بدء التقديم
-          </h3>
+        {/* Balanced Two-Stage Layout: Stage 1 (55% Start) + Stage 2 (45% Biometric) */}
+        <NashkaReveal
+          delay={0.04}
+          className="w-full max-w-[1120px] mx-auto grid grid-cols-1 md:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] gap-[12px] md:gap-[16px] lg:gap-[24px] items-stretch"
+        >
+          {/* Stage 1: Upon Application Start */}
+          <div className="rounded-[16px] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[16px] md:p-[20px] lg:p-[24px] flex flex-col text-right">
+            <h3 className="m-0 mb-[16px] md:mb-[20px] font-cairo font-bold text-[18px] md:text-[20px] leading-[1.35] text-[var(--color-primary)]">
+              {REQUIRED_DOCUMENTS_SECTION_CONTENT.startStageTitle}
+            </h3>
 
-          {/* Interactive Document Rows */}
-          <div className="flex-1 flex flex-col divide-y divide-[var(--color-border-hairline)]">
-            {START_STAGE_DOCUMENTS.map(({ id, title, spec, Icon }) => {
-              const isChecked = checkedIds.includes(id);
+            <div className="flex flex-col gap-[16px]">
+              {startStageDocs.map(({ id, title, description, iconKey }) => {
+                const Icon = DOC_ICON_MAP[iconKey];
+                const itemId = id as PreparationItemId;
+                const isChecked = checkedIds.includes(itemId);
 
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={isChecked}
-                  onClick={() => handleToggleItem(id)}
-                  className="[container-type:inline-size] group w-full flex items-center justify-between gap-[var(--card-icon-title-gap)] py-[var(--space-4)] px-0 rounded-[12px] hover:bg-[var(--color-surface-subtle)]/75 text-right bg-transparent border-0 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
-                >
-                  {/* Right: Document Icon Tile */}
-                  <span
-                    aria-hidden="true"
-                    className={[
-                      'inline-flex items-center justify-center w-[44px] h-[44px] md:w-[48px] md:h-[48px] rounded-[12px] border transition-colors duration-150 shrink-0',
-                      isChecked
-                        ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-gold)]'
-                        : 'bg-[var(--color-surface-subtle)] border-[var(--color-border-hairline)] text-[var(--color-primary)] group-hover:border-[var(--color-gold-border)]',
-                    ].join(' ')}
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="checkbox"
+                    aria-checked={isChecked}
+                    onClick={() => handleToggleItem(itemId)}
+                    className="group w-full min-h-[48px] py-[8px] px-[8px] rounded-[12px] flex items-center justify-start gap-[12px] text-right bg-transparent hover:bg-[var(--color-surface-subtle)] border-0 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
                   >
-                    <Icon className="w-[22px] h-[22px] md:w-[24px] md:h-[24px]" strokeWidth={1.9} />
-                  </span>
-
-                  {/* Center: Document Title & Essential Specification */}
-                  <div className="flex-1 min-w-0">
-                    <span className="block type-h3 text-[var(--color-text-primary)]">
-                      {title}
+                    <span
+                      aria-hidden="true"
+                      className={[
+                        'w-[22px] h-[22px] rounded-[6px] border-[1.5px] flex items-center justify-center shrink-0 transition-colors duration-150',
+                        isChecked
+                          ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-white)]'
+                          : 'bg-[var(--color-surface-canvas)] border-[var(--comp-checkbox-border)] group-hover:border-[var(--color-primary)] text-transparent',
+                      ].join(' ')}
+                    >
+                      <Check className="w-[14px] h-[14px]" strokeWidth={2.4} />
                     </span>
-                    <span className="block mt-[var(--card-title-desc-gap)] type-desc text-[var(--color-text-secondary)]">
-                      {spec}
-                    </span>
-                  </div>
 
-                  {/* Left: Checkbox (WCAG 1.4.11 >= 3:1 control border) */}
-                  <span
-                    aria-hidden="true"
-                    className={[
-                      'w-[24px] h-[24px] rounded-[8px] border-[1.5px] flex items-center justify-center shrink-0 transition-colors duration-150',
-                      isChecked
-                        ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-white)]'
-                        : 'bg-[var(--color-surface-canvas)] border-[var(--comp-checkbox-border)] group-hover:border-[var(--color-primary)] text-transparent',
-                    ].join(' ')}
-                  >
-                    <Check className="w-[16px] h-[16px]" strokeWidth={2.5} />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+                    <Icon
+                      aria-hidden="true"
+                      className="w-[24px] h-[24px] text-[var(--color-primary)] shrink-0"
+                      strokeWidth={1.8}
+                    />
 
-        {/* Stage 2: Upon Biometric Appointment */}
-        <article className="[container-type:inline-size] lg:col-span-5 rounded-[16px] bg-[var(--color-gold-soft)]/65 border border-[var(--color-gold-border)] p-[var(--card-padding)] shadow-[var(--shadow-card)] flex flex-col">
-          <h3 className="m-0 pb-[var(--space-3)] border-b border-[var(--color-gold-border)] type-h3-panel text-[var(--color-primary)]">
-            عند إجراء البصمة
-          </h3>
-
-          {/* Centered Elevated Document Tile */}
-          <div className="flex-1 flex items-center py-[var(--space-4)]">
-            <div className="w-full rounded-[12px] bg-[var(--color-surface-canvas)] border border-[var(--color-gold-border)] p-[var(--card-padding)] flex items-center gap-[var(--card-icon-title-gap)]">
-              <span
-                aria-hidden="true"
-                className="inline-flex items-center justify-center w-[48px] h-[48px] rounded-[12px] bg-[var(--color-gold-soft)] border border-[var(--color-gold-border)] text-[var(--color-gold-accessible)] shrink-0"
-              >
-                <BankStatementIcon
-                  className="w-[24px] h-[24px]"
-                  strokeWidth={1.9}
-                />
-              </span>
-
-              <div className="flex-1 min-w-0">
-                <h4 className="m-0 type-h3 text-[var(--color-text-primary)]">
-                  كشف حساب بنكي لآخر 3 أشهر
-                </h4>
-                <p className="m-0 mt-[var(--card-title-desc-gap)] type-desc text-[var(--color-text-secondary)]">
-                  برصيد يبدأ من 50,000 جنيه
-                </p>
-              </div>
+                    <div className="min-w-0 text-right">
+                      <span className="block font-cairo font-semibold text-[15px] md:text-[16px] leading-[1.4] text-[var(--color-text-primary)]">
+                        {title}
+                      </span>
+                      <span className="block mt-[2px] font-cairo font-normal text-[14px] leading-[1.5] text-[var(--color-text-secondary)]">
+                        {description}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Concise Biometric Timing Notice */}
-          <div className="pt-[var(--card-content-gap)] border-t border-[var(--color-gold-border)] flex items-center gap-[8px]">
-            <Info
-              aria-hidden="true"
-              className="w-[18px] h-[18px] text-[var(--color-gold-accessible)] shrink-0"
-              strokeWidth={2}
-            />
-            <p className="m-0 type-desc !font-semibold text-[var(--color-primary)]">
-              كشف الحساب البنكي غير مطلوب عند بدء التقديم
-            </p>
-          </div>
-        </article>
-      </NashkaReveal>
-    </NashkaSection>
+          {/* Stage 2: Upon Biometric Appointment */}
+          <article className="rounded-[16px] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[16px] md:p-[20px] lg:p-[24px] flex flex-col justify-start text-right">
+            <h3 className="m-0 mb-[16px] md:mb-[20px] font-cairo font-bold text-[18px] md:text-[20px] leading-[1.35] text-[var(--color-primary)]">
+              {REQUIRED_DOCUMENTS_SECTION_CONTENT.biometricStageTitle}
+            </h3>
+
+            {biometricDoc && (
+              <div className="py-[8px] flex items-center justify-start gap-[12px]">
+                <BankStatementIcon
+                  aria-hidden="true"
+                  className="w-[24px] h-[24px] text-[var(--color-primary)] shrink-0"
+                  strokeWidth={1.8}
+                />
+
+                <div className="min-w-0 text-right">
+                  <h4 className="m-0 font-cairo font-semibold text-[15px] md:text-[16px] leading-[1.4] text-[var(--color-text-primary)]">
+                    {biometricDoc.title}
+                  </h4>
+                  <p className="m-0 mt-[2px] font-cairo font-normal text-[14px] leading-[1.5] text-[var(--color-text-secondary)]">
+                    {biometricDoc.description}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-[16px] flex items-start gap-[8px]">
+              <Info
+                aria-hidden="true"
+                className="w-[16px] h-[16px] text-[var(--color-primary)] shrink-0 mt-[3px]"
+                strokeWidth={1.8}
+              />
+              <p className="m-0 font-cairo font-normal text-[13px] md:text-[14px] leading-[1.5] text-[var(--color-text-secondary)]">
+                {REQUIRED_DOCUMENTS_SECTION_CONTENT.biometricExplanatoryNote}
+              </p>
+            </div>
+          </article>
+        </NashkaReveal>
+      </div>
+    </section>
   );
 }

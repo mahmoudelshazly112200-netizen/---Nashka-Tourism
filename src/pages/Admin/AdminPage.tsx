@@ -21,10 +21,12 @@ import {
   fetchAdminApplicationsFromApi,
   fetchAdminProgressiveLeads,
   fetchProtectedAdminDocumentBlob,
+  recordAdminAuditEvent,
   retryAdminWhatsappConfirmation,
   saveStaffDirectoryEntry,
   subscribeToAdminApplications,
   subscribeToStaffDirectory,
+  updateCloudApplicationDetails,
   updateCloudApplicationStatus,
   updateCloudDocumentStatus,
 } from '../../services/applicationService';
@@ -32,6 +34,7 @@ import {
   AdminApplicationRecord,
   AdminCustomerSummary,
   AdminRole,
+  ApplicationApplicantItem,
   ApplicationRecordStatus,
   AssignableStaffRole,
   DocumentVerificationStatus,
@@ -48,12 +51,14 @@ import { NashkaIcon } from '../../components/ui/NashkaIcon';
 import { NashkaLogo } from '../../components/ui/NashkaLogo';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { ActiveInlinePreview } from './components/InlineDocumentViewer';
+import { OperationsOverviewTab } from './components/OperationsOverviewTab';
 import { ActiveCustomerFilter, ApplicationsTab } from './components/ApplicationsTab';
 import { CustomersTab } from './components/CustomersTab';
 import { DocumentsReviewTab } from './components/DocumentsReviewTab';
 import { RolesTab } from './components/RolesTab';
 import { IntegrationsTab } from './components/IntegrationsTab';
 import { TestimonialsTab } from './components/TestimonialsTab';
+import { AuditLogTab } from './components/AuditLogTab';
 import {
   createTestimonial,
   deleteTestimonial,
@@ -81,6 +86,7 @@ function AdminWorkspaceContent() {
     isSigningIn,
     isAuthorizedAdmin,
     isSuperAdmin,
+    adminRole,
     adminRoleLabelAr,
     permissions,
     authError,
@@ -89,7 +95,7 @@ function AdminWorkspaceContent() {
     getIdToken,
   } = useAdminAuth();
 
-  const [activeTab, setActiveTab] = useState<AdminTabKey>('applications');
+  const [activeTab, setActiveTab] = useState<AdminTabKey>('overview');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | ApplicationRecordStatus>('all');
   const [customerFilter, setCustomerFilter] = useState<ActiveCustomerFilter | null>(null);
@@ -242,7 +248,10 @@ function AdminWorkspaceContent() {
     };
   }, [inlinePreview]);
 
-  const customers = useMemo(() => deriveAdminCustomers(records), [records]);
+  const customers = useMemo(
+    () => deriveAdminCustomers(records, progressiveLeads),
+    [records, progressiveLeads]
+  );
 
   const filteredApplications = useMemo(() => {
     return records.filter((rec) => {
@@ -279,6 +288,18 @@ function AdminWorkspaceContent() {
     [records]
   );
 
+  const pendingDocsCount = useMemo(() => {
+    let count = 0;
+    for (const r of records) {
+      for (const docItem of r.documents) {
+        if (docItem.verificationStatus === DocumentVerificationStatus.PENDING) {
+          count += 1;
+        }
+      }
+    }
+    return count;
+  }, [records]);
+
   const canExportApplicationsCsv =
     isSuperAdmin || permissions.manageCustomers || permissions.updateApplicationStatus;
 
@@ -290,6 +311,48 @@ function AdminWorkspaceContent() {
       return null;
     });
   }, []);
+
+  const emitAuditEvent = useCallback(
+    async (
+      event: Omit<
+        Parameters<typeof recordAdminAuditEvent>[1],
+        'actorEmail' | 'actorRole' | 'actorRoleAr'
+      >
+    ) => {
+      try {
+        const token = await getIdToken();
+        await recordAdminAuditEvent(token, {
+          ...event,
+          actorEmail: user?.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+          actorRole: adminRole || AdminRole.SUPER_ADMIN,
+          actorRoleAr: adminRoleLabelAr || 'المدير العام',
+        });
+      } catch {
+        // Non-blocking audit trail write
+      }
+    },
+    [getIdToken, user?.email, adminRole, adminRoleLabelAr]
+  );
+
+  const handleOpenApplicationFromAnywhere = useCallback(
+    (appId: string) => {
+      closeInlinePreview();
+      setCustomerFilter(null);
+      setStatusFilter('all');
+      setSearchQuery('');
+      setSelectedApplicationId(appId);
+      setActiveTab('applications');
+    },
+    [closeInlinePreview]
+  );
+
+  const handleFilterNewSubmissions = useCallback(() => {
+    closeInlinePreview();
+    setCustomerFilter(null);
+    setSelectedApplicationId(null);
+    setStatusFilter(ApplicationRecordStatus.NEW_SUBMISSION);
+    setActiveTab('applications');
+  }, [closeInlinePreview]);
 
   const handleOpenDocumentPreview = async (
     appId: string,
@@ -333,8 +396,9 @@ function AdminWorkspaceContent() {
     }
   };
 
-  const handleExportApplicationsCsv = () => {
+  const handleExportApplicationsCsv = (rowsToExport?: AdminApplicationRecord[]) => {
     if (!canExportApplicationsCsv) return;
+    const sourceRows = rowsToExport ?? filteredApplications;
     const todayStamp = new Date().toISOString().slice(0, 10);
     const headers = [
       'رقم المرجع',
@@ -347,10 +411,11 @@ function AdminWorkspaceContent() {
       'الإجمالي (ج.م)',
       'حالة كشف الحساب',
       'حالة الطلب',
+      'الموظف المسؤول',
       'تاريخ التسجيل',
       'الملاحظات',
     ];
-    const rows = filteredApplications.map((app) => [
+    const rows = sourceRows.map((app) => [
       app.referenceId,
       app.fullName,
       app.phoneNumber,
@@ -361,10 +426,17 @@ function AdminWorkspaceContent() {
       app.totalAmountEgp,
       getBankStatementStatusLabel(app.bankStatementStatus),
       getApplicationStatusLabel(app.status),
+      app.assignedToNameAr || app.assignedToEmail || '',
       app.createdAt.slice(0, 10),
       app.explanatoryNotes,
     ]);
     triggerCsvDownload(`nashka-visa-applications-${todayStamp}.csv`, headers, rows);
+    void emitAuditEvent({
+      actionType: 'csv_exported',
+      targetType: 'system',
+      targetId: 'applications_csv',
+      summaryAr: `تصدير ملف CSV للطلبات (${sourceRows.length} سجل)`,
+    });
   };
 
   const handleExportCustomersCsv = (customersToExport: AdminCustomerSummary[]) => {
@@ -377,6 +449,7 @@ function AdminWorkspaceContent() {
       'الجنسية',
       'المهنة',
       'عدد الطلبات',
+      'إجمالي الباقات (ج.م)',
       'تنبيه تشابه الهاتف',
       'آخر نشاط',
     ];
@@ -387,10 +460,17 @@ function AdminWorkspaceContent() {
       cust.nationality,
       cust.currentProfession,
       cust.applicationsCount,
+      cust.totalSpentEgp,
       cust.hasSharedPhoneConflict ? 'نعم - للمراجعة' : 'لا',
       cust.lastActivityAt.slice(0, 10),
     ]);
     triggerCsvDownload(`nashka-customers-${todayStamp}.csv`, headers, rows);
+    void emitAuditEvent({
+      actionType: 'csv_exported',
+      targetType: 'customer',
+      targetId: 'customers_csv',
+      summaryAr: `تصدير ملف CSV للعملاء (${customersToExport.length} سجل)`,
+    });
   };
 
   const handleOpenCustomerOrders = (customer: AdminCustomerSummary) => {
@@ -405,25 +485,25 @@ function AdminWorkspaceContent() {
     setActiveTab('applications');
   };
 
-  const handleSaveStaffMember = async (e: React.FormEvent) => {
+  const handleSaveStaffMember = async (e: React.FormEvent): Promise<boolean> => {
     e.preventDefault();
-    if (!user || !permissions.manageUsersAndRoles) return;
+    if (!user || !permissions.manageUsersAndRoles) return false;
     const cleanEmail = staffEmailInput.trim().toLowerCase();
     const cleanName = staffNameInput.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setStaffFeedback({ type: 'err', text: 'يرجى إدخال بريد Google إلكتروني صحيح' });
-      return;
+      return false;
     }
     if (cleanEmail === BOOTSTRAPPED_SUPER_ADMIN_EMAIL) {
       setStaffFeedback({
         type: 'err',
         text: 'الحساب الرئيسي يمتلك صلاحية المدير العام تلقائياً ولا يحتاج لإضافته',
       });
-      return;
+      return false;
     }
     if (cleanName.length < 2) {
       setStaffFeedback({ type: 'err', text: 'يرجى إدخال الاسم الكامل للعضو (حرفان على الأقل)' });
-      return;
+      return false;
     }
 
     setIsSavingStaff(true);
@@ -438,8 +518,16 @@ function AdminWorkspaceContent() {
       setStaffEmailInput('');
       setStaffNameInput('');
       setStaffFeedback({ type: 'ok', text: `تم حفظ صلاحيات ${cleanEmail} في دليل الفريق بنجاح` });
+      void emitAuditEvent({
+        actionType: 'staff_role_change',
+        targetType: 'staff',
+        targetId: cleanEmail,
+        summaryAr: `إضافة أو تحديث عضو الفريق ${cleanName} (${cleanEmail})`,
+      });
+      return true;
     } catch {
       setStaffFeedback({ type: 'err', text: 'تعذر حفظ بيانات العضو في قاعدة البيانات السحابية' });
+      return false;
     } finally {
       setIsSavingStaff(false);
     }
@@ -456,6 +544,12 @@ function AdminWorkspaceContent() {
         addedByUid: user.uid,
       });
       setStaffFeedback({ type: 'ok', text: `تم تحديث دور ${entry.displayName}.` });
+      void emitAuditEvent({
+        actionType: 'staff_role_change',
+        targetType: 'staff',
+        targetId: entry.email,
+        summaryAr: `تغيير الدور الوظيفي للعضو ${entry.displayName}`,
+      });
     } catch {
       setStaffFeedback({ type: 'err', text: 'تعذر تحديث الدور الوظيفي' });
     }
@@ -467,6 +561,12 @@ function AdminWorkspaceContent() {
     try {
       await deleteStaffDirectoryEntry(entry.staffKey);
       setStaffFeedback({ type: 'ok', text: `تمت إزالة ${entry.email} من فريق العمل` });
+      void emitAuditEvent({
+        actionType: 'staff_role_change',
+        targetType: 'staff',
+        targetId: entry.email,
+        summaryAr: `إزالة عضو الفريق ${entry.displayName} (${entry.email})`,
+      });
     } catch {
       setStaffFeedback({ type: 'err', text: 'تعذر إزالة عضو الفريق من قاعدة البيانات' });
     }
@@ -482,9 +582,21 @@ function AdminWorkspaceContent() {
       if (editingId) {
         await updateTestimonial(editingId, input, user.uid);
         setTestimonialFeedback({ type: 'ok', text: 'تم حفظ تعديلات تقييم العميل بنجاح.' });
+        void emitAuditEvent({
+          actionType: 'testimonial_change',
+          targetType: 'testimonial',
+          targetId: editingId,
+          summaryAr: `تعديل تقييم العميل ${input.customerName}`,
+        });
       } else {
         await createTestimonial(input, user.uid);
         setTestimonialFeedback({ type: 'ok', text: 'تمت إضافة تقييم العميل بنجاح.' });
+        void emitAuditEvent({
+          actionType: 'testimonial_change',
+          targetType: 'testimonial',
+          targetId: input.customerName,
+          summaryAr: `إضافة تقييم جديد للعميل ${input.customerName}`,
+        });
       }
       return true;
     } catch (err) {
@@ -509,6 +621,14 @@ function AdminWorkspaceContent() {
         text: nextVisible
           ? `تم إظهار تقييم ${item.customerName} على الموقع.`
           : `تم إخفاء تقييم ${item.customerName} عن الزوار.`,
+      });
+      void emitAuditEvent({
+        actionType: 'testimonial_change',
+        targetType: 'testimonial',
+        targetId: item.id,
+        summaryAr: nextVisible
+          ? `نشر تقييم ${item.customerName} على الموقع`
+          : `إخفاء تقييم ${item.customerName} عن الموقع`,
       });
     } catch (err) {
       setTestimonialFeedback({
@@ -538,6 +658,12 @@ function AdminWorkspaceContent() {
     try {
       await deleteTestimonial(id);
       setTestimonialFeedback({ type: 'ok', text: 'تم حذف التقييم بنجاح.' });
+      void emitAuditEvent({
+        actionType: 'testimonial_change',
+        targetType: 'testimonial',
+        targetId: id,
+        summaryAr: `حذف تقييم عميل (${id})`,
+      });
     } catch {
       setTestimonialFeedback({ type: 'err', text: 'تعذر حذف التقييم من قاعدة البيانات.' });
     }
@@ -551,6 +677,12 @@ function AdminWorkspaceContent() {
       setTestimonialFeedback({
         type: 'ok',
         text: `تم استيراد ${count} تقييمات تأسيسية إلى لوحة الإدارة بنجاح.`,
+      });
+      void emitAuditEvent({
+        actionType: 'testimonial_change',
+        targetType: 'testimonial',
+        targetId: 'starter_seed',
+        summaryAr: `استيراد ${count} تقييمات تأسيسية للتعديل`,
       });
     } catch {
       setTestimonialFeedback({
@@ -595,6 +727,67 @@ function AdminWorkspaceContent() {
     }
   };
 
+  const handleUpdateApplicationDetails = async (
+    record: AdminApplicationRecord,
+    updates: {
+      internalNotes?: string;
+      assignedToEmail?: string;
+      assignedToNameAr?: string;
+      biometricsAppointmentDate?: string;
+      biometricsCenter?: string;
+      applicants?: ApplicationApplicantItem[];
+    }
+  ): Promise<boolean> => {
+    if (!permissions.updateApplicationStatus && !permissions.manageCustomers && !isSuperAdmin) {
+      setActionError('ليس لديك صلاحية تعديل البيانات التشغيلية للطلب');
+      return false;
+    }
+    setActionError('');
+    try {
+      const token = await getIdToken();
+      const nextHistory = await updateCloudApplicationDetails(record, updates, token, {
+        actorEmail: user?.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+        actorRoleAr: adminRoleLabelAr,
+      });
+      setRecords((prev) =>
+        prev.map((item) =>
+          item.id === record.id
+            ? {
+                ...item,
+                ...(typeof updates.internalNotes === 'string'
+                  ? { internalNotes: updates.internalNotes }
+                  : {}),
+                ...(typeof updates.assignedToEmail === 'string'
+                  ? {
+                      assignedToEmail: updates.assignedToEmail,
+                      assignedToNameAr: updates.assignedToNameAr || '',
+                    }
+                  : {}),
+                ...(typeof updates.biometricsAppointmentDate === 'string'
+                  ? { biometricsAppointmentDate: updates.biometricsAppointmentDate }
+                  : {}),
+                ...(typeof updates.biometricsCenter === 'string'
+                  ? { biometricsCenter: updates.biometricsCenter }
+                  : {}),
+                ...(Array.isArray(updates.applicants)
+                  ? { applicants: updates.applicants }
+                  : {}),
+                statusHistory: nextHistory,
+              }
+            : item
+        )
+      );
+      return true;
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'تعذر تحديث البيانات التشغيلية للطلب'
+      );
+      return false;
+    }
+  };
+
   const handleDocumentReviewUpdate = async (
     record: AdminApplicationRecord,
     docId: string,
@@ -620,7 +813,6 @@ function AdminWorkspaceContent() {
         }
       );
 
-      // Update local state cleanly without mutating application.status
       setRecords((prev) =>
         prev.map((item) => {
           if (item.id !== record.id) return item;
@@ -843,6 +1035,7 @@ function AdminWorkspaceContent() {
         setActiveTab(tab);
       }}
       sessionCount={records.length}
+      pendingDocsCount={pendingDocsCount}
       adminEmail={user.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL}
       adminRoleLabelAr={adminRoleLabelAr}
       onSignOut={() => void signOutAdmin()}
@@ -858,6 +1051,20 @@ function AdminWorkspaceContent() {
           </div>
         )}
 
+        {activeTab === 'overview' && (
+          <OperationsOverviewTab
+            records={records}
+            customers={customers}
+            isLoading={isLoading}
+            onSelectTab={(tab) => {
+              closeInlinePreview();
+              setActiveTab(tab);
+            }}
+            onOpenApplication={handleOpenApplicationFromAnywhere}
+            onFilterNewSubmissions={handleFilterNewSubmissions}
+          />
+        )}
+
         {activeTab === 'applications' && (
           <ApplicationsTab
             records={records}
@@ -868,6 +1075,7 @@ function AdminWorkspaceContent() {
             statusFilter={statusFilter}
             customerFilter={customerFilter}
             selectedApplication={selectedApplication}
+            staffEntries={staffEntries}
             canUpdateApplicationStatus={permissions.updateApplicationStatus}
             canReviewDocuments={permissions.reviewDocuments}
             canRetryWhatsappConfirmation={canRetryWhatsappConfirmation}
@@ -881,6 +1089,7 @@ function AdminWorkspaceContent() {
             onSelectApplication={setSelectedApplicationId}
             onExportCsv={handleExportApplicationsCsv}
             onStatusUpdate={handleStatusUpdate}
+            onUpdateApplicationDetails={handleUpdateApplicationDetails}
             onRetryWhatsappConfirmation={handleRetryWhatsappConfirmation}
             onOpenDocumentPreview={handleOpenDocumentPreview}
             onCloseDocumentPreview={closeInlinePreview}
@@ -891,9 +1100,11 @@ function AdminWorkspaceContent() {
         {activeTab === 'customers' && (
           <CustomersTab
             customers={customers}
+            records={records}
             progressiveLeads={progressiveLeads}
             canManageCustomers={permissions.manageCustomers}
             onOpenCustomerOrders={handleOpenCustomerOrders}
+            onOpenApplication={handleOpenApplicationFromAnywhere}
             onExportCsv={handleExportCustomersCsv}
           />
         )}
@@ -943,6 +1154,13 @@ function AdminWorkspaceContent() {
         )}
 
         {activeTab === 'integrations' && <IntegrationsTab />}
+
+        {activeTab === 'audit' && (
+          <AuditLogTab
+            getIdToken={getIdToken}
+            onOpenApplication={handleOpenApplicationFromAnywhere}
+          />
+        )}
       </div>
     </AdminLayout>
   );

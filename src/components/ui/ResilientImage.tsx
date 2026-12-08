@@ -9,6 +9,10 @@ interface ResilientImageProps {
   className?: string;
   containerClassName?: string;
   loading?: 'eager' | 'lazy';
+  width?: number;
+  height?: number;
+  sizes?: string;
+  fetchPriority?: 'high' | 'low' | 'auto';
 }
 
 export function ResilientImage({
@@ -18,6 +22,10 @@ export function ResilientImage({
   className = 'w-full h-full object-cover',
   containerClassName = 'relative overflow-hidden bg-[var(--img-surface-placeholder)]',
   loading = 'eager',
+  width,
+  height,
+  sizes,
+  fetchPriority,
 }: ResilientImageProps) {
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [hasError, setHasError] = useState(false);
@@ -46,7 +54,11 @@ export function ResilientImage({
             ref={imgRef}
             src={src}
             alt={alt}
+            width={width}
+            height={height}
+            sizes={sizes}
             loading={loading}
+            fetchPriority={fetchPriority}
             decoding={loading === 'eager' ? 'sync' : 'async'}
             referrerPolicy="no-referrer"
             onLoad={() => setIsLoaded(true)}

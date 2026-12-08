@@ -254,17 +254,27 @@ export function NashkaHero({
           {/* الصورة الرئيسية */}
           <div className="w-full min-w-0">
             <picture className="block w-full">
-              <source srcSet="/assets/hero/saudi-tourism.avif" type="image/avif" />
-              <source srcSet="/assets/hero/saudi-tourism.webp" type="image/webp" />
+              <source
+                srcSet="/assets/hero/saudi-tourism.avif"
+                type="image/avif"
+                sizes="(min-width: 1024px) 46vw, 94vw"
+              />
+              <source
+                srcSet="/assets/hero/saudi-tourism.webp"
+                type="image/webp"
+                sizes="(min-width: 1024px) 46vw, 94vw"
+              />
               <img
                 src="/assets/hero/saudi-tourism.jpg"
                 alt="السياحة في المملكة العربية السعودية"
                 width={640}
                 height={480}
+                sizes="(min-width: 1024px) 46vw, 94vw"
                 loading="eager"
                 fetchPriority="high"
                 decoding="sync"
-                className="block aspect-[4/3] w-full h-auto rounded-[16px] object-cover"
+                referrerPolicy="no-referrer"
+                className="block aspect-[4/3] w-full h-auto rounded-[16px] border border-[var(--color-border-hairline)] object-cover object-[42%_45%]"
               />
             </picture>
           </div>

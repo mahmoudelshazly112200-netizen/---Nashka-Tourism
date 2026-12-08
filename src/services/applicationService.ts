@@ -23,9 +23,13 @@ import {
   AdminApplicationRecord,
   AdminCustomerSummary,
   AdminDocumentItem,
+  ApplicationApplicantItem,
   ApplicationHistoryEntry,
   ApplicationRecordStatus,
   AssignableStaffRole,
+  AuditActionType,
+  AuditLogEntry,
+  DataQualityReport,
   DocumentVerificationStatus,
   IntegrationServiceStatus,
   ProgressiveLeadRecord,
@@ -34,6 +38,7 @@ import {
 } from '../types/admin';
 import {
   BankStatementStatus,
+  OrderReceiptSummary,
   SubmissionOutcome,
   SubmissionOutcomeStatus,
   TrackingResultData,
@@ -92,6 +97,12 @@ interface FirestoreApplicationDoc {
   photoDoc: FirestoreDocumentMap;
   statusHistory?: ApplicationHistoryEntry[];
   whatsappConfirmation?: WhatsappConfirmationState;
+  internalNotes?: string;
+  assignedToEmail?: string;
+  assignedToNameAr?: string;
+  biometricsAppointmentDate?: string;
+  biometricsCenter?: string;
+  applicants?: ApplicationApplicantItem[];
   createdAtIso: string;
 }
 
@@ -145,6 +156,12 @@ function mapFirestoreDocToAdminRecord(raw: FirestoreApplicationDoc): AdminApplic
     documents: docs,
     statusHistory: Array.isArray(raw.statusHistory) ? raw.statusHistory : [],
     ...(raw.whatsappConfirmation ? { whatsappConfirmation: raw.whatsappConfirmation } : {}),
+    ...(raw.internalNotes ? { internalNotes: raw.internalNotes } : {}),
+    ...(raw.assignedToEmail ? { assignedToEmail: raw.assignedToEmail } : {}),
+    ...(raw.assignedToNameAr ? { assignedToNameAr: raw.assignedToNameAr } : {}),
+    ...(raw.biometricsAppointmentDate ? { biometricsAppointmentDate: raw.biometricsAppointmentDate } : {}),
+    ...(raw.biometricsCenter ? { biometricsCenter: raw.biometricsCenter } : {}),
+    ...(Array.isArray(raw.applicants) ? { applicants: raw.applicants } : {}),
     createdAt: raw.createdAtIso,
     source: 'cloud_firestore',
   };
@@ -365,9 +382,147 @@ export async function saveProgressiveLead(params: {
   }
 }
 
+const ORDER_RECEIPTS_STORAGE_KEY = 'nashka_confirmed_receipts_v1';
+
+export function saveSessionOrderReceipt(receipt: OrderReceiptSummary): void {
+  if (typeof window === 'undefined' || !receipt.referenceId) return;
+  try {
+    const raw = window.sessionStorage.getItem(ORDER_RECEIPTS_STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    const list = Array.isArray(parsed)
+      ? parsed.filter(
+          (item): item is OrderReceiptSummary =>
+            Boolean(item && typeof item === 'object' && typeof (item as OrderReceiptSummary).referenceId === 'string')
+        )
+      : [];
+
+    // Store non-PII confirmation summary only
+    const sanitizedEntry: OrderReceiptSummary = {
+      referenceId: receipt.referenceId,
+      status: receipt.status,
+      applicantsCount: receipt.applicantsCount,
+      totalAmountEgp: receipt.totalAmountEgp,
+      createdAt: receipt.createdAt,
+      ...(receipt.receiptToken ? { receiptToken: receipt.receiptToken } : {}),
+    };
+
+    const filtered = list.filter(
+      (item) => item.referenceId.toUpperCase() !== sanitizedEntry.referenceId.toUpperCase()
+    );
+    window.sessionStorage.setItem(
+      ORDER_RECEIPTS_STORAGE_KEY,
+      JSON.stringify([sanitizedEntry, ...filtered].slice(0, 5))
+    );
+  } catch {
+    // Ignore sessionStorage restrictions cleanly
+  }
+}
+
+export function getSessionOrderReceipt(referenceId: string): OrderReceiptSummary | null {
+  if (typeof window === 'undefined') return null;
+  const cleanRef = referenceId.trim().toUpperCase();
+  if (!BLUEPRINT_LIMITS.referencePattern.test(cleanRef)) return null;
+  try {
+    const raw = window.sessionStorage.getItem(ORDER_RECEIPTS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return null;
+    const match = parsed.find(
+      (item): item is OrderReceiptSummary =>
+        Boolean(
+          item &&
+            typeof item === 'object' &&
+            typeof (item as OrderReceiptSummary).referenceId === 'string' &&
+            (item as OrderReceiptSummary).referenceId.toUpperCase() === cleanRef
+        )
+    );
+    return match || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchVerifiedOrderReceipt(
+  referenceId: string,
+  receiptToken?: string
+): Promise<
+  { ok: true; receipt: OrderReceiptSummary } | { ok: false; error: string; rejectedByServer?: boolean }
+> {
+  const cleanRef = referenceId.trim().toUpperCase();
+  if (!BLUEPRINT_LIMITS.referencePattern.test(cleanRef)) {
+    return {
+      ok: false,
+      error: 'رقم الطلب المرجعي غير صالح للتحقق.',
+      rejectedByServer: true,
+    };
+  }
+
+  const cachedReceipt = getSessionOrderReceipt(cleanRef);
+  const effectiveToken = (receiptToken || cachedReceipt?.receiptToken || '').trim();
+  if (effectiveToken.length < 16) {
+    return {
+      ok: false,
+      error: 'تعذر التحقق من جلسة تأكيد هذا الطلب.',
+      rejectedByServer: true,
+    };
+  }
+
+  try {
+    const params = new URLSearchParams({ ref: cleanRef });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    let response: Response;
+    try {
+      response = await fetch(`/api/applications/receipt?${params.toString()}`, {
+        headers: {
+          'x-receipt-token': effectiveToken,
+        },
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    const rawText = await response.text();
+    let data: {
+      ok?: boolean;
+      receipt?: OrderReceiptSummary;
+      error?: string;
+    } = {};
+    try {
+      data = rawText ? (JSON.parse(rawText) as typeof data) : {};
+    } catch {
+      data = {};
+    }
+
+    if (!response.ok || !data.ok || !data.receipt) {
+      return {
+        ok: false,
+        error: data.error || 'تعذر التحقق من بيانات تأكيد هذا الطلب.',
+        rejectedByServer: response.status === 400 || response.status === 404,
+      };
+    }
+
+    const verifiedReceipt: OrderReceiptSummary = {
+      ...data.receipt,
+      receiptToken: effectiveToken,
+    };
+    saveSessionOrderReceipt(verifiedReceipt);
+    return { ok: true, receipt: verifiedReceipt };
+  } catch {
+    return {
+      ok: false,
+      error: 'تعذر الاتصال بالخادم للتحقق من تأكيد الطلب.',
+      rejectedByServer: false,
+    };
+  }
+}
+
 export async function submitVisaApplication(
   formData: VisaApplicationFormData,
-  progressiveLeadSessionId?: string
+  progressiveLeadSessionId?: string,
+  clientSubmissionId?: string
 ): Promise<SubmissionOutcome> {
   const totalEgp = calculateTotalVisaPrice(formData.applicantsCount);
 
@@ -394,6 +549,9 @@ export async function submitVisaApplication(
     payload.append('dataUsageConsent', String(formData.dataUsageConsent));
     if (progressiveLeadSessionId) {
       payload.append('progressiveLeadSessionId', progressiveLeadSessionId);
+    }
+    if (clientSubmissionId) {
+      payload.append('clientSubmissionId', clientSubmissionId);
     }
 
     if (formData.passportDocument) {
@@ -425,8 +583,11 @@ export async function submitVisaApplication(
     let result: {
       ok?: boolean;
       referenceId?: string;
+      status?: string;
+      applicantsCount?: number;
       createdAt?: string;
       totalAmountEgp?: number;
+      receiptToken?: string;
       application?: AdminApplicationRecord;
       error?: string;
     } = {};
@@ -535,18 +696,41 @@ export async function submitVisaApplication(
         });
       }
 
+      batch.set(doc(db, 'referenceReservations', serverApp.referenceId), {
+        referenceId: serverApp.referenceId,
+        applicationId: serverApp.id,
+        createdAt: serverTimestamp(),
+      });
+
       await batch.commit();
     } catch (firestoreErr) {
       handleFirestoreError(firestoreErr, OperationType.CREATE, appDocPath);
     }
 
+    const confirmedStatus =
+      result.status || serverApp.status || ApplicationRecordStatus.NEW_SUBMISSION;
+    const confirmedApplicantsCount =
+      result.applicantsCount ?? serverApp.applicantsCount ?? formData.applicantsCount;
+    const confirmedTotalEgp = serverApp.totalAmountEgp ?? result.totalAmountEgp ?? totalEgp;
+
+    saveSessionOrderReceipt({
+      referenceId: serverApp.referenceId,
+      status: confirmedStatus,
+      applicantsCount: confirmedApplicantsCount,
+      totalAmountEgp: confirmedTotalEgp,
+      createdAt: createdAtIso,
+      ...(result.receiptToken ? { receiptToken: result.receiptToken } : {}),
+    });
+
     return {
       status: SubmissionOutcomeStatus.SUBMITTED_CONFIRMED,
       confirmedReferenceId: serverApp.referenceId,
-      calculatedTotalEgp: serverApp.totalAmountEgp ?? totalEgp,
+      confirmedStatus,
+      confirmedApplicantsCount,
+      calculatedTotalEgp: confirmedTotalEgp,
       timestamp: createdAtIso,
-      message:
-        'تم استلام طلب التأشيرة السياحية ورفع المستندات وحفظها بنجاح في قاعدة البيانات السحابية للمنصة. احتفظ برقم الطلب المرجعي التالي لمتابعة حالة طلبك',
+      receiptToken: result.receiptToken,
+      message: 'سيقوم فريق نشكا بمراجعة بياناتك ومستنداتك واستكمال الإجراءات.',
     };
   } catch (err) {
     const isTimeout = err instanceof Error && err.name === 'AbortError';
@@ -713,57 +897,7 @@ export function subscribeToAdminApplications(
   );
 }
 
-export function deriveAdminCustomers(records: AdminApplicationRecord[]): AdminCustomerSummary[] {
-  const namesPerPhone = new Map<string, Set<string>>();
-
-  for (const rec of records) {
-    const phoneKey = rec.phoneNumber.replace(/[^\d]/g, '');
-    if (!phoneKey) continue;
-    const normalizedName = rec.fullName.trim().replace(/\s+/g, ' ').toLowerCase();
-    const bucket = namesPerPhone.get(phoneKey) || new Set<string>();
-    bucket.add(normalizedName);
-    namesPerPhone.set(phoneKey, bucket);
-  }
-
-  const byCustomerIdentity = new Map<string, AdminCustomerSummary>();
-
-  for (const rec of records) {
-    const phoneKey = rec.phoneNumber.replace(/[^\d]/g, '') || rec.customerId;
-    const normalizedName = rec.fullName.trim().replace(/\s+/g, ' ').toLowerCase();
-    // Do NOT auto-merge distinct names sharing the same phone number
-    const identityKey = `${phoneKey}::${normalizedName}`;
-    const distinctNamesCount = namesPerPhone.get(phoneKey)?.size ?? 1;
-    const hasSharedPhoneConflict = distinctNamesCount > 1;
-
-    const existing = byCustomerIdentity.get(identityKey);
-    if (!existing) {
-      byCustomerIdentity.set(identityKey, {
-        id: `${rec.customerId}-${normalizedName.slice(0, 12)}`,
-        fullName: rec.fullName,
-        phoneNumber: rec.phoneNumber,
-        nationality: rec.nationality,
-        currentProfession: rec.currentProfession,
-        applicationsCount: 1,
-        lastActivityAt: rec.createdAt,
-        hasSharedPhoneConflict,
-        sharedPhoneDistinctNamesCount: distinctNamesCount,
-      });
-    } else {
-      existing.applicationsCount += 1;
-      if (rec.createdAt > existing.lastActivityAt) {
-        existing.lastActivityAt = rec.createdAt;
-      }
-      if (hasSharedPhoneConflict) {
-        existing.hasSharedPhoneConflict = true;
-        existing.sharedPhoneDistinctNamesCount = distinctNamesCount;
-      }
-    }
-  }
-
-  return Array.from(byCustomerIdentity.values()).sort((a, b) =>
-    b.lastActivityAt.localeCompare(a.lastActivityAt)
-  );
-}
+export { deriveAdminCustomers } from '../utils/adminCustomers';
 
 function sanitizeHistoryEntries(entries: ApplicationHistoryEntry[]): ApplicationHistoryEntry[] {
   return entries.slice(0, 20).map((item) => ({
@@ -787,10 +921,18 @@ export async function updateCloudApplicationStatus(
     actorRoleAr?: string;
   }
 ): Promise<ApplicationHistoryEntry[]> {
+  const cleanNote = options?.note?.trim().slice(0, 300) || '';
+  if (
+    (status === ApplicationRecordStatus.REJECTED ||
+      status === ApplicationRecordStatus.ADDITIONAL_INFO_NEEDED) &&
+    cleanNote.length < 4
+  ) {
+    throw new Error('يرجى كتابة سبب واضح لا يقل عن 4 أحرف عند طلب الاستكمال أو رفض الطلب');
+  }
+
   const trackingKey =
     record.trackingKey || computeTrackingKey(record.referenceId, record.phoneNumber);
   const appPath = `applications/${record.id}`;
-  const cleanNote = options?.note?.trim().slice(0, 300) || '';
   const historyEntry: ApplicationHistoryEntry = {
     id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     timestampIso: new Date().toISOString(),
@@ -827,6 +969,94 @@ export async function updateCloudApplicationStatus(
           Authorization: `Bearer ${idToken}`,
         },
         body: JSON.stringify({ status, ...(cleanNote ? { note: cleanNote } : {}) }),
+      });
+    } catch {
+      // Non-fatal mirror to local server storage
+    }
+  }
+
+  return nextHistory;
+}
+
+export async function updateCloudApplicationDetails(
+  record: AdminApplicationRecord,
+  updates: {
+    internalNotes?: string;
+    assignedToEmail?: string;
+    assignedToNameAr?: string;
+    biometricsAppointmentDate?: string;
+    biometricsCenter?: string;
+    applicants?: ApplicationApplicantItem[];
+  },
+  idToken: string | null,
+  options?: {
+    actorEmail?: string;
+    actorRoleAr?: string;
+  }
+): Promise<ApplicationHistoryEntry[]> {
+  const firestorePayload: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+
+  let summaryAr = 'تحديث البيانات التشغيلية للطلب';
+  let actionType: ApplicationHistoryEntry['actionType'] = 'note_update';
+
+  if (typeof updates.internalNotes === 'string') {
+    firestorePayload.internalNotes = updates.internalNotes.trim().slice(0, 2000);
+    summaryAr = 'تحديث الملاحظات الداخلية للطلب';
+    actionType = 'note_update';
+  }
+  if (typeof updates.assignedToEmail === 'string') {
+    firestorePayload.assignedToEmail = updates.assignedToEmail.trim().slice(0, 160);
+    firestorePayload.assignedToNameAr = (updates.assignedToNameAr || '').trim().slice(0, 120);
+    summaryAr = updates.assignedToEmail.trim()
+      ? `تعيين الموظف المسؤول: ${updates.assignedToNameAr || updates.assignedToEmail}`
+      : 'إزالة تعيين الموظف المسؤول';
+    actionType = 'assignment_update';
+  }
+  if (typeof updates.biometricsAppointmentDate === 'string') {
+    firestorePayload.biometricsAppointmentDate = updates.biometricsAppointmentDate.trim().slice(0, 10);
+    summaryAr = 'تحديث موعد البصمة الحيوية';
+    actionType = 'note_update';
+  }
+  if (typeof updates.biometricsCenter === 'string') {
+    firestorePayload.biometricsCenter = updates.biometricsCenter.trim().slice(0, 120);
+  }
+  if (Array.isArray(updates.applicants)) {
+    firestorePayload.applicants = updates.applicants.slice(0, 20);
+    summaryAr = 'تحديث قائمة بيانات المتقدمين';
+    actionType = 'note_update';
+  }
+
+  const historyEntry: ApplicationHistoryEntry = {
+    id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    timestampIso: new Date().toISOString(),
+    actorEmail: (options?.actorEmail || BOOTSTRAPPED_SUPER_ADMIN_EMAIL).slice(0, 120),
+    actorRoleAr: (options?.actorRoleAr || 'فريق الإدارة').slice(0, 60),
+    actionType,
+    summaryAr,
+  };
+  const nextHistory = sanitizeHistoryEntries([historyEntry, ...(record.statusHistory || [])]);
+  firestorePayload.statusHistory = nextHistory;
+
+  if (record.source === 'cloud_firestore') {
+    const appPath = `applications/${record.id}`;
+    try {
+      await updateDoc(doc(db, 'applications', record.id), firestorePayload);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, appPath);
+    }
+  }
+
+  if (idToken) {
+    try {
+      await fetch(`/api/admin/applications/${encodeURIComponent(record.id)}/details`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify(updates),
       });
     } catch {
       // Non-fatal mirror to local server storage
@@ -1211,4 +1441,102 @@ export async function fetchBackendIntegrationHealth(
     throw new Error('تعذر الاتصال بنقطة فحص الخادم');
   }
   return (await response.json()) as BackendHealthDiagnosticResponse;
+}
+
+export async function fetchAdminAuditLogs(
+  idToken: string | null,
+  params?: { actionType?: string; search?: string; limit?: number }
+): Promise<AuditLogEntry[]> {
+  if (!idToken) return [];
+  const queryParams = new URLSearchParams();
+  if (params?.actionType) queryParams.set('actionType', params.actionType);
+  if (params?.search) queryParams.set('search', params.search);
+  if (params?.limit) queryParams.set('limit', String(params.limit));
+
+  const response = await fetch(`/api/admin/audit-logs?${queryParams.toString()}`, {
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+    },
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw new Error('تعذر تحميل سجل النشاط التشغيلي');
+  }
+  const body = (await response.json()) as { ok?: boolean; logs?: AuditLogEntry[] };
+  return body.ok && Array.isArray(body.logs) ? body.logs : [];
+}
+
+export async function recordAdminAuditEvent(
+  idToken: string | null,
+  event: {
+    actionType: AuditActionType;
+    targetType: AuditLogEntry['targetType'];
+    targetId: string;
+    referenceId?: string;
+    summaryAr: string;
+    note?: string;
+    actorEmail?: string;
+    actorRole?: string;
+    actorRoleAr?: string;
+  }
+): Promise<void> {
+  if (idToken) {
+    try {
+      await fetch('/api/admin/audit-logs/event', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify(event),
+      });
+    } catch {
+      // Non-blocking audit event recording
+    }
+  }
+
+  if (event.actorEmail) {
+    try {
+      const logId = `aud_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      await setDoc(doc(db, 'auditLogs', logId), {
+        id: logId,
+        timestampIso: new Date().toISOString().slice(0, 35),
+        actorEmail: event.actorEmail.slice(0, 160),
+        actorRole: (event.actorRole || 'staff').slice(0, 40),
+        actorRoleAr: (event.actorRoleAr || 'فريق الإدارة').slice(0, 60),
+        actionType: event.actionType,
+        targetType: event.targetType,
+        targetId: event.targetId.slice(0, 128),
+        ...(event.referenceId ? { referenceId: event.referenceId.slice(0, 20) } : {}),
+        summaryAr: event.summaryAr.slice(0, 200),
+        ...(event.note ? { note: event.note.slice(0, 300) } : {}),
+        ownerAdminEmail: BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+        createdAt: serverTimestamp(),
+      });
+    } catch {
+      // Non-blocking mirror to Firestore auditLogs
+    }
+  }
+}
+
+export async function fetchAdminDataDiagnostics(
+  idToken: string | null
+): Promise<DataQualityReport> {
+  if (!idToken) {
+    throw new Error('يرجى تسجيل الدخول لإجراء فحص جودة البيانات');
+  }
+  const response = await fetch('/api/admin/diagnostics', {
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+    },
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw new Error('تعذر تشغيل فحص جودة البيانات من الخادم');
+  }
+  const body = (await response.json()) as { ok?: boolean; report?: DataQualityReport };
+  if (!body.ok || !body.report) {
+    throw new Error('تقرير فحص جودة البيانات غير مكتمل');
+  }
+  return body.report;
 }

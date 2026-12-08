@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, MessageCircle, ShieldAlert, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, MessageCircle, ShieldAlert, X } from 'lucide-react';
 import { CONTACT_CONFIG } from '../../constants/brand';
 import {
   AgeBracket,
@@ -81,11 +81,6 @@ export function PreEligibilityModal({
       />
 
       <div className="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto nashka-modal-surface">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none block h-[3px] w-full bg-[var(--color-gold)]"
-        />
-
         {/* Modal Header */}
         <div className="px-[var(--card-padding)] py-[var(--space-4)] md:py-[var(--space-5)] border-b border-[var(--comp-modal-border)] flex items-start justify-between gap-[var(--space-3)]">
           <div>
@@ -259,21 +254,17 @@ export function PreEligibilityModal({
             ].join(' ')}
           >
             <div className="flex items-start gap-[var(--card-icon-title-gap)]">
-              <span
-                className={[
-                  'w-[36px] h-[36px] rounded-[var(--radius-sm)] flex items-center justify-center shrink-0 mt-[2px]',
-                  result.isPotentiallyEligible
-                    ? 'bg-[var(--color-primary)] text-[var(--color-gold)]'
-                    : 'bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] text-[var(--color-gold-accessible)]',
-                ].join(' ')}
-                aria-hidden="true"
-              >
-                {result.isPotentiallyEligible ? (
-                  <CheckCircle2 className="w-4 h-4" />
-                ) : (
-                  <ShieldAlert className="w-4 h-4" />
-                )}
-              </span>
+              {result.isPotentiallyEligible ? (
+                <CheckCircle2
+                  className="w-5 h-5 text-[var(--color-primary)] shrink-0 mt-[3px]"
+                  aria-hidden="true"
+                />
+              ) : (
+                <ShieldAlert
+                  className="w-5 h-5 text-[var(--color-gold-accessible)] shrink-0 mt-[3px]"
+                  aria-hidden="true"
+                />
+              )}
               <div className="space-y-[var(--space-1)]">
                 <h3 className="m-0 type-h4 text-[var(--color-primary)]">
                   {result.statusTitle}
@@ -309,8 +300,8 @@ export function PreEligibilityModal({
                 }}
                 className="inline-flex items-center justify-center gap-[8px] min-h-[var(--btn-h-md)] py-[12px] px-[16px] rounded-[var(--comp-btn-radius)] border border-[var(--comp-btn-outline-border)] bg-[var(--comp-btn-outline-bg)] hover:bg-[var(--color-surface-subtle)] hover:border-[var(--color-gold)] text-[var(--comp-btn-outline-text)] type-btn-sm text-center cursor-pointer transition-colors sm:whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
               >
-                <Sparkles className="w-4 h-4 text-[var(--color-gold)] shrink-0" aria-hidden="true" />
                 <span>عرض شروط المسار بالصفحة</span>
+                <ArrowLeft className="w-4 h-4 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
               </button>
             )}
           </div>

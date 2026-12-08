@@ -152,14 +152,18 @@ export function ElectronicTouristVisaPage() {
 
               {/* Left Column: Framed Kingdom Tower Showcase (Below Copy on Mobile/Tablet, Left on Desktop) */}
               <div className="w-full max-w-[var(--hero-img-w)] lg:w-[var(--hero-img-w)] mx-auto lg:mx-0 min-w-0 shrink-0">
-                <div className="relative overflow-hidden rounded-[20px] border border-[var(--color-gold)]/55 bg-[var(--color-primary-dark)] shadow-[var(--shadow-modal)]">
+                <div className="relative overflow-hidden rounded-[20px] border border-[var(--color-gold)]/40 bg-[var(--color-primary-dark)] shadow-[var(--shadow-modal)]">
                   <div className="relative aspect-[16/10] w-full overflow-hidden">
                     {!heroImgFailed ? (
                       <img
                         src={GENERATED_IMAGES.riyadhSkyline}
                         alt="أفق مدينة الرياض وبرج المملكة ليلاً"
+                        width={1120}
+                        height={836}
+                        sizes="(min-width: 1024px) 480px, 94vw"
                         loading="eager"
                         fetchPriority="high"
+                        decoding="sync"
                         referrerPolicy="no-referrer"
                         onError={() => setHeroImgFailed(true)}
                         className="w-full h-full object-cover object-[28%_42%]"
@@ -241,7 +245,6 @@ export function ElectronicTouristVisaPage() {
           <div className="nashka-container">
             <NashkaReveal>
               <SectionHeader
-                kicker="نظرة عامة على التأشيرة"
                 title="ملخص التأشيرة الإلكترونية"
                 description="أبرز بيانات التأشيرة المعتمدة من الصلاحية والإقامة وحتى طريقة التقديم"
                 align="center"
@@ -259,20 +262,14 @@ export function ElectronicTouristVisaPage() {
                   return (
                     <article
                       key={card.id}
-                      className="group relative sm:aspect-square rounded-[20px] bg-[var(--color-surface-subtle)] hover:bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] hover:border-[var(--color-gold)] p-[var(--card-padding)] flex flex-col justify-between text-right shadow-[var(--shadow-card)] transition-all duration-200 overflow-hidden"
+                      className="rounded-[20px] bg-[var(--color-surface-subtle)] hover:bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] hover:border-[var(--color-gold)] p-[var(--card-padding)] flex flex-col justify-between text-right transition-colors duration-200"
                     >
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-l from-transparent via-[var(--color-gold)] to-transparent opacity-45 group-hover:opacity-100 transition-opacity"
-                      />
-
                       <div className="flex items-center justify-between gap-[var(--space-2)] w-full">
-                        <span
-                          className="w-[40px] h-[40px] rounded-[12px] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] text-[var(--color-primary)] flex items-center justify-center shrink-0"
+                        <IconComponent
+                          className="w-[22px] h-[22px] text-[var(--color-primary)] shrink-0"
+                          strokeWidth={1.85}
                           aria-hidden="true"
-                        >
-                          <IconComponent className="w-[20px] h-[20px]" strokeWidth={1.9} />
-                        </span>
+                        />
                         <span
                           dir="ltr"
                           className="type-badge font-nums text-[var(--color-gold-accessible)] tabular-nums [unicode-bidi:isolate]"
@@ -281,7 +278,7 @@ export function ElectronicTouristVisaPage() {
                         </span>
                       </div>
 
-                      <div className="my-auto pt-[var(--space-3)] space-y-[var(--card-title-desc-gap)]">
+                      <div className="mt-[var(--space-4)] space-y-[var(--card-title-desc-gap)]">
                         <p className="m-0 type-h3-spotlight text-[var(--color-primary)] tabular-nums">
                           {card.value}
                         </p>
@@ -292,11 +289,6 @@ export function ElectronicTouristVisaPage() {
                           {card.note}
                         </p>
                       </div>
-
-                      <div
-                        aria-hidden="true"
-                        className="mt-[var(--space-3)] h-[2px] w-[32px] rounded-full bg-[var(--color-gold)]/65 group-hover:w-[56px] group-hover:bg-[var(--color-gold)] transition-all"
-                      />
                     </article>
                   );
                 })}
@@ -312,7 +304,6 @@ export function ElectronicTouristVisaPage() {
           <div className="nashka-container">
             <NashkaReveal>
               <SectionHeader
-                kicker="اختر حالتك قبل التقديم"
                 title="مسارات الأهلية الأربعة"
                 description="اضغط على أي مسار لعرض كامل شروطه والمستند المطلوب له"
                 align="center"
@@ -337,19 +328,12 @@ export function ElectronicTouristVisaPage() {
                       aria-controls="evisa-eligibility-details-panel"
                       onClick={() => setSelectedTrackId(track.id)}
                       className={[
-                        'group relative sm:aspect-square rounded-[20px] border p-[var(--card-padding)] flex flex-col justify-between text-right transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]',
+                        'group relative rounded-[20px] border p-[var(--card-padding)] flex flex-col justify-between text-right transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]',
                         isSelected
                           ? 'bg-[var(--color-primary)] text-[var(--color-text-inverse)] border-[var(--color-gold)] shadow-[var(--shadow-btn-primary)]'
-                          : 'bg-[var(--color-surface-canvas)] hover:bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)] border-[var(--color-border-hairline)] hover:border-[var(--color-gold)] shadow-[var(--shadow-card)]',
+                          : 'bg-[var(--color-surface-canvas)] hover:bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)] border-[var(--color-border-hairline)] hover:border-[var(--color-gold)]',
                       ].join(' ')}
                     >
-                      <span
-                        aria-hidden="true"
-                        className={[
-                          'pointer-events-none absolute top-0 inset-x-0 h-[3px] bg-gradient-to-l from-transparent via-[var(--color-gold)] to-transparent transition-opacity',
-                          isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-75',
-                        ].join(' ')}
-                      />
 
                       <div className="flex items-center justify-between gap-[var(--space-2)] w-full">
                         <span
@@ -467,7 +451,6 @@ export function ElectronicTouristVisaPage() {
           <div className="nashka-container">
             <NashkaReveal>
               <SectionHeader
-                kicker="مستندات واضحة قبل الرفع"
                 title="المستندات المطلوبة"
                 description="جواز السفر والصورة الشخصية، إلى جانب مستند الأهلية حسب مسارك"
                 align="center"
@@ -480,12 +463,10 @@ export function ElectronicTouristVisaPage() {
                 {EVISA_CORE_DOCUMENTS.map((doc) => (
                   <article
                     key={doc.id}
-                    className="rounded-[20px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-canvas)] p-[var(--card-padding)] flex flex-col justify-between shadow-[var(--shadow-card)]"
+                    className="rounded-[20px] border border-[var(--color-border-hairline)] bg-[var(--color-surface-canvas)] p-[var(--card-padding)] flex flex-col justify-between"
                   >
                     <div className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-4)]">
-                      <span className="w-[40px] h-[40px] rounded-[12px] bg-[var(--color-surface-subtle)] border border-[var(--color-border-hairline)] text-[var(--color-primary)] flex items-center justify-center">
-                        <FileCheck2 className="w-[20px] h-[20px]" />
-                      </span>
+                      <FileCheck2 className="w-[22px] h-[22px] text-[var(--color-primary)] shrink-0" aria-hidden="true" />
                       <span
                         dir="ltr"
                         className="type-badge font-nums text-[var(--color-gold-accessible)] bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/50 px-[12px] py-[4px] rounded-[8px] tabular-nums [unicode-bidi:isolate]"
@@ -510,12 +491,10 @@ export function ElectronicTouristVisaPage() {
                 {/* Dynamic 3rd Card Linked to Active Eligibility Track */}
                 <article
                   data-testid="evisa-dynamic-supporting-doc"
-                  className="rounded-[20px] border border-[var(--color-gold)] bg-[var(--color-gold-soft)]/80 p-[var(--card-padding)] flex flex-col justify-between shadow-[var(--shadow-card-hover)]"
+                  className="rounded-[20px] border border-[var(--color-gold)] bg-[var(--color-gold-soft)]/60 p-[var(--card-padding)] flex flex-col justify-between"
                 >
                   <div className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-4)]">
-                    <span className="w-[40px] h-[40px] rounded-[12px] bg-[var(--color-primary)] text-[var(--color-gold-star)] flex items-center justify-center">
-                      <ShieldCheck className="w-[20px] h-[20px]" />
-                    </span>
+                    <ShieldCheck className="w-[22px] h-[22px] text-[var(--color-primary)] shrink-0" aria-hidden="true" />
                     <span
                       dir="ltr"
                       className="type-badge font-nums text-[var(--color-primary-dark)] bg-[var(--color-gold)] px-[12px] py-[4px] rounded-[8px] tabular-nums [unicode-bidi:isolate]"
@@ -569,11 +548,11 @@ export function ElectronicTouristVisaPage() {
                       تُراجع هذه البيانات للتنسيق وإرسال التأشيرة دون معاملتها كمستندات مرفوعة:
                     </p>
                   </div>
-                  <ul className="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-2)] md:gap-[var(--space-3)] lg:max-w-2xl">
+                  <ul className="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 gap-x-[var(--space-6)] gap-y-[var(--space-2)] lg:max-w-2xl">
                     {EVISA_TRAVEL_CONTACT_FIELDS.map((field) => (
                       <li
                         key={field}
-                        className="flex items-center gap-[var(--space-2)] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] rounded-[12px] px-[12px] md:px-[16px] py-[8px] type-badge text-[var(--color-text-primary)]"
+                        className="flex items-center gap-[var(--space-2)] py-[4px] type-desc !font-semibold text-[var(--color-text-primary)]"
                       >
                         <span className="w-[6px] h-[6px] rounded-full bg-[var(--color-gold)] shrink-0" aria-hidden="true" />
                         <span>{field}</span>
@@ -593,7 +572,6 @@ export function ElectronicTouristVisaPage() {
           <div className="nashka-container">
             <NashkaReveal>
               <SectionHeader
-                kicker="شفافية كاملة قبل التقديم"
                 title="خدمات نشكا والتكلفة"
                 description="سعر واضح لخدمة التأشيرة الإلكترونية شامل الرسوم الحكومية والتأمين الطبي"
                 align="center"
@@ -606,11 +584,6 @@ export function ElectronicTouristVisaPage() {
             >
               {/* Right: Royal Blue Fee Card */}
               <article className="lg:col-span-5 relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[var(--color-primary)] via-[var(--color-primary-hover)] to-[var(--color-midnight-navy)] text-[var(--color-text-inverse)] border border-[var(--color-gold)]/80 shadow-[var(--shadow-dark-stage)] flex flex-col justify-between p-[var(--space-6)] md:p-[var(--space-8)]">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-transparent via-[var(--color-gold)] to-transparent"
-                />
-
                 <header className="relative z-10 flex items-center gap-[var(--space-3)] pb-[var(--space-5)] border-b border-white/15">
                   <span
                     className="w-[44px] h-[44px] rounded-[12px] bg-[var(--color-gold)] text-[var(--color-primary-dark)] flex items-center justify-center shrink-0"
@@ -672,33 +645,43 @@ export function ElectronicTouristVisaPage() {
                 </div>
               </article>
 
-              {/* Left: 6 Service Inclusions */}
-              <div className="lg:col-span-7 flex flex-col justify-between gap-[var(--space-4)]">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--grid-gap-compact)] flex-1">
-                  {EVISA_INCLUSIONS.map((item, idx) => (
-                    <article
-                      key={item}
-                      className="rounded-[20px] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] hover:border-[var(--color-gold)] p-[var(--card-padding)] flex flex-col justify-between shadow-[var(--shadow-card)] transition-colors"
-                    >
-                      <div className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-3)]">
-                        <span className="w-[36px] h-[36px] rounded-[8px] bg-[var(--color-surface-subtle)] border border-[var(--color-border-hairline)] text-[var(--color-primary)] flex items-center justify-center">
-                          <ShieldCheck className="w-4 h-4" />
-                        </span>
-                        <span
-                          dir="ltr"
-                          className="type-badge font-nums text-[var(--color-gold-accessible)] tabular-nums [unicode-bidi:isolate]"
-                        >
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                      </div>
-                      <h3 className="m-0 type-h4 text-[var(--color-text-primary)]">
-                        {item}
-                      </h3>
-                    </article>
-                  ))}
+              {/* Left: Unified Inclusions Ledger (Clean Single Surface) */}
+              <div className="lg:col-span-7 flex flex-col justify-between gap-[var(--space-5)] rounded-[20px] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] lg:p-[28px] shadow-[var(--shadow-ledger)]">
+                <div>
+                  <div className="mb-[var(--space-4)] pb-[var(--space-3)] border-b border-[var(--color-border-hairline)] text-right">
+                    <h3 className="m-0 type-h3-panel text-[var(--color-primary-dark)]">
+                      ما تشمله الباقة
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-[28px] gap-y-[16px]">
+                    {EVISA_INCLUSIONS.map((item, idx) => (
+                      <article
+                        key={item}
+                        className="pb-[16px] border-b border-[var(--color-border-subtle)] last:border-b-0 sm:[&:nth-last-child(-n+2)]:border-b-0 flex items-center gap-[12px] text-right"
+                      >
+                        <ShieldCheck
+                          aria-hidden="true"
+                          className="w-[18px] h-[18px] text-[var(--color-primary)] shrink-0"
+                          strokeWidth={1.85}
+                        />
+                        <div className="min-w-0 flex-1 flex items-center gap-[8px]">
+                          <span
+                            dir="ltr"
+                            className="type-badge font-nums text-[var(--color-gold-accessible)] tabular-nums [unicode-bidi:isolate] shrink-0"
+                          >
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <h4 className="m-0 type-h4 text-[var(--color-primary-dark)] min-w-0">
+                            {item}
+                          </h4>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="rounded-[16px] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] px-[16px] py-[12px] flex items-start gap-[12px]">
+                <div className="pt-[var(--space-3)] border-t border-[var(--color-border-hairline)] flex items-start gap-[10px]">
                   <Info className="w-4 h-4 text-[var(--color-gold-accessible)] shrink-0 mt-[4px]" aria-hidden="true" />
                   <p className="m-0 type-desc text-[var(--color-text-secondary)]">
                     سعر خدمة نشكا ({formatEgpAmount(EVISA_SERVICE_PRICE_EGP)} ج.م) يشمل الرسوم الحكومية
@@ -717,7 +700,6 @@ export function ElectronicTouristVisaPage() {
           <div className="nashka-container">
             <NashkaReveal>
               <SectionHeader
-                kicker="مسار تقديم منظم من البداية حتى الإصدار"
                 title="خطوات التقديم السبع"
                 description="اضغط على أي مرحلة لعرض شرحها التفصيلي ضمن مسار التأشيرة الإلكترونية"
                 align="center"
@@ -725,19 +707,8 @@ export function ElectronicTouristVisaPage() {
             </NashkaReveal>
 
             <NashkaReveal delay={0.05}>
-              <div className="relative">
-                {/* Thin Gold Connecting Line on Desktop */}
-                <div
-                  aria-hidden="true"
-                  className="hidden xl:block absolute top-[26px] inset-x-10 h-[2px] bg-gradient-to-l from-[var(--color-gold)]/35 via-[var(--color-gold)] to-[var(--color-gold)]/35 z-0"
-                />
-                {/* Vertical Gold Connecting Path on Mobile */}
-                <div
-                  aria-hidden="true"
-                  className="sm:hidden absolute top-6 bottom-6 right-[31px] w-[2px] bg-gradient-to-b from-[var(--color-gold)] via-[var(--color-gold)]/70 to-[var(--color-gold)]/35 z-0"
-                />
-
-                <ol className="m-0 p-0 list-none relative z-10 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-[var(--space-3)]">
+              <div>
+                <ol className="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-[var(--space-3)]">
                   {EVISA_SEVEN_STEPS.map((step) => {
                     const isActive = activeStepNumber === step.stepNumber;
                     return (
@@ -751,8 +722,8 @@ export function ElectronicTouristVisaPage() {
                             isActive
                               ? 'bg-[var(--color-primary)] text-[var(--color-text-inverse)] border-[var(--color-gold)] shadow-[var(--shadow-btn-primary)]'
                               : step.highlighted
-                                ? 'bg-[var(--color-gold-soft)] text-[var(--color-text-primary)] border-[var(--color-gold)] hover:bg-[var(--color-surface-canvas)]'
-                                : 'bg-[var(--color-surface-canvas)] text-[var(--color-text-primary)] border-[var(--color-border-hairline)] hover:border-[var(--color-gold)]',
+                                ? 'bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)] border-[var(--color-gold-border)] hover:bg-[var(--color-surface-canvas)]'
+                                : 'bg-[var(--color-surface-canvas)] text-[var(--color-text-primary)] border-[var(--color-border-hairline)] hover:border-[var(--color-gold-border)]',
                           ].join(' ')}
                         >
                           <div className="flex items-center justify-between gap-[var(--space-2)] w-full mb-[var(--space-3)]">
@@ -838,7 +809,6 @@ export function ElectronicTouristVisaPage() {
           <div className="nashka-container">
             <NashkaReveal>
               <SectionHeader
-                kicker="ضوابط السفر والدخول"
                 title="البصمة والاشتراطات"
                 description="الفرق الواضح بين إجراءات التقديم قبل السفر والتسجيل الحيوي عند الوصول"
                 align="center"
@@ -851,9 +821,7 @@ export function ElectronicTouristVisaPage() {
                 {/* Part 1: قبل السفر */}
                 <div className="p-[var(--card-padding)] lg:p-[var(--space-8)] space-y-[var(--space-3)]">
                   <div className="flex items-center gap-[var(--space-3)]">
-                    <span className="w-[40px] h-[40px] rounded-[12px] bg-[var(--color-primary)] text-[var(--color-gold-star)] flex items-center justify-center shrink-0">
-                      <Globe className="w-[20px] h-[20px]" />
-                    </span>
+                    <Globe className="w-[22px] h-[22px] text-[var(--color-primary)] shrink-0" aria-hidden="true" />
                     <div>
                       <h3 className="m-0 type-h3 text-[var(--color-primary)]">
                         {EVISA_BIOMETRIC_COMPARISON.beforeTravel.title}
@@ -879,9 +847,7 @@ export function ElectronicTouristVisaPage() {
                 {/* Part 2: عند الوصول */}
                 <div className="p-[var(--card-padding)] lg:p-[var(--space-8)] space-y-[var(--space-3)] bg-[var(--color-surface-canvas)]">
                   <div className="flex items-center gap-[var(--space-3)]">
-                    <span className="w-[40px] h-[40px] rounded-[12px] bg-[var(--color-gold-soft)] border border-[var(--color-gold)] text-[var(--color-gold-accessible)] flex items-center justify-center shrink-0">
-                      <PlaneLanding className="w-[20px] h-[20px]" />
-                    </span>
+                    <PlaneLanding className="w-[22px] h-[22px] text-[var(--color-gold-accessible)] shrink-0" aria-hidden="true" />
                     <div>
                       <h3 className="m-0 type-h3 text-[var(--color-primary)]">
                         {EVISA_BIOMETRIC_COMPARISON.onArrival.title}
@@ -952,7 +918,6 @@ export function ElectronicTouristVisaPage() {
           <div className="nashka-container">
             <NashkaReveal>
               <SectionHeader
-                kicker="إجابات واضحة ومباشرة"
                 title="الأسئلة الشائعة"
                 description="الأهلية للمصريين، البصمة، المستندات، والتكلفة الكاملة للتأشيرة الإلكترونية"
                 align="center"

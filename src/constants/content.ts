@@ -53,8 +53,22 @@ export const NAV_LINKS = [
 
 export { HERO_TRUST_RAIL } from './trustContent';
 
+export const HERO_SECTION_CONTENT = {
+  ariaLabel: 'التأشيرة السياحية السعودية',
+  eyebrow: 'المملكة العربية السعودية',
+  title: 'تأشيرة السياحة',
+  leadPrefix: 'رحلتك تبدأ مع',
+  brandAccent: 'نشكا',
+  description: 'نتولى إجراءات تأشيرتك باحترافية',
+  ctaLabel: 'قدّم طلبك الآن',
+  imageAlt:
+    'حقيبة سفر وشماغ سعودي تحيط بهما أبرز معالم المملكة: الرياض والعلا والمسجد النبوي الشريف',
+  imageFallbackLabel: 'التأشيرة السياحية السعودية — نشكا للسياحة',
+} as const;
+
 export const VISA_BENEFITS_HEADER = {
   title: 'مميزات التأشيرة',
+  spotlightEyebrow: 'ميزة مشمولة تلقائيًا',
 } as const;
 
 export const VISA_BENEFIT_CARDS: VisaBenefitCardItem[] = [
@@ -101,6 +115,33 @@ export const VISA_BENEFIT_CARDS: VisaBenefitCardItem[] = [
     description: 'تشمل التأمين الطبي ضمن الخدمة',
   },
 ];
+
+export const VISA_BENEFIT_HIGHLIGHTS: Record<string, readonly string[]> = {
+  'all-ages': [
+    'متاحة للأطفال وكبار السن والشباب دون حد أقصى للعمر',
+    'تقديم مرن للأفراد والعائلات في طلب واحد منظم',
+  ],
+  'family-relatives': [
+    'إمكانية إدراج الوالدين والأبناء والزوجين ضمن نفس الملف',
+    'توحيد مواعيد البصمة والمتابعة لكافة أفراد الأسرة',
+  ],
+  'no-mahram': [
+    'السفر والتقديم متاحان للسيدات باستقلالية كاملة',
+    'مراجعة شاملة لمستندات الطلب قبل موعد البصمة',
+  ],
+  'no-sponsor': [
+    'لا يشترط وجود دعوة أو كفيل أو جهة استضافة داخل المملكة',
+    'تجهيز الحجوزات المبدئية وطلب إنجاز ضمن الخدمة',
+  ],
+  'no-medical': [
+    'إجراءات سريعة ومباشرة دون الحاجة لفحص طبي مسبق',
+    'بدء الطلب بجواز السفر والصورة الشخصية فقط',
+  ],
+  'medical-insurance': [
+    'تغطية تأمينية معتمدة ومربوطة تلقائيًا بملف التأشيرة',
+    'وثيقة التأمين مشمولة ضمن السعر المعلن دون رسوم إضافية',
+  ],
+};
 
 export const VISA_DETAILS_HEADER = {
   title: 'تفاصيل التأشيرة',
@@ -160,6 +201,7 @@ export const BIOMETRIC_REQUIREMENT_CALLOUT = {
 
 export const PRICING_SECTION_CONTENT = {
   title: 'سعر التأشيرة',
+  packageEyebrow: 'باقة التقديم الشاملة',
   currencyLabel: 'جنيه',
   priceNote: 'للفرد — شامل كافة رسوم التأشيرة',
   ctaLabel: 'قدّم طلبك الآن',
@@ -167,6 +209,7 @@ export const PRICING_SECTION_CONTENT = {
   separateFeeLabel: 'رسوم منفصلة',
   umrahBarcodeTitle: 'باركود العمرة',
   umrahBarcodeNote: 'منفصل عن سعر التأشيرة',
+  exclusionsNote: 'لا يشمل تذاكر السفر أو الإقامة الفعلية · باركود العمرة اختياري عند الأداء',
   services: [
     {
       id: 'file-prep',
@@ -214,36 +257,45 @@ export const PACKAGE_INCLUSIONS = [
   'متابعة مستمرة حتى صدور التأشيرة',
 ] as const;
 
+export const JOURNEY_SECTION_CONTENT = {
+  title: 'اكتشف المملكة',
+} as const;
+
 export const JOURNEY_DESTINATIONS: JourneyDestinationCardItem[] = [
   {
     id: 'dest-riyadh',
     city: 'الرياض',
     landmark: 'الحداثة والحياة العصرية',
     imageUrl: GENERATED_IMAGES.riyadhSkyline,
+    objectPositionClass: 'object-[35%_42%]',
   },
   {
     id: 'dest-jeddah',
     city: 'جدة',
     landmark: 'سحر البحر الأحمر',
     imageUrl: GENERATED_IMAGES.jeddahEvents,
+    objectPositionClass: 'object-[58%_45%]',
   },
   {
     id: 'dest-alula',
-    city: 'العلا',
+    city: 'العُلا',
     landmark: 'وجهة الطبيعة والتراث',
     imageUrl: GENERATED_IMAGES.alulaRocks,
+    objectPositionClass: 'object-[48%_46%]',
   },
   {
     id: 'dest-makkah',
     city: 'مكة المكرمة',
     landmark: 'المسجد الحرام',
     imageUrl: GENERATED_IMAGES.makkahHaram,
+    objectPositionClass: 'object-[50%_38%]',
   },
   {
     id: 'dest-madinah',
     city: 'المدينة المنورة',
     landmark: 'المسجد النبوي الشريف',
     imageUrl: GENERATED_IMAGES.madinahMosque,
+    objectPositionClass: 'object-[32%_35%]',
   },
 ];
 
@@ -254,15 +306,23 @@ export const ALL_DESTINATIONS_GUIDE: JourneyDestinationCardItem[] = [
     city: 'الدرعية التاريخية',
     landmark: 'حي الطريف والتراث السعودي',
     imageUrl: GENERATED_IMAGES.diriyahHeritage,
+    objectPositionClass: 'object-[54%_45%]',
   },
 ];
+
+export const REQUIRED_DOCUMENTS_SECTION_CONTENT = {
+  title: 'المستندات المطلوبة',
+  startStageTitle: 'عند بدء التقديم',
+  biometricStageTitle: 'عند إجراء البصمة',
+  biometricExplanatoryNote: 'كشف الحساب البنكي غير مطلوب عند بدء التقديم',
+} as const;
 
 export const REQUIRED_DOCUMENTS_CARDS = [
   {
     id: 'doc-passport',
     iconKey: 'passport',
-    title: 'جواز السفر',
-    description: 'ساري ستة أشهر على الأقل',
+    title: 'صورة جواز السفر',
+    description: 'ساري لمدة 6 أشهر على الأقل',
     timingLabel: 'عند بدء التقديم',
     isBiometricOnly: false,
   },
@@ -270,14 +330,14 @@ export const REQUIRED_DOCUMENTS_CARDS = [
     id: 'doc-photo',
     iconKey: 'photo',
     title: 'صورة شخصية',
-    description: 'حديثة بمقاس 4×6 سم واضحة',
+    description: 'حديثة بمقاس 4×6 سم',
     timingLabel: 'عند بدء التقديم',
     isBiometricOnly: false,
   },
   {
     id: 'doc-bank',
     iconKey: 'bank',
-    title: 'كشف حساب',
+    title: 'كشف حساب بنكي لآخر 3 أشهر',
     description: 'برصيد يبدأ من 50,000 جنيه',
     timingLabel: 'أثناء إجراء البصمة',
     isBiometricOnly: true,
@@ -351,6 +411,20 @@ export const FAQ_CATEGORIES: { value: FaqCategory; label: string }[] = [
   { value: 'processing_rules', label: 'المدة والضوابط' },
   { value: 'application_tracking', label: 'التقديم والمتابعة' },
 ];
+
+export const FAQ_SECTION_CONTENT = {
+  title: 'الأسئلة الشائعة',
+  supportPrompt: 'لديك استفسار آخر؟',
+  whatsappLabel: 'واتساب',
+  phoneLabel: 'طلب اتصال',
+} as const;
+
+export const FINAL_CTA_CONTENT = {
+  title: 'جاهز لرحلتك القادمة؟',
+  description: 'ارفع جواز السفر والصورة الشخصية الآن ليبدأ فريق نشكا تجهيز ملف تأشيرتك',
+  primaryCtaLabel: 'قدّم طلبك الآن',
+  secondaryCtaLabel: 'تتبع طلب سابق',
+} as const;
 
 export const FAQ_ITEMS: FaqItem[] = [
   {

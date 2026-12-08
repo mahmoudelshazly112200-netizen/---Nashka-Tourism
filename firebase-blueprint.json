@@ -133,6 +133,41 @@
           "type": "object",
           "description": "Single-send Make.com WhatsApp Business Cloud API order confirmation delivery status and metadata."
         },
+        "internalNotes": {
+          "type": "string",
+          "description": "Internal staff-only operational notes never exposed to tracking queries.",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "assignedToEmail": {
+          "type": "string",
+          "description": "Assigned staff member email address.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "assignedToNameAr": {
+          "type": "string",
+          "description": "Assigned staff member Arabic display name.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "biometricsAppointmentDate": {
+          "type": "string",
+          "description": "Scheduled biometrics appointment date (YYYY-MM-DD or empty).",
+          "minLength": 0,
+          "maxLength": 10,
+          "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$"
+        },
+        "biometricsCenter": {
+          "type": "string",
+          "description": "Scheduled biometrics visa center location.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "applicants": {
+          "type": "array",
+          "description": "Bounded per-applicant tracking list (max 20) for group submissions."
+        },
         "createdAtIso": {
           "type": "string",
           "format": "date-time",
@@ -581,6 +616,149 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "ReferenceReservation": {
+      "title": "ReferenceReservation",
+      "description": "Atomic referenceId uniqueness guard document keyed by NSK reference code.",
+      "type": "object",
+      "properties": {
+        "referenceId": {
+          "type": "string",
+          "description": "Official Nashka reference code.",
+          "minLength": 15,
+          "maxLength": 20,
+          "pattern": "^NSK-[0-9]{4}-[0-9]{6}$"
+        },
+        "applicationId": {
+          "type": "string",
+          "description": "Linked VisaApplication document ID.",
+          "minLength": 8,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["referenceId", "applicationId", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable operational audit log record for administrative traceability.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique audit log entry identifier.",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "timestampIso": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO-8601 action timestamp.",
+          "minLength": 20,
+          "maxLength": 35
+        },
+        "actorEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Authenticated staff email.",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "actorRole": {
+          "type": "string",
+          "description": "Staff RBAC role key.",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "actorRoleAr": {
+          "type": "string",
+          "description": "Arabic label of actor role.",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "actionType": {
+          "type": "string",
+          "description": "Operational audit event category.",
+          "enum": [
+            "application_created",
+            "status_change",
+            "document_review",
+            "note_update",
+            "assignment_update",
+            "whatsapp_notification",
+            "document_viewed",
+            "csv_exported",
+            "staff_role_change",
+            "testimonial_change",
+            "diagnostics_run"
+          ],
+          "minLength": 8,
+          "maxLength": 32
+        },
+        "targetType": {
+          "type": "string",
+          "description": "Affected domain entity type.",
+          "enum": ["application", "document", "customer", "staff", "testimonial", "system"],
+          "minLength": 5,
+          "maxLength": 16
+        },
+        "targetId": {
+          "type": "string",
+          "description": "Affected target identifier.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "referenceId": {
+          "type": "string",
+          "description": "Optional NSK reference code.",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "summaryAr": {
+          "type": "string",
+          "description": "Arabic human-readable summary of action.",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional operational detail or reason.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "ownerAdminEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Super Admin owner email for query-enforced listing.",
+          "enum": ["nashkatourism@gmail.com"],
+          "minLength": 23,
+          "maxLength": 23
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp enforced via request.time."
+        }
+      },
+      "required": [
+        "id",
+        "timestampIso",
+        "actorEmail",
+        "actorRole",
+        "actorRoleAr",
+        "actionType",
+        "targetType",
+        "targetId",
+        "summaryAr",
+        "ownerAdminEmail",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -595,6 +773,14 @@
     "/applicationTracking/{trackingKey}": {
       "schema": "ApplicationTracking",
       "description": "Split non-PII status documents keyed by SHA-256(referenceId + phoneLast9) for single-document customer tracking."
+    },
+    "/referenceReservations/{referenceId}": {
+      "schema": "ReferenceReservation",
+      "description": "Atomic referenceId uniqueness guard documents preventing duplicate NSK codes."
+    },
+    "/auditLogs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Immutable administrative audit trail scoped to Nashka Tourism operations staff."
     },
     "/admins/{adminUid}": {
       "schema": "AdminStaffMember",

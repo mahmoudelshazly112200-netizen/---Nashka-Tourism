@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -59,9 +59,12 @@ export function TrackPage() {
     robots: 'noindex, follow',
   });
 
+  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const initialRef = searchParams.get('ref') || '';
-  const initialPhone = searchParams.get('phone') || '';
+  const navState =
+    (location.state as { prefillReferenceId?: string; prefillPhone?: string } | null) || null;
+  const initialRef = searchParams.get('ref') || navState?.prefillReferenceId || '';
+  const initialPhone = navState?.prefillPhone || searchParams.get('phone') || '';
 
   const [referenceCode, setReferenceCode] = useState(initialRef);
   const [phoneNumber, setPhoneNumber] = useState(initialPhone);
@@ -122,12 +125,11 @@ export function TrackPage() {
               className="inline-flex items-center gap-[8px] type-btn-sm text-[var(--color-primary)] hover:text-[var(--color-gold-accessible)] min-h-[44px] px-[8px] -mx-[8px] rounded-[var(--radius-md)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
             >
               <NashkaIcon icon={ArrowRight} size="sm" tone="inherit" />
-              <span>العودة إلى الصفحة الرئيسية</span>
+              <span>العودة للرئيسية</span>
             </Link>
           </div>
           <p className="m-0 mt-[var(--title-description-gap)] type-body-lg text-[var(--color-text-secondary)] md:max-w-2xl">
-            أدخل رقم الطلب المرجعي المؤكد ورقم الهاتف المسجل للاستعلام المباشر عن حالة مراجعة ملفك
-            ومستنداتك لدى نشكا للسياحة
+            أدخل رقم الطلب المرجعي ورقم الهاتف المسجل لمتابعة حالة ملفك ومستنداتك مباشرة
           </p>
         </div>
       </section>
@@ -274,14 +276,14 @@ export function TrackPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-[var(--grid-gap-compact)] type-desc">
-                <div className="p-[16px] rounded-[var(--radius-md)] bg-[var(--color-surface-subtle)] border border-[var(--color-border-hairline)]">
+              <div className="rounded-[var(--radius-md)] bg-[var(--color-surface-subtle)] border border-[var(--color-border-hairline)] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-[var(--color-border-hairline)] type-desc">
+                <div className="p-[16px]">
                   <span className="type-caption text-[var(--color-text-secondary)] block">اسم المتقدم</span>
                   <span className="font-bold text-[var(--color-text-primary)] block mt-[4px]">
                     {trackingResult.fullName}
                   </span>
                 </div>
-                <div className="p-[16px] rounded-[var(--radius-md)] bg-[var(--color-surface-subtle)] border border-[var(--color-border-hairline)]">
+                <div className="p-[16px]">
                   <span className="type-caption text-[var(--color-text-secondary)] block">تاريخ السفر المتوقع</span>
                   <span
                     className="font-bold text-[var(--color-text-primary)] font-nums tabular-nums [unicode-bidi:isolate] block text-right mt-[4px]"
@@ -290,7 +292,7 @@ export function TrackPage() {
                     {trackingResult.expectedTravelDate}
                   </span>
                 </div>
-                <div className="p-[16px] rounded-[var(--radius-md)] bg-[var(--color-surface-subtle)] border border-[var(--color-border-hairline)]">
+                <div className="p-[16px]">
                   <span className="type-caption text-[var(--color-text-secondary)] block">الأفراد وإجمالي الباقة</span>
                   <span className="font-bold text-[var(--color-primary)] tabular-nums block mt-[4px]">
                     {formatApplicantsLabel(trackingResult.applicantsCount)} ·{' '}

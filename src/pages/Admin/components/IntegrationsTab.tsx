@@ -32,7 +32,7 @@ const INITIAL_SERVICES: CoreServiceCard[] = [
   },
   {
     key: 'uploads',
-    titleAr: 'رفع المستندات',
+    titleAr: 'رفع وحفظ المستندات',
     technicalName: 'Express Storage & Magic Bytes',
     status: 'unverified',
     detail: 'جاري التحقق من جاهزية حفظ المستندات...',
@@ -126,7 +126,7 @@ export function IntegrationsTab() {
           },
           {
             key: 'uploads',
-            titleAr: 'رفع المستندات',
+            titleAr: 'رفع وحفظ المستندات',
             technicalName: 'Express Storage & Magic Bytes',
             status: srv.uploads.status,
             detail: srv.uploads.detail,
@@ -155,7 +155,7 @@ export function IntegrationsTab() {
           },
           {
             key: 'uploads',
-            titleAr: 'رفع المستندات',
+            titleAr: 'رفع وحفظ المستندات',
             technicalName: 'Express Storage & Magic Bytes',
             status: 'attention_needed',
             detail: 'تعذر التحقق من خدمة تخزين المستندات على الخادم',
@@ -171,25 +171,36 @@ export function IntegrationsTab() {
     void runLiveDiagnostics();
   }, [runLiveDiagnostics]);
 
+  const formattedLocalCheckTime = lastCheckedIso
+    ? new Date(lastCheckedIso).toLocaleTimeString('ar-EG', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+    : null;
+
   return (
     <div className="space-y-6">
-      {/* Core Services Section (Starts Immediately) */}
-      <div className="bg-white rounded-2xl border border-[#E8EDF4] p-4 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E8EDF4] pb-4">
+      {/* Core Services Section */}
+      <div className="bg-white rounded-2xl border border-[#DFE5EC] p-4 sm:p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DFE5EC] pb-4">
           <div className="flex items-start gap-3">
             <NashkaIcon icon={Database} size="lg" tone="primary" className="mt-0.5 shrink-0" />
             <div>
-              <h1 className="text-lg sm:text-xl font-bold text-[#0B0B0D]">
-                بطاقات حالة الخدمات
+              <h1 className="text-lg sm:text-xl font-bold text-[#1B1C54]">
+                الخدمات والتكاملات التشغيلية
               </h1>
-              <p className="text-xs sm:text-sm text-[#5A657D] mt-0.5">
-                فحص فعلي مباشر لجاهزية قاعدة البيانات، مصادقة الموظفين، وتخزين المستندات
+              <p className="text-xs sm:text-sm text-[#4B5565] mt-0.5">
+                فحص فعلي مباشر لجاهزية قاعدة البيانات، مصادقة الموظفين، وتخزين المستندات وحالة التكاملات.
               </p>
               {lastCheckedIso && (
-                <p className="text-xs font-semibold text-[#161A8D] mt-1">
-                  وقت آخر فحص:{' '}
-                  <span className="font-nums tabular-nums" dir="ltr">
-                    {lastCheckedIso.slice(0, 19).replace('T', ' ')} UTC
+                <p className="text-xs font-semibold text-[#2E2F7F] mt-1.5 flex flex-wrap items-center gap-2">
+                  <span>آخر فحص فعلي:</span>
+                  {formattedLocalCheckTime && (
+                    <span className="font-nums font-bold">{formattedLocalCheckTime}</span>
+                  )}
+                  <span className="text-[#4B5565] font-nums" dir="ltr">
+                    ({lastCheckedIso.slice(0, 19).replace('T', ' ')} UTC)
                   </span>
                 </p>
               )}
@@ -213,28 +224,27 @@ export function IntegrationsTab() {
           {services.map((service) => (
             <div
               key={service.key}
-              className="rounded-xl border border-[#E8EDF4] bg-[#F4F8FC] p-4 flex flex-col justify-between gap-3"
+              className="rounded-xl border border-[#DFE5EC] bg-[#F7F8FB] p-4 flex flex-col justify-between gap-3"
             >
               <div className="space-y-1.5">
-                {/* Inline Status Badge Next to Service Title (Desktop & Mobile) */}
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm sm:text-base font-bold text-[#0B0B0D]">
+                  <h2 className="text-sm sm:text-base font-bold text-[#1B1C54]">
                     {service.titleAr}
                   </h2>
                   <ServiceStatusBadge status={service.status} />
                 </div>
 
-                <p className="text-xs font-semibold text-[#5A657D] font-nums text-right" dir="ltr">
+                <p className="text-xs font-semibold text-[#4B5565] font-nums text-right" dir="ltr">
                   {service.technicalName}
                 </p>
               </div>
 
               <p
                 className={[
-                  'text-xs leading-[1.65] pt-2 border-t border-[#E8EDF4]',
+                  'text-xs leading-[1.65] pt-2.5 border-t border-[#DFE5EC]',
                   service.status === 'attention_needed'
                     ? 'font-bold text-[#991B1B]'
-                    : 'text-[#334155]',
+                    : 'text-[#161616]',
                 ].join(' ')}
               >
                 {service.detail}
@@ -245,43 +255,43 @@ export function IntegrationsTab() {
       </div>
 
       {/* Notifications & Automation Integrations */}
-      <div className="bg-white rounded-2xl border border-[#E8EDF4] p-4 sm:p-6 space-y-4">
+      <div className="bg-white rounded-2xl border border-[#DFE5EC] p-4 sm:p-6 space-y-4">
         <div className="flex items-start gap-2.5">
           <NashkaIcon icon={ShieldAlert} size="md" tone="muted" className="mt-0.5 shrink-0" />
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-[#0B0B0D]">
+            <h2 className="text-base sm:text-lg font-bold text-[#1B1C54]">
               إشعارات البريد الإلكتروني وواتساب التلقائية
             </h2>
-            <p className="text-xs sm:text-sm text-[#5A657D] mt-0.5">
+            <p className="text-xs sm:text-sm text-[#4B5565] mt-0.5">
               {whatsappStatus === 'active'
-                ? 'تم ربط إشعارات واتساب التلقائية عبر Make.com لإرسال تأكيد الطلب فور تسجيله، مع إمكانية إعادة المحاولة من تفاصيل الطلب'
-                : 'ربط Make.com لواتساب التلقائي بانتظار ضبط عنوان الويب هوك على الخادم؛ يتوفر الإرسال اليدوي وإعادة المحاولة داخل تفاصيل كل طلب'}
+                ? 'تم ربط إشعارات واتساب التلقائية عبر Make.com لإرسال تأكيد الطلب فور تسجيله، مع إمكانية إعادة المحاولة من تفاصيل الطلب.'
+                : 'ربط Make.com لواتساب التلقائي بانتظار ضبط عنوان الويب هوك على الخادم؛ يتوفر الإرسال اليدوي وإعادة المحاولة داخل تفاصيل كل طلب.'}
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-xl border border-[#E8EDF4] bg-[#F8FAFD] p-4 space-y-1.5">
+          <div className="rounded-xl border border-[#DFE5EC] bg-[#F7F8FB] p-4 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-[#0B0B0D]">إشعارات البريد الإلكتروني</h3>
+              <h3 className="text-sm font-bold text-[#1B1C54]">إشعارات البريد الإلكتروني</h3>
               <ServiceStatusBadge status={emailStatus} />
             </div>
-            <p className="text-xs text-[#5A657D]">
-              مُعطّل حالياً لعدم ربط مزود SMTP مخصص لإرسال الإشعارات الآلية
+            <p className="text-xs text-[#4B5565]">
+              مُعطّل حالياً لعدم ربط مزود SMTP مخصص لإرسال الإشعارات الآلية.
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#E8EDF4] bg-[#F8FAFD] p-4 space-y-1.5">
+          <div className="rounded-xl border border-[#DFE5EC] bg-[#F7F8FB] p-4 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-[#0B0B0D]">
+              <h3 className="text-sm font-bold text-[#1B1C54]">
                 إشعارات واتساب التلقائية (Make.com)
               </h3>
               <ServiceStatusBadge status={whatsappStatus} />
             </div>
-            <p className="text-xs text-[#5A657D]">
+            <p className="text-xs text-[#4B5565]">
               {whatsappStatus === 'active'
-                ? 'مفعّل — يرسل تأكيد الطلب تلقائيًا لمرة واحدة عبر WhatsApp Business Cloud API عند حفظ الطلب'
-                : 'غير مفعّل حالياً؛ يتطلب ضبط رابط سيناريو Make.com على الخادم مع استمرار توفر زر إعادة المحاولة وواتساب اليدوي في تفاصيل الطلب'}
+                ? 'مفعّل — يرسل تأكيد الطلب تلقائياً لمرة واحدة عبر WhatsApp Business Cloud API عند حفظ الطلب.'
+                : 'غير مفعّل حالياً؛ يتطلب ضبط رابط سيناريو Make.com على الخادم مع استمرار توفر زر إعادة المحاولة وواتساب اليدوي في تفاصيل الطلب.'}
             </p>
           </div>
         </div>

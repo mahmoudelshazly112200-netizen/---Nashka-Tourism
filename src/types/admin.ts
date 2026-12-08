@@ -51,9 +51,24 @@ export interface ApplicationHistoryEntry {
   timestampIso: string;
   actorEmail: string;
   actorRoleAr: string;
-  actionType: 'status_change' | 'document_review' | 'note_update' | 'whatsapp_notification';
+  actionType:
+    | 'status_change'
+    | 'document_review'
+    | 'note_update'
+    | 'assignment_update'
+    | 'whatsapp_notification';
   summaryAr: string;
   note?: string;
+}
+
+export interface ApplicationApplicantItem {
+  id: string;
+  fullName: string;
+  relationAr: string;
+  passportStatus: DocumentVerificationStatus;
+  photoStatus: DocumentVerificationStatus;
+  biometricStatus: 'pending' | 'scheduled' | 'completed';
+  notes?: string;
 }
 
 export interface AdminApplicationRecord {
@@ -70,6 +85,12 @@ export interface AdminApplicationRecord {
   totalAmountEgp: number;
   bankStatementStatus: BankStatementStatus;
   explanatoryNotes: string;
+  internalNotes?: string;
+  assignedToEmail?: string;
+  assignedToNameAr?: string;
+  biometricsAppointmentDate?: string;
+  biometricsCenter?: string;
+  applicants?: ApplicationApplicantItem[];
   status: ApplicationRecordStatus;
   documents: AdminDocumentItem[];
   statusHistory?: ApplicationHistoryEntry[];
@@ -85,9 +106,14 @@ export interface AdminCustomerSummary {
   nationality: string;
   currentProfession: string;
   applicationsCount: number;
+  totalSpentEgp: number;
   lastActivityAt: string;
   hasSharedPhoneConflict?: boolean;
   sharedPhoneDistinctNamesCount?: number;
+  sharedPhoneCounterpartNames?: string[];
+  latestReferenceId?: string;
+  latestStatus?: ApplicationRecordStatus;
+  hasLeadOrigin?: boolean;
 }
 
 export interface AdminPermissions {
@@ -134,4 +160,63 @@ export interface ProgressiveLeadRecord {
   convertedAt?: string;
 }
 
-export type IntegrationServiceStatus = 'active' | 'unverified' | 'attention_needed' | 'disabled';
+export type IntegrationServiceStatus =
+  | 'active'
+  | 'unverified'
+  | 'attention_needed'
+  | 'disabled';
+
+export type AuditActionType =
+  | 'application_created'
+  | 'status_change'
+  | 'document_review'
+  | 'note_update'
+  | 'assignment_update'
+  | 'whatsapp_notification'
+  | 'document_viewed'
+  | 'csv_exported'
+  | 'staff_role_change'
+  | 'testimonial_change'
+  | 'diagnostics_run';
+
+export interface AuditLogEntry {
+  id: string;
+  timestampIso: string;
+  actorEmail: string;
+  actorRole: AdminRole | string;
+  actorRoleAr: string;
+  actionType: AuditActionType;
+  targetType: 'application' | 'document' | 'customer' | 'staff' | 'testimonial' | 'system';
+  targetId: string;
+  referenceId?: string;
+  summaryAr: string;
+  note?: string;
+}
+
+export type DiagnosticIssueCode =
+  | 'duplicate_reference_id'
+  | 'near_duplicate_submission'
+  | 'shared_phone_multiple_names'
+  | 'invalid_phone_format'
+  | 'missing_uploaded_file'
+  | 'missing_cloud_sync_hint';
+
+export interface DataQualityDiagnosticItem {
+  id: string;
+  code: DiagnosticIssueCode;
+  severity: 'critical' | 'warning' | 'info';
+  titleAr: string;
+  detailAr: string;
+  affectedIds: string[];
+  referenceIds: string[];
+}
+
+export interface DataQualityReport {
+  checkedAtIso: string;
+  totalRecordsScanned: number;
+  totalLeadsScanned: number;
+  criticalCount: number;
+  warningCount: number;
+  infoCount: number;
+  issues: DataQualityDiagnosticItem[];
+}

@@ -547,6 +547,21 @@
   animation: nashkaPanelReveal var(--motion-duration-base) var(--motion-ease-out) both;
 }
 
+/* Calm Signature Gold CTA Surface (Zero Gold Glow or Loud Shimmer) */
+.nashka-gold-cta {
+  background-color: var(--comp-btn-gold-bg);
+  box-shadow: var(--shadow-card);
+}
+
+.nashka-gold-cta:hover,
+.nashka-gold-cta:focus-visible {
+  background-color: var(--comp-btn-gold-bg-hover);
+}
+
+.nashka-gold-cta:active {
+  background-color: var(--comp-btn-gold-bg-active);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nashka-img-shimmer {
     animation: none;

@@ -16,6 +16,7 @@ export interface NavbarProps {
   headerCtaHref?: string;
   onHeaderCtaClick?: () => void;
   hasDarkHero?: boolean;
+  fixedHeader?: boolean;
 }
 
 export function Navbar({
@@ -25,6 +26,7 @@ export function Navbar({
   headerCtaHref,
   onHeaderCtaClick,
   hasDarkHero = false,
+  fixedHeader = false,
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -183,7 +185,7 @@ export function Navbar({
       <header
         dir="rtl"
         className={[
-          hasDarkHero ? 'fixed top-0 inset-x-0' : 'sticky top-0',
+          hasDarkHero || fixedHeader ? 'fixed top-0 inset-x-0' : 'sticky top-0',
           'z-[var(--comp-header-z)] w-full min-h-[var(--comp-header-height)] font-cairo transition-[background-color,border-color,box-shadow] duration-[var(--motion-duration-base)]',
           isHeroOverlay
             ? 'bg-transparent text-[var(--color-white)] border-b border-transparent'
@@ -202,7 +204,7 @@ export function Navbar({
           >
             <NashkaLogo
               variant={isDarkNavbar ? 'dark' : 'light'}
-              imgClassName="w-[106px] sm:w-[118px] md:w-[136px] lg:w-[152px] h-auto"
+              imgClassName="w-[98px] sm:w-[110px] md:w-[122px] lg:w-[134px] h-auto"
             />
           </Link>
 

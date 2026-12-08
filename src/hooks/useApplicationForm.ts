@@ -14,11 +14,11 @@ import {
 import { saveProgressiveLead, submitVisaApplication } from '../services/applicationService';
 import { trackFormError } from '../tracking/trackingManager';
 
-function createLeadSessionId(): string {
+function createSessionTokenId(prefix: string): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
+    return `${prefix}_${crypto.randomUUID()}`;
   }
-  return `lead_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
 const INITIAL_FORM_STATE: VisaApplicationFormData = {
@@ -44,7 +44,8 @@ export function useApplicationForm() {
   });
   const isSubmittingRef = useRef(false);
   const activeObjectUrlsRef = useRef<Set<string>>(new Set());
-  const progressiveLeadSessionIdRef = useRef<string>(createLeadSessionId());
+  const progressiveLeadSessionIdRef = useRef<string>(createSessionTokenId('lead'));
+  const clientSubmissionIdRef = useRef<string>(createSessionTokenId('sub'));
 
   useEffect(() => {
     const urls = activeObjectUrlsRef.current;
@@ -219,7 +220,8 @@ export function useApplicationForm() {
       try {
         const submissionResult = await submitVisaApplication(
           formData,
-          progressiveLeadSessionIdRef.current
+          progressiveLeadSessionIdRef.current,
+          clientSubmissionIdRef.current
         );
         setOutcome(submissionResult);
       } finally {
@@ -232,7 +234,8 @@ export function useApplicationForm() {
   const resetForm = useCallback(() => {
     activeObjectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
     activeObjectUrlsRef.current.clear();
-    progressiveLeadSessionIdRef.current = createLeadSessionId();
+    progressiveLeadSessionIdRef.current = createSessionTokenId('lead');
+    clientSubmissionIdRef.current = createSessionTokenId('sub');
     setFormData(INITIAL_FORM_STATE);
     setErrors({});
     setOutcome({ status: SubmissionOutcomeStatus.IDLE, message: '' });

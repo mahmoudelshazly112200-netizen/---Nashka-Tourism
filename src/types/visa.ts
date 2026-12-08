@@ -40,7 +40,19 @@ export interface SubmissionOutcome {
   message: string;
   timestamp?: string;
   confirmedReferenceId?: string;
+  confirmedStatus?: string;
+  confirmedApplicantsCount?: number;
   calculatedTotalEgp?: number;
+  receiptToken?: string;
+}
+
+export interface OrderReceiptSummary {
+  referenceId: string;
+  status: string;
+  applicantsCount: number;
+  totalAmountEgp: number;
+  createdAt: string;
+  receiptToken?: string;
 }
 
 export type VisaBenefitIconKey =
@@ -66,6 +78,7 @@ export interface JourneyDestinationCardItem {
   city: string;
   landmark: string;
   imageUrl: string;
+  objectPositionClass?: string;
 }
 
 export type FaqCategory =

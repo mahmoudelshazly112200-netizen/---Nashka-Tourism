@@ -11,7 +11,11 @@ import {
   validateUploadedFile,
   validateVisaApplicationForm,
 } from './validation';
-import { calculateTotalVisaPrice } from './formatters';
+import {
+  buildSafeOrderReferenceShareMessage,
+  calculateTotalVisaPrice,
+  getOrderConfirmationStatusLabel,
+} from './formatters';
 import { computeStaffKey, computeTrackingKey, sha256Hex } from './trackingHash';
 import {
   buildCustomerWhatsappHref,
@@ -30,6 +34,18 @@ import {
   normalizeWhatsappRecipientDigits,
   validateMakeWebhookUrl,
 } from '../../server/makeWhatsapp';
+import {
+  buildNonDestructiveDataQualityReport,
+  findRecentNearDuplicate,
+  generateAtomicUniqueReferenceId,
+  runSerialized,
+  sanitizePlainText,
+} from '../../server/operationsCore';
+import { deriveAdminCustomers, validateStatusChangeReason } from './adminCustomers';
+import {
+  AdminApplicationRecord,
+  ApplicationRecordStatus,
+} from '../types/admin';
 
 test('calculateTotalVisaPrice multiplies approved EGP 9,500 per person accurately', () => {
   assert.equal(calculateTotalVisaPrice(1), 9500);
@@ -467,7 +483,8 @@ test('Grid tokens, axis alignment, and spotlight geometry avoid negative offsets
   assert.ok(cssContent.includes('--grid-gutter: var(--space-6);'));
 
   assert.equal(docsSrc.includes('-mx-[8px]'), false);
-  assert.ok(faqHomeSrc.includes('sm:pr-[38px]'));
+  assert.ok(faqHomeSrc.includes('useState<string | null>(null)'));
+  assert.equal(faqHomeSrc.includes('type-numeral'), false);
   assert.ok(benefitsSrc.includes('justify-center gap-[24px]'));
 });
 
@@ -589,6 +606,7 @@ test('Public pages and shared UI components avoid raw legacy low-contrast hex ov
     'src/pages/Umrah/UmrahVisaPage.tsx',
     'src/pages/ElectronicTouristVisa/ElectronicTouristVisaPage.tsx',
     'src/forms/VisaApplicationForm.tsx',
+    'src/forms/OrderSuccessConfirmation.tsx',
     'src/components/ui/FormControls.tsx',
     'src/components/ui/StatusBadge.tsx',
     'src/components/ui/NashkaIcon.tsx',
@@ -901,6 +919,270 @@ test('FINAL 02 engineering & security guards enforce timing-safe auth, uploads c
   assert.ok(viteConfigSrc.includes('manualChunks(id)'));
 });
 
+test('ORDER SUCCESS & CONFIRMATION SYSTEM enforces standalone layout, non-PII share, idempotency, and verified receipts', () => {
+  const applySrc = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/Apply/ApplyPage.tsx'), 'utf8');
+  const confirmSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/forms/OrderSuccessConfirmation.tsx'),
+    'utf8'
+  );
+  const serverSrc = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
 
+  // 1. Order status label & non-PII share text
+  assert.equal(getOrderConfirmationStatusLabel('new_submission'), 'تم الاستلام');
+  assert.equal(getOrderConfirmationStatusLabel('documents_under_review'), 'قيد مراجعة المستندات');
+  assert.equal(getOrderConfirmationStatusLabel('visa_issued'), 'صدرت التأشيرة');
 
+  const safeMsg = buildSafeOrderReferenceShareMessage('NSK-2026-123456');
+  assert.ok(safeMsg.includes('NSK-2026-123456'));
+  assert.equal(/010\d{8}/.test(safeMsg), false);
 
+  // 2. ApplyPage separates intake header & pre-notice from standalone OrderSuccessConfirmation
+  assert.ok(applySrc.includes('isConfirmationView ?'));
+  assert.ok(applySrc.includes('<OrderSuccessConfirmation'));
+  assert.ok(applySrc.includes("robots: 'noindex, nofollow'"));
+
+  // 3. Confirmation screen contains zero phone query leakage, zero unguarded copy success, and exact headings
+  assert.equal(confirmSrc.includes('&phone='), false);
+  assert.ok(confirmSrc.includes('تم استلام طلبك بنجاح'));
+  assert.ok(confirmSrc.includes('ما الخطوة التالية؟'));
+  assert.ok(confirmSrc.includes('تتبع طلبك الآن'));
+  assert.ok(confirmSrc.includes('مشاركة رقم الطلب'));
+  assert.ok(confirmSrc.includes('العودة للرئيسية'));
+  assert.ok(confirmSrc.includes('max-w-[640px]'));
+  assert.equal(confirmSrc.includes('تقديم طلب آخر'), false);
+
+  // 4. Server exposes idempotent clientSubmissionId and rate-limited /api/applications/receipt verification
+  assert.ok(serverSrc.includes('clientSubmissionId'));
+  assert.ok(serverSrc.includes("app.get('/api/applications/receipt', trackRateLimit"));
+  assert.ok(serverSrc.includes('stripInternalApplicationFields'));
+});
+
+test('MASTER TOURISM IMAGE & VISUAL APPEAL SYSTEM enforces file budgets, zero-CLS dimensions, safe focal framing, and loading priority', () => {
+  const imagesDir = path.resolve(process.cwd(), 'src/assets/images');
+  const imageFiles = fs.readdirSync(imagesDir);
+
+  for (const fileName of imageFiles) {
+    const stat = fs.statSync(path.join(imagesDir, fileName));
+    if (fileName.startsWith('hero_featured')) {
+      assert.ok(
+        stat.size <= 350 * 1024,
+        `${fileName} (${Math.round(stat.size / 1024)}KB) exceeds Hero 350KB performance budget`
+      );
+    } else if (fileName.startsWith('testimonial_')) {
+      assert.ok(
+        stat.size <= 80 * 1024,
+        `${fileName} (${Math.round(stat.size / 1024)}KB) exceeds Testimonial Avatar 80KB budget`
+      );
+    } else {
+      assert.ok(
+        stat.size <= 220 * 1024,
+        `${fileName} (${Math.round(stat.size / 1024)}KB) exceeds Section Tourism Image 220KB budget`
+      );
+    }
+  }
+
+  const heroSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/sections/Hero/HeroSection.tsx'), 'utf8');
+  const journeySrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Journey/JourneySection.tsx'),
+    'utf8'
+  );
+  const testimonialsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Testimonials/TestimonialsSection.tsx'),
+    'utf8'
+  );
+  const contentSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/constants/content.ts'), 'utf8');
+  const umrahSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/Umrah/UmrahVisaPage.tsx'), 'utf8');
+  const evisaSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/ElectronicTouristVisa/ElectronicTouristVisaPage.tsx'),
+    'utf8'
+  );
+  const logoSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/ui/NashkaLogo.tsx'), 'utf8');
+
+  // Hero eager LCP + dimensions + safe referrerPolicy
+  assert.ok(heroSrc.includes('width={1080}'));
+  assert.ok(heroSrc.includes('height={1080}'));
+  assert.ok(heroSrc.includes('fetchPriority="high"'));
+  assert.ok(heroSrc.includes('decoding="sync"'));
+  assert.ok(heroSrc.includes('referrerPolicy="no-referrer"'));
+
+  // Journey lazy loading + hairline frame + explicit dimensions + per-destination focal points
+  assert.ok(journeySrc.includes('loading="lazy"'));
+  assert.ok(journeySrc.includes('dest.objectPositionClass'));
+  assert.ok(journeySrc.includes('border border-[var(--color-border-hairline)]'));
+  assert.ok(contentSrc.includes("objectPositionClass: 'object-[35%_42%]'"));
+  assert.ok(contentSrc.includes("objectPositionClass: 'object-[50%_38%]'"));
+  assert.ok(contentSrc.includes("objectPositionClass: 'object-[32%_35%]'"));
+
+  // Testimonials explicit 40x40 dimensions + face-top focal safety
+  assert.ok(testimonialsSrc.includes('width={40}'));
+  assert.ok(testimonialsSrc.includes('height={40}'));
+  assert.ok(testimonialsSrc.includes('object-top'));
+
+  // Umrah & E-Visa explicit dimensions & architectural focal points
+  assert.ok(umrahSrc.includes('width={1120}'));
+  assert.ok(umrahSrc.includes('object-[48%_22%]'));
+  assert.ok(evisaSrc.includes('width={1120}'));
+  assert.ok(evisaSrc.includes('object-[28%_42%]'));
+
+  // Brand logo explicit dimensions for zero CLS
+  assert.ok(logoSrc.includes('width={210}'));
+  assert.ok(logoSrc.includes('height={54}'));
+});
+
+test('SMART VISA OPERATIONS CENTER guarantees atomic reference IDs, serialized writes, near-duplicate protection, and input sanitization', async () => {
+  // 1. generateAtomicUniqueReferenceId yields unique NSK-YYYY-XXXXXX across 100 concurrent allocations
+  const existing = ['NSK-2026-100001', 'NSK-2026-411775'];
+  const inFlight = new Set<string>();
+  const generated = new Set<string>();
+  for (let i = 0; i < 100; i += 1) {
+    const ref = generateAtomicUniqueReferenceId(existing, inFlight, 2026);
+    assert.match(ref, /^NSK-2026-\d{6}$/);
+    assert.equal(existing.includes(ref), false);
+    assert.equal(generated.has(ref), false);
+    generated.add(ref);
+  }
+  assert.equal(generated.size, 100);
+
+  // 2. runSerialized executes concurrent updates strictly sequentially without lost updates
+  let sharedCounter = 0;
+  await Promise.all(
+    Array.from({ length: 20 }, () =>
+      runSerialized('test-counter-queue', async () => {
+        const snapshot = sharedCounter;
+        await new Promise((r) => setTimeout(r, 2));
+        sharedCounter = snapshot + 1;
+      })
+    )
+  );
+  assert.equal(sharedCounter, 20);
+
+  // 3. findRecentNearDuplicate catches identical submissions within 120s window and ignores older/distinct ones
+  const nowIso = new Date().toISOString();
+  const oldIso = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const existingApps = [
+    {
+      id: 'app-1',
+      referenceId: 'NSK-2026-777888',
+      fullName: 'محمد   سالم  على',
+      phoneNumber: '+201099887766',
+      expectedTravelDate: '2026-12-25',
+      applicantsCount: 2,
+      createdAt: nowIso,
+    },
+    {
+      id: 'app-2',
+      referenceId: 'NSK-2026-111222',
+      fullName: 'سارة إبراهيم',
+      phoneNumber: '+201055443322',
+      expectedTravelDate: '2026-12-30',
+      applicantsCount: 1,
+      createdAt: oldIso,
+    },
+  ];
+  const matchedDup = findRecentNearDuplicate(existingApps, {
+    fullName: 'محمد سالم على',
+    phoneNumber: '201099887766',
+    expectedTravelDate: '2026-12-25',
+    applicantsCount: 2,
+  });
+  assert.equal(matchedDup?.referenceId, 'NSK-2026-777888');
+
+  const notDup = findRecentNearDuplicate(existingApps, {
+    fullName: 'سارة إبراهيم',
+    phoneNumber: '+201055443322',
+    expectedTravelDate: '2026-12-30',
+    applicantsCount: 1,
+  });
+  assert.equal(notDup, null);
+
+  // 4. sanitizePlainText strips control characters and enforces max length
+  const dirty = '  أحمد\u0000\u0007 خليل  ';
+  assert.equal(sanitizePlainText(dirty, 8), 'أحمد خليل'.slice(0, 8));
+  assert.equal(sanitizePlainText('1234567890', 5), '12345');
+});
+
+test('SMART VISA OPERATIONS CENTER enforces non-destructive diagnostics, customer conflict separation, and mandatory reason guards', () => {
+  const sampleRecords: AdminApplicationRecord[] = [
+    {
+      id: 'rec-1',
+      referenceId: 'NSK-2026-500001',
+      customerId: 'cust-1',
+      fullName: 'أحمد حسن',
+      phoneNumber: '+201012345678',
+      nationality: 'مصري',
+      currentProfession: 'مهندس',
+      expectedTravelDate: '2027-01-15',
+      applicantsCount: 1,
+      totalAmountEgp: 9500,
+      bankStatementStatus: BankStatementStatus.AVAILABLE_IF_REQUESTED,
+      explanatoryNotes: '',
+      status: ApplicationRecordStatus.NEW_SUBMISSION,
+      documents: [],
+      createdAt: '2026-12-08T01:00:00.000Z',
+      source: 'backend_persisted',
+    },
+    {
+      id: 'rec-2',
+      referenceId: 'NSK-2026-500002',
+      customerId: 'cust-2',
+      fullName: 'منى حسن',
+      phoneNumber: '+201012345678',
+      nationality: 'مصري',
+      currentProfession: 'طبيبة',
+      expectedTravelDate: '2027-01-15',
+      applicantsCount: 2,
+      totalAmountEgp: 19000,
+      bankStatementStatus: BankStatementStatus.AVAILABLE_IF_REQUESTED,
+      explanatoryNotes: '',
+      status: ApplicationRecordStatus.VISA_ISSUED,
+      documents: [],
+      createdAt: '2026-12-08T02:00:00.000Z',
+      source: 'backend_persisted',
+    },
+    {
+      id: 'rec-3',
+      referenceId: 'NSK-2026-500001',
+      customerId: 'cust-1',
+      fullName: 'أحمد حسن',
+      phoneNumber: '12345',
+      nationality: 'مصري',
+      currentProfession: 'مهندس',
+      expectedTravelDate: '2027-01-20',
+      applicantsCount: 1,
+      totalAmountEgp: 9500,
+      bankStatementStatus: BankStatementStatus.AVAILABLE_IF_REQUESTED,
+      explanatoryNotes: '',
+      status: ApplicationRecordStatus.NEW_SUBMISSION,
+      documents: [],
+      createdAt: '2026-12-08T02:05:00.000Z',
+      source: 'backend_persisted',
+    },
+  ];
+
+  // 1. deriveAdminCustomers keeps distinct names and unmatched phones separated and sums spent EGP
+  const customers = deriveAdminCustomers(sampleRecords);
+  assert.equal(customers.length, 3);
+  const mona = customers.find((c) => c.fullName === 'منى حسن');
+  assert.ok(mona);
+  assert.equal(mona.hasSharedPhoneConflict, true);
+  assert.deepEqual(mona.sharedPhoneCounterpartNames, ['أحمد حسن']);
+  assert.equal(mona.totalSpentEgp, 19000);
+
+  // 2. Non-destructive Data Quality Scanner detects duplicate ref & invalid phone without mutating records
+  const snapshotBefore = JSON.stringify(sampleRecords);
+  const report = buildNonDestructiveDataQualityReport(
+    sampleRecords,
+    0,
+    path.resolve(process.cwd(), '.data/uploads')
+  );
+  assert.equal(JSON.stringify(sampleRecords), snapshotBefore);
+  assert.ok(report.issues.some((i) => i.code === 'duplicate_reference_id'));
+  assert.ok(report.issues.some((i) => i.code === 'invalid_phone_format'));
+
+  // 3. Mandatory reason guard rejects empty/short notes on rejected & additional_info_needed
+  assert.ok(validateStatusChangeReason(ApplicationRecordStatus.REJECTED, ''));
+  assert.ok(validateStatusChangeReason(ApplicationRecordStatus.REJECTED, 'لا'));
+  assert.equal(validateStatusChangeReason(ApplicationRecordStatus.REJECTED, 'صورة الجواز غير واضحة'), null);
+  assert.ok(validateStatusChangeReason(ApplicationRecordStatus.ADDITIONAL_INFO_NEEDED, '   '));
+  assert.equal(validateStatusChangeReason(ApplicationRecordStatus.VISA_ISSUED, ''), null);
+});

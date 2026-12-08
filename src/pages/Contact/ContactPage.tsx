@@ -105,27 +105,21 @@ export function ContactPage() {
       <section className="bg-[var(--color-surface-canvas)] text-[var(--color-text-primary)] py-[var(--hero-stage-pt)] border-b border-[var(--color-border-hairline)]">
         <div className="nashka-container">
           <div className="flex flex-wrap items-center justify-between gap-x-[16px] gap-y-[8px]">
-            <div>
-              <p className="m-0 type-eyebrow !font-bold text-[var(--color-gold-accessible)]">
-                خدمة عملاء نشكا للسياحة
-              </p>
-              <h1 className="m-0 mt-[var(--hero-eyebrow-h1-gap)] type-page-h1 text-[var(--color-primary)]">
-                تواصل معنا
-              </h1>
-            </div>
+            <h1 className="m-0 type-page-h1 text-[var(--color-primary)]">
+              تواصل معنا
+            </h1>
 
             <Link
               to="/"
               className="inline-flex items-center gap-[8px] type-btn-sm text-[var(--color-primary)] hover:text-[var(--color-gold-accessible)] min-h-[44px] px-[8px] -mx-[8px] rounded-[var(--radius-md)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
             >
               <NashkaIcon icon={ArrowRight} size="sm" tone="inherit" />
-              <span>العودة إلى الصفحة الرئيسية</span>
+              <span>العودة للرئيسية</span>
             </Link>
           </div>
 
           <p className="m-0 mt-[var(--title-description-gap)] type-body-lg text-[var(--color-text-secondary)] max-w-2xl">
-            فريقنا متاح للرد على جميع استفساراتك حول التأشيرة السياحية السعودية، المستندات
-            المطلوبة، ومواعيد البصمة عبر القنوات المباشرة التالية
+            فريقنا متاح للرد على استفساراتك حول التأشيرة والمستندات ومواعيد البصمة عبر القنوات التالية
           </p>
         </div>
       </section>
@@ -138,9 +132,7 @@ export function ContactPage() {
             {/* WhatsApp Channel */}
             <article className="rounded-[var(--radius-lg)] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] shadow-[var(--shadow-card)] flex flex-col justify-between gap-[var(--card-content-gap)]">
               <div>
-                <div className="w-11 h-11 rounded-[var(--radius-md)] bg-[var(--color-gold-soft)] border border-[var(--color-gold-border)] flex items-center justify-center">
-                  <NashkaIcon icon={MessageCircle} size="md" tone="gold" />
-                </div>
+                <NashkaIcon icon={MessageCircle} size="lg" tone="gold" />
                 <h2 className="mt-[var(--card-icon-title-gap)] type-h3 text-[var(--color-primary)]">
                   واتساب المباشر
                 </h2>
@@ -180,9 +172,7 @@ export function ContactPage() {
             {/* Phone Channel */}
             <article className="rounded-[var(--radius-lg)] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] shadow-[var(--shadow-card)] flex flex-col justify-between gap-[var(--card-content-gap)]">
               <div>
-                <div className="w-11 h-11 rounded-[var(--radius-md)] bg-[var(--color-surface-subtle)] border border-[var(--color-border-hairline)] flex items-center justify-center">
-                  <NashkaIcon icon={Phone} size="md" tone="primary" />
-                </div>
+                <NashkaIcon icon={Phone} size="lg" tone="primary" />
                 <h2 className="mt-[var(--card-icon-title-gap)] type-h3 text-[var(--color-primary)]">
                   الاتصال الهاتفي
                 </h2>
@@ -220,9 +210,7 @@ export function ContactPage() {
             {/* Email Channel */}
             <article className="rounded-[var(--radius-lg)] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] shadow-[var(--shadow-card)] flex flex-col justify-between gap-[var(--card-content-gap)]">
               <div>
-                <div className="w-11 h-11 rounded-[var(--radius-md)] bg-[var(--color-surface-subtle)] border border-[var(--color-border-hairline)] flex items-center justify-center">
-                  <NashkaIcon icon={Mail} size="md" tone="primary" />
-                </div>
+                <NashkaIcon icon={Mail} size="lg" tone="primary" />
                 <h2 className="mt-[var(--card-icon-title-gap)] type-h3 text-[var(--color-primary)]">
                   البريد الإلكتروني الرسمي
                 </h2>
@@ -360,10 +348,8 @@ export function ContactPage() {
             {/* Official Info & Helpful Self-Service Shortcuts */}
             <aside className="lg:col-span-5 space-y-[var(--grid-gap-compact)]">
               <div className="rounded-[var(--radius-lg)] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] shadow-[var(--shadow-card)] space-y-[var(--card-content-gap)]">
-                <div className="flex items-center gap-[12px] border-b border-[var(--color-border-hairline)] pb-[12px]">
-                  <div className="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--color-surface-subtle)] border border-[var(--color-border-hairline)] flex items-center justify-center shrink-0">
-                    <NashkaIcon icon={Building2} size="sm" tone="primary" />
-                  </div>
+                <div className="flex items-center gap-[10px] border-b border-[var(--color-border-hairline)] pb-[12px]">
+                  <NashkaIcon icon={Building2} size="md" tone="primary" />
                   <div>
                     <h2 className="m-0 type-h3 text-[var(--color-primary)]">
                       بيانات نشكا للسياحة الرسمية
@@ -411,7 +397,7 @@ export function ContactPage() {
                   )}
                 </ul>
 
-                <div className="rounded-[var(--radius-md)] bg-[var(--color-gold-soft)] border border-[var(--color-gold-border)] p-[16px] flex items-start gap-[12px]">
+                <div className="pt-[12px] border-t border-[var(--color-border-hairline)] flex items-start gap-[10px]">
                   <ShieldCheck className="w-4 h-4 text-[var(--color-gold-accessible)] shrink-0 mt-0.5" aria-hidden="true" />
                   <p className="m-0 type-caption text-[var(--color-text-secondary)]">
                     مراجعة مستنداتك مبدئيًا مجانية بالكامل قبل بدء الإجراءات، مع متابعة مستمرة
@@ -439,7 +425,7 @@ export function ContactPage() {
                     }
                     className="flex items-center justify-between gap-[12px] min-h-[48px] px-[16px] py-[12px] rounded-[var(--radius-md)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-text-inverse)] type-btn transition-colors"
                   >
-                    <span>ابدأ تقديم طلب التأشيرة الآن</span>
+                    <span>قدّم طلبك الآن</span>
                     <ArrowLeft className="w-4 h-4 text-[var(--color-gold)] shrink-0" aria-hidden="true" />
                   </Link>
 
@@ -449,7 +435,7 @@ export function ContactPage() {
                   >
                     <span className="inline-flex items-center gap-[8px]">
                       <FileSearch className="w-4 h-4 text-[var(--color-gold-accessible)] shrink-0" aria-hidden="true" />
-                      <span>متابعة حالة طلب قائم</span>
+                      <span>تتبع طلبك</span>
                     </span>
                     <ArrowLeft className="w-4 h-4 text-[var(--color-gold-accessible)] shrink-0" aria-hidden="true" />
                   </Link>

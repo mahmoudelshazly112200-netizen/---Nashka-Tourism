@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
 import { MessageCircle, Minus, Phone, Plus } from 'lucide-react';
 import { CONTACT_CONFIG } from '../../constants/brand';
-import { FAQ_ITEMS } from '../../constants/content';
+import { FAQ_ITEMS, FAQ_SECTION_CONTENT } from '../../constants/content';
 import { FaqItem } from '../../types/visa';
 import { NashkaReveal } from '../../components/ui/NashkaReveal';
-import { NashkaSection } from '../../components/layout/NashkaSection';
-import { SectionHeading } from '../../components/ui/SectionHeading';
 import {
   trackPhoneClick,
   trackWhatsAppClick,
@@ -34,7 +32,7 @@ function FormattedAnswer({ answer }: { answer: string }) {
   }
 
   return (
-    <div className="type-prose space-y-[8px] text-right type-body text-[var(--color-text-secondary)]">
+    <div className="type-prose space-y-[8px] text-right font-cairo font-normal text-[14px] lg:text-[15px] leading-[1.65] text-[var(--color-text-secondary)]">
       {blocks.map((block, index) =>
         block.type === 'ul' ? (
           <ul key={`ul-${index}`} className="space-y-[6px] m-0 p-0 list-none">
@@ -42,7 +40,7 @@ function FormattedAnswer({ answer }: { answer: string }) {
               <li key={`li-${bulletIdx}`} className="flex items-start gap-[8px]">
                 <span
                   aria-hidden="true"
-                  className="w-[6px] h-[6px] rounded-full bg-[var(--color-gold)] shrink-0 mt-[10px]"
+                  className="w-[5px] h-[5px] rounded-full bg-[var(--color-primary)] shrink-0 mt-[10px]"
                 />
                 <span>{bullet}</span>
               </li>
@@ -59,7 +57,7 @@ function FormattedAnswer({ answer }: { answer: string }) {
 }
 
 export function FaqSection() {
-  const [openId, setOpenId] = useState<string | null>(FAQ_ITEMS[0]?.id ?? null);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const firstColumn = FAQ_ITEMS.slice(0, 5);
   const secondColumn = FAQ_ITEMS.slice(5, 10);
@@ -68,62 +66,53 @@ export function FaqSection() {
     setOpenId((prev) => (prev === id ? null : id));
   };
 
-  const renderRow = (item: FaqItem, absoluteIndex: number) => {
+  const renderRow = (item: FaqItem) => {
     const isOpen = openId === item.id;
     const panelId = `${item.id}-panel`;
     const buttonId = `${item.id}-button`;
-    const indexLabel = String(absoluteIndex + 1).padStart(2, '0');
 
     return (
       <article
         key={item.id}
         data-open={isOpen ? 'true' : 'false'}
         className={[
-          'transition-colors duration-200',
-          isOpen ? 'bg-[var(--color-surface-subtle)]/80' : 'bg-transparent hover:bg-[var(--color-surface-subtle)]/50',
+          'transition-colors duration-150',
+          isOpen
+            ? 'bg-[var(--color-surface-subtle)]'
+            : 'bg-[var(--color-surface-canvas)] hover:bg-[var(--color-surface-subtle)]/50',
         ].join(' ')}
       >
-        <h3 className="m-0 type-h3">
+        <h3 className="m-0">
           <button
             id={buttonId}
             type="button"
             aria-expanded={isOpen}
             aria-controls={panelId}
             onClick={() => handleToggle(item.id)}
-            className="w-full min-h-[56px] md:min-h-[62px] px-[8px] sm:px-[12px] py-[14px] md:py-[18px] flex items-center justify-between gap-[12px] text-right bg-transparent cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-focus-ring)]"
+            className="w-full min-h-[48px] py-[16px] px-[12px] flex items-center justify-between gap-[16px] text-right bg-transparent border-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-focus-ring)]"
           >
-            <span className="flex items-baseline gap-[10px] min-w-0 flex-1 text-right">
-              <span
-                dir="ltr"
-                className="type-numeral text-[var(--color-gold-accessible)] shrink-0"
-              >
-                {indexLabel}
-              </span>
-              <span
-                className={[
-                  'type-h3 text-right min-w-0 flex-1 transition-colors',
-                  isOpen ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-primary)]',
-                ].join(' ')}
-              >
-                {item.question}
-              </span>
-            </span>
-
             <span
-              aria-hidden="true"
               className={[
-                'inline-flex items-center justify-center w-[30px] h-[30px] rounded-[8px] border shrink-0 transition-colors duration-200',
-                isOpen
-                  ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-gold)]'
-                  : 'bg-[var(--color-surface-canvas)] border-[var(--color-border-hairline)] text-[var(--color-primary)]',
+                'font-cairo font-semibold text-[16px] leading-[1.45] text-right min-w-0 flex-1 transition-colors',
+                isOpen ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-primary)]',
               ].join(' ')}
             >
-              {isOpen ? (
-                <Minus className="w-[16px] h-[16px]" strokeWidth={2.2} />
-              ) : (
-                <Plus className="w-[16px] h-[16px]" strokeWidth={2.2} />
-              )}
+              {item.question}
             </span>
+
+            {isOpen ? (
+              <Minus
+                aria-hidden="true"
+                className="w-[18px] h-[18px] text-[var(--color-primary)] shrink-0"
+                strokeWidth={2}
+              />
+            ) : (
+              <Plus
+                aria-hidden="true"
+                className="w-[18px] h-[18px] text-[var(--color-text-secondary)] shrink-0"
+                strokeWidth={2}
+              />
+            )}
           </button>
         </h3>
 
@@ -133,12 +122,12 @@ export function FaqSection() {
           aria-labelledby={buttonId}
           aria-hidden={!isOpen}
           className={[
-            'grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
+            'grid transition-[grid-template-rows,opacity] duration-[240ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none',
             isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none',
           ].join(' ')}
         >
           <div className={isOpen ? 'overflow-hidden visible' : 'overflow-hidden invisible'}>
-            <div className="px-[8px] sm:px-[12px] pr-[34px] sm:pr-[38px] pb-[18px] pt-[2px]">
+            <div className="px-[12px] pt-[12px] pb-[16px]">
               <FormattedAnswer answer={item.answer} />
             </div>
           </div>
@@ -148,39 +137,44 @@ export function FaqSection() {
   };
 
   return (
-    <NashkaSection
+    <section
       id="faq"
-      ariaLabelledBy="faq-heading"
-      variant="primary"
-      surface="canvas"
+      dir="rtl"
+      aria-labelledby="faq-heading"
+      className="relative w-full bg-[var(--color-surface-canvas)] text-[var(--color-text-primary)] pt-[32px] pb-[32px] md:pt-[40px] md:pb-[40px] lg:pt-[48px] lg:pb-[48px] scroll-mt-[var(--section-scroll-margin)]"
     >
-      <SectionHeading
-        id="faq-heading"
-        title="الأسئلة الشائعة"
-      />
+      <div className="nashka-container">
+        <NashkaReveal>
+          <h2
+            id="faq-heading"
+            className="m-0 mb-[20px] md:mb-[24px] text-center font-cairo font-bold text-[24px] md:text-[28px] lg:text-[32px] leading-[1.3] text-[var(--color-primary)]"
+          >
+            {FAQ_SECTION_CONTENT.title}
+          </h2>
+        </NashkaReveal>
 
-        {/* Minimal Two-Column Hairline Accordion (Zero Floating Boxed Cards) */}
+        {/* Unnumbered Two-Column Accordion (All Closed Initially, Single Active Row) */}
         <NashkaReveal delay={0.04}>
           <div
             data-testid="faq-grid"
-            className="grid grid-cols-1 lg:grid-cols-2 gap-x-[36px] xl:gap-x-[48px] gap-y-0 items-start"
+            className="w-full max-w-[1120px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-x-[24px] lg:gap-x-[32px] gap-y-0 items-start"
           >
-            <div className="border-t border-b lg:border-b border-[var(--color-border-hairline)] divide-y divide-[var(--color-border-hairline)]">
-              {firstColumn.map((item, idx) => renderRow(item, idx))}
+            <div className="border-t border-b border-[var(--color-border-hairline)] divide-y divide-[var(--color-border-hairline)]">
+              {firstColumn.map((item) => renderRow(item))}
             </div>
-            <div className="border-b border-[var(--color-border-hairline)] lg:border-t divide-y divide-[var(--color-border-hairline)]">
-              {secondColumn.map((item, idx) => renderRow(item, 5 + idx))}
+            <div className="border-b md:border-t border-[var(--color-border-hairline)] divide-y divide-[var(--color-border-hairline)]">
+              {secondColumn.map((item) => renderRow(item))}
             </div>
           </div>
         </NashkaReveal>
 
-        {/* Bottom Support Prompt */}
-        <div className="mt-[32px] md:mt-[40px] text-center">
-          <p className="m-0 mb-[16px] type-h3 text-[var(--color-primary)]">
-            لديك استفسار آخر؟
+        {/* Quiet Secondary Support Group */}
+        <div className="mt-[28px] md:mt-[32px] text-center">
+          <p className="m-0 mb-[12px] font-cairo font-semibold text-[15px] text-[var(--color-text-secondary)]">
+            {FAQ_SECTION_CONTENT.supportPrompt}
           </p>
 
-          <div className="grid grid-cols-2 gap-[12px] w-full max-w-[360px] md:max-w-[380px] mx-auto">
+          <div className="flex flex-wrap items-center justify-center gap-[12px]">
             <a
               href={CONTACT_CONFIG.getWhatsappHref()}
               target="_blank"
@@ -193,10 +187,10 @@ export function FaqSection() {
                   event_source: 'faq_section',
                 })
               }
-              className="h-[48px] px-[16px] sm:px-[24px] rounded-[12px] bg-[var(--comp-btn-primary-bg)] hover:bg-[var(--comp-btn-primary-bg-hover)] active:bg-[var(--comp-btn-primary-bg-active)] text-[var(--comp-btn-primary-text)] type-btn inline-flex items-center justify-center gap-[8px] whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+              className="min-h-[44px] min-w-[140px] px-[20px] rounded-[12px] bg-[var(--color-surface-subtle)] hover:bg-[var(--color-sky-surface)] text-[var(--color-primary)] border border-[var(--color-border-hairline)] hover:border-[var(--color-primary)] font-cairo font-semibold text-[14px] inline-flex items-center justify-center gap-[8px] whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
             >
-              <MessageCircle className="w-[18px] h-[18px] text-[var(--color-gold)] shrink-0" aria-hidden="true" />
-              <span>واتساب</span>
+              <MessageCircle className="w-[17px] h-[17px] text-[var(--color-primary)] shrink-0" aria-hidden="true" />
+              <span>{FAQ_SECTION_CONTENT.whatsappLabel}</span>
             </a>
 
             <a
@@ -209,13 +203,14 @@ export function FaqSection() {
                   event_source: 'faq_section',
                 })
               }
-              className="h-[48px] px-[16px] sm:px-[24px] rounded-[12px] bg-[var(--color-surface-subtle)] hover:bg-[var(--color-gold-soft)] text-[var(--color-primary)] border border-[var(--color-border-hairline)] hover:border-[var(--color-gold)] type-btn inline-flex items-center justify-center gap-[8px] whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+              className="min-h-[44px] min-w-[140px] px-[20px] rounded-[12px] bg-[var(--color-surface-canvas)] hover:bg-[var(--color-surface-subtle)] text-[var(--color-primary-dark)] border border-[var(--color-border-hairline)] hover:border-[var(--color-primary)] font-cairo font-semibold text-[14px] inline-flex items-center justify-center gap-[8px] whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
             >
-              <Phone className="w-[18px] h-[18px] text-[var(--color-gold-accessible)] shrink-0" aria-hidden="true" />
-              <span>طلب اتصال</span>
+              <Phone className="w-[17px] h-[17px] text-[var(--color-primary)] shrink-0" aria-hidden="true" />
+              <span>{FAQ_SECTION_CONTENT.phoneLabel}</span>
             </a>
           </div>
+        </div>
       </div>
-    </NashkaSection>
+    </section>
   );
 }

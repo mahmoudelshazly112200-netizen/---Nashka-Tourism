@@ -96,7 +96,7 @@ export function ConsentBanner() {
           <div className="flex flex-row items-center justify-between gap-[8px] md:gap-[12px] lg:gap-[16px]">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <div className="hidden lg:flex shrink-0">
-                <NashkaIconBox icon={Shield} size="sm" tone="gold" iconTone="primary" />
+                <NashkaIcon icon={Shield} size="md" tone="gold" />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="type-caption !font-semibold text-[var(--color-text-secondary)]">

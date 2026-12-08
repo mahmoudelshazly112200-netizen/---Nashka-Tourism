@@ -381,9 +381,7 @@ export function FileUploadField({
               : 'border-[var(--color-primary)]/25 hover:border-[var(--color-primary)] hover:bg-[var(--royal-50)]/60',
           ].join(' ')}
         >
-          <div className="w-11 h-11 rounded-[var(--comp-input-radius)] bg-[var(--royal-50)] border border-[var(--color-secondary)] flex items-center justify-center text-[var(--color-primary)]">
-            <NashkaIcon icon={Upload} size="md" tone="primary" />
-          </div>
+          <NashkaIcon icon={Upload} size="lg" tone="primary" />
           <span className="type-label text-[var(--color-primary)] text-center">
             اضغط لاختيار الملف من الجهاز
           </span>
@@ -398,7 +396,7 @@ export function FileUploadField({
                 className="w-12 h-12 sm:w-14 sm:h-14 rounded-[var(--radius-sm)] object-cover border border-[var(--comp-input-border)] shrink-0 bg-[var(--comp-input-bg)]"
               />
             ) : (
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-[var(--radius-sm)] bg-[var(--royal-50)] border border-[var(--color-secondary)] flex items-center justify-center text-[var(--color-primary)] shrink-0">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-[var(--radius-sm)] bg-[var(--royal-50)] flex items-center justify-center text-[var(--color-primary)] shrink-0">
                 {document.mimeType === 'application/pdf' ? (
                   <NashkaIcon icon={FileText} size="lg" tone="primary" />
                 ) : (
