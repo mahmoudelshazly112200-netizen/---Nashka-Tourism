@@ -168,7 +168,7 @@ export function AdminDataTable<T>({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-[#DFE5EC] overflow-hidden shadow-xs">
+    <div className="bg-white rounded-2xl border border-[#DFE5EC] overflow-hidden shadow-[var(--shadow-card)]">
       {/* Unified Table Control Bar */}
       <div className="p-3.5 sm:p-4 border-b border-[#DFE5EC] bg-[#F7F8FB] flex flex-col gap-3">
         {toolbar && <div className="w-full">{toolbar}</div>}

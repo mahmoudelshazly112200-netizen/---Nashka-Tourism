@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, MessageCircle, ShieldAlert, X } from 'lucide-react';
 import { CONTACT_CONFIG } from '../../constants/brand';
 import {
@@ -10,7 +10,7 @@ import {
   ResidencyStatus,
   SupportingPermitStatus,
 } from '../../utils/eligibility';
-import { NashkaIcon } from '../ui/NashkaIcon';
+import { NashkaIcon, NashkaIconBox } from '../ui/NashkaIcon';
 
 interface PreEligibilityModalProps {
   isOpen: boolean;
@@ -28,9 +28,11 @@ export function PreEligibilityModal({
   const [residencyStatus, setResidencyStatus] = useState<ResidencyStatus>('egypt');
   const [supportingPermit, setSupportingPermit] =
     useState<SupportingPermitStatus>('valid_used_us_uk_schengen');
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose();
@@ -39,9 +41,14 @@ export function PreEligibilityModal({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
+    const rafId = window.requestAnimationFrame(() => {
+      closeButtonRef.current?.focus();
+    });
     return () => {
+      window.cancelAnimationFrame(rafId);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      previouslyFocused?.focus?.();
     };
   }, [isOpen, onClose]);
 
@@ -96,6 +103,7 @@ export function PreEligibilityModal({
           </div>
 
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="إغلاق نافذة مراجعة الأهلية"
@@ -246,6 +254,7 @@ export function PreEligibilityModal({
           {/* Live Result Summary */}
           <div
             data-testid="pre-eligibility-result"
+            aria-live="polite"
             className={[
               'rounded-[var(--comp-card-radius)] border p-[var(--card-padding)] space-y-[var(--card-content-gap)]',
               result.isPotentiallyEligible
@@ -255,14 +264,21 @@ export function PreEligibilityModal({
           >
             <div className="flex items-start gap-[var(--card-icon-title-gap)]">
               {result.isPotentiallyEligible ? (
-                <CheckCircle2
-                  className="w-5 h-5 text-[var(--color-primary)] shrink-0 mt-[3px]"
-                  aria-hidden="true"
+                <NashkaIconBox
+                  icon={CheckCircle2}
+                  size="sm"
+                  tone="goldRing"
+                  shape="circle"
+                  className="shrink-0 mt-[2px]"
                 />
               ) : (
-                <ShieldAlert
-                  className="w-5 h-5 text-[var(--color-gold-accessible)] shrink-0 mt-[3px]"
-                  aria-hidden="true"
+                <NashkaIconBox
+                  icon={ShieldAlert}
+                  size="sm"
+                  tone="goldRing"
+                  shape="circle"
+                  iconTone="gold"
+                  className="shrink-0 mt-[2px]"
                 />
               )}
               <div className="space-y-[var(--space-1)]">

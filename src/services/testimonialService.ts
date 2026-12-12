@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   limit,
   onSnapshot,
   query,
@@ -141,6 +142,7 @@ export function subscribeToPublicTestimonials(
   onData: (items: CustomerTestimonial[]) => void,
   onFallback?: () => void
 ): () => void {
+  let cancelled = false;
   const q = query(
     collection(db, TESTIMONIALS_COLLECTION),
     where('isVisible', '==', true),
@@ -148,19 +150,23 @@ export function subscribeToPublicTestimonials(
     limit(50)
   );
 
-  return onSnapshot(
-    q,
-    (snapshot) => {
+  void getDocs(q)
+    .then((snapshot) => {
+      if (cancelled) return;
       const items = snapshot.docs.map((snap) =>
         mapDocToTestimonial(snap.id, snap.data() as Record<string, unknown>)
       );
       onData(sortTestimonials(items));
-    },
-    (error) => {
-      console.warn('Public testimonials subscription unavailable:', error?.message ?? error);
+    })
+    .catch((error) => {
+      if (cancelled) return;
+      console.warn('Public testimonials fetch unavailable:', error instanceof Error ? error.message : error);
       onFallback?.();
-    }
-  );
+    });
+
+  return () => {
+    cancelled = true;
+  };
 }
 
 export function subscribeToAdminTestimonials(

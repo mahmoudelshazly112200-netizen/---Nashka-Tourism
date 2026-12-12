@@ -19,10 +19,19 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "firebase/app": [
+        "./node_modules/@firebase/app"
+      ],
+      "firebase/auth": [
+        "./node_modules/@firebase/auth"
+      ],
+      "firebase/firestore": [
+        "./node_modules/@firebase/firestore"
       ]
     },
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist"]
+  "exclude": ["dist", "firestore.rules.test.ts"]
 }

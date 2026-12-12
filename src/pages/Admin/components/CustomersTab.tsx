@@ -18,7 +18,7 @@ import { formatEgpAmount, getApplicationStatusLabel } from '../../../utils/forma
 import { buildCustomerWhatsappHref, normalizeWhatsappDigits } from '../../../constants/brand';
 import { ApplicationStatusBadge } from '../../../components/ui/StatusBadge';
 import { Button } from '../../../components/ui/Button';
-import { NashkaIcon } from '../../../components/ui/NashkaIcon';
+import { NashkaIcon, NashkaIconBox } from '../../../components/ui/NashkaIcon';
 import { AdminDataTable, AdminTableColumn } from './AdminDataTable';
 import { AdminSlideOverDrawer } from './AdminSlideOverDrawer';
 
@@ -517,15 +517,15 @@ export function CustomersTab({
             )}
 
             <div className="space-y-2.5">
-              <h4 className="text-sm font-bold text-[#1B1C54] flex items-center gap-2">
-                <NashkaIcon icon={UserCheck} size="sm" tone="primary" />
+              <h4 className="text-sm font-bold text-[#1B1C54] flex items-center gap-2.5">
+                <NashkaIconBox icon={UserCheck} size="sm" tone="goldRing" shape="circle" />
                 <span>الطلبات المرتبطة ({linkedRecordsForSelected.length})</span>
               </h4>
               <div className="space-y-2.5">
                 {linkedRecordsForSelected.map((app) => (
                   <div
                     key={app.id}
-                    className="p-3.5 rounded-xl border border-[#DFE5EC] bg-white hover:border-[#2E2F7F]/40 transition-colors flex items-center justify-between gap-3"
+                    className="p-3.5 rounded-xl border border-[#DFE5EC] bg-white hover:border-[#C9A13B] shadow-[var(--shadow-card)] transition-colors flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -580,7 +580,7 @@ export function CustomersTab({
             {sharedPhoneRecordsForComparison.map((rec) => (
               <div
                 key={rec.id}
-                className="p-4 rounded-xl border border-[#DFE5EC] bg-[#F7F8FB] space-y-2 text-xs"
+                className="p-4 rounded-xl border border-[#DFE5EC] hover:border-[#C9A13B] bg-[#F7F8FB] space-y-2 text-xs transition-colors"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold font-nums text-[#2E2F7F]" dir="ltr">

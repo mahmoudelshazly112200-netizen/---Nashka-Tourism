@@ -20,7 +20,7 @@ import {
   fetchAdminDataDiagnostics,
 } from '../../../services/applicationService';
 import { Button } from '../../../components/ui/Button';
-import { NashkaIcon } from '../../../components/ui/NashkaIcon';
+import { NashkaIconBox } from '../../../components/ui/NashkaIcon';
 import { AdminDataTable, AdminTableColumn } from './AdminDataTable';
 
 interface AuditLogTabProps {
@@ -228,10 +228,10 @@ export function AuditLogTab({ getIdToken, onOpenApplication }: AuditLogTabProps)
   return (
     <div className="space-y-6">
       {/* Section A: Non-Destructive Data Quality & Operational Diagnostics */}
-      <section className="bg-white rounded-2xl border border-[#DFE5EC] p-4 sm:p-6 space-y-5">
+      <section className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] p-4 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DFE5EC] pb-4">
           <div className="flex items-start gap-3">
-            <NashkaIcon icon={ShieldCheck} size="lg" tone="primary" className="mt-0.5 shrink-0" />
+            <NashkaIconBox icon={ShieldCheck} size="md" tone="goldRing" shape="circle" className="mt-0.5 shrink-0" />
             <div>
               <h1 className="text-lg sm:text-xl font-bold text-[#1B1C54]">
                 فحص جودة البيانات والسلامة التشغيلية
@@ -356,8 +356,8 @@ export function AuditLogTab({ getIdToken, onOpenApplication }: AuditLogTabProps)
       {/* Section B: Central Operational Audit Log */}
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <NashkaIcon icon={ClipboardList} size="md" tone="primary" />
+          <div className="flex items-center gap-2.5">
+            <NashkaIconBox icon={ClipboardList} size="sm" tone="goldRing" shape="circle" />
             <h2 className="text-base sm:text-lg font-bold text-[#1B1C54]">
               سجل النشاط والمراجعة المركزي
             </h2>

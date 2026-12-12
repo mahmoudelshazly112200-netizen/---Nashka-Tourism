@@ -1,5 +1,5 @@
 import React from 'react';
-import { CustomerLayout } from '../../components/layout/CustomerLayout';
+import { PageLayout } from '../../components/layout';
 import { HeroSection } from '../../sections/Hero/HeroSection';
 import { VisaBenefitsSection } from '../../sections/Benefits/VisaBenefitsSection';
 import { VisaDetailsSection } from '../../sections/VisaDetails/VisaDetailsSection';
@@ -22,38 +22,38 @@ export function HomePage() {
   });
 
   return (
-    <CustomerLayout fixedHeader>
+    <PageLayout fixedHeader>
       <div className="flex flex-col">
         {/* SECTION 01 + 02: Hero Stage (Primary) & Anchored Trust Rail (Compact) — Canvas */}
         <HeroSection />
 
-        {/* SECTION 03: Visa Details (Related to Hero) — Subtle */}
+        {/* SECTION 03: Visa Details (Symmetrical Matrix) — Subtle */}
         <VisaDetailsSection />
 
-        {/* SECTION 04: Visa Benefits (Primary) — Canvas */}
+        {/* SECTION 04: Visa Benefits (Split Master-Detail) — Canvas */}
         <VisaBenefitsSection />
 
-        {/* SECTION 05: Required Documents & Readiness Checklist (Primary) — Subtle */}
+        {/* SECTION 05: Required Documents & Readiness Checklist (Two-Stage Split) — Subtle */}
         <RequiredDocumentsSection />
 
-        {/* SECTION 06: Application Steps (Primary) — Canvas */}
+        {/* SECTION 06: Application Steps (5-Step Process Timeline) — Canvas */}
         <ApplicationStepsSection />
 
-        {/* SECTION 07: Pricing & Inclusions Ledger (Primary) — Subtle */}
+        {/* SECTION 07: Pricing & Inclusions Ledger (Featured Commercial Split) — Subtle */}
         <PricingSection />
 
-        {/* SECTION 08: Discover Saudi Arabia Destinations (Primary) — Canvas */}
+        {/* SECTION 08: Discover Saudi Arabia Destinations (Asymmetrical Gallery) — Canvas */}
         <JourneySection />
 
-        {/* SECTION 09: Customer Testimonials (Primary) — Dark Navy */}
+        {/* SECTION 09: Customer Testimonials (Symmetrical 4-Card Grid) — Subtle */}
         <TestimonialsSection />
 
-        {/* SECTION 10: Frequently Asked Questions (Primary) — Canvas */}
+        {/* SECTION 10: Frequently Asked Questions (Two-Column Accordion) — Canvas */}
         <FaqSection />
 
-        {/* SECTION 11: Final Conversion CTA (Primary / Before Footer) — Subtle */}
+        {/* SECTION 11: Final Conversion CTA (Centered Spotlight / Before Footer) — Subtle */}
         <FinalCtaSection />
       </div>
-    </CustomerLayout>
+    </PageLayout>
   );
 }

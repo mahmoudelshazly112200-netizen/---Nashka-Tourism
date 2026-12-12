@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, MessageCircle, X } from 'lucide-react';
 import { CONTACT_CONFIG } from '../../constants/brand';
@@ -31,6 +31,9 @@ export function Navbar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string>('');
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  const wasMenuOpenRef = useRef(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -130,8 +133,15 @@ export function Navbar({
   }, [isHeroPage, navLinks, location.pathname]);
 
   useEffect(() => {
-    if (!mobileMenuOpen) return;
+    if (!mobileMenuOpen) {
+      if (wasMenuOpenRef.current) {
+        wasMenuOpenRef.current = false;
+        menuToggleRef.current?.focus();
+      }
+      return;
+    }
 
+    wasMenuOpenRef.current = true;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMobileMenuOpen(false);
@@ -141,8 +151,12 @@ export function Navbar({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
+    const rafId = window.requestAnimationFrame(() => {
+      drawerCloseRef.current?.focus();
+    });
 
     return () => {
+      window.cancelAnimationFrame(rafId);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
@@ -190,12 +204,12 @@ export function Navbar({
           isHeroOverlay
             ? 'bg-transparent text-[var(--color-white)] border-b border-transparent'
             : [
-                'bg-[var(--comp-header-bg)] backdrop-blur-md text-[var(--comp-header-text)] border-b border-[var(--comp-header-border)]',
+                'bg-[var(--comp-header-bg)] text-[var(--comp-header-text)] border-b border-[var(--comp-header-border)]',
                 isScrolled ? 'shadow-[var(--shadow-header-scrolled)]' : '',
               ].join(' '),
         ].join(' ')}
       >
-        <div className="nashka-container min-h-[var(--comp-header-height)] py-[6px] flex items-center justify-between gap-[8px] sm:gap-[12px] md:gap-[24px] lg:gap-[32px]">
+        <div className="nashka-container min-h-[var(--comp-header-height)] py-[8px] flex items-center justify-between gap-[8px] sm:gap-[12px] md:gap-[24px] lg:gap-[32px]">
           {/* Zone 1 (Right in RTL): Official Brand Wordmark */}
           <Link
             to="/"
@@ -204,7 +218,7 @@ export function Navbar({
           >
             <NashkaLogo
               variant={isDarkNavbar ? 'dark' : 'light'}
-              imgClassName="w-[98px] sm:w-[110px] md:w-[122px] lg:w-[134px] h-auto"
+              imgClassName="w-[106px] min-[360px]:w-[120px] md:w-[124px] lg:w-[134px] h-auto"
             />
           </Link>
 
@@ -361,10 +375,10 @@ export function Navbar({
                   })
                 }
                 className={[
-                  'inline-flex items-center justify-center min-h-[var(--btn-h-sm)] px-[14px] sm:px-[16px] py-[6px] rounded-[var(--comp-btn-radius)] type-btn-sm text-center min-w-0 transition-colors duration-[var(--motion-duration-base)] focus-visible:outline-2 focus-visible:outline-offset-2',
+                  'inline-flex items-center justify-center min-h-[var(--btn-h-sm)] h-[var(--btn-h-sm)] px-[16px] sm:px-[18px] py-[6px] rounded-[var(--comp-btn-radius)] type-btn-sm !font-bold text-center whitespace-nowrap min-w-0 transition-colors duration-[var(--motion-duration-base)] focus-visible:outline-2 focus-visible:outline-offset-2',
                   isDarkNavbar
                     ? 'bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] text-[var(--comp-btn-gold-text)] focus-visible:outline-[var(--color-white)]'
-                    : 'bg-[var(--comp-btn-secondary-bg)] hover:bg-[var(--comp-btn-secondary-bg-hover)] text-[var(--comp-btn-secondary-text)] border border-[var(--color-secondary)] focus-visible:outline-[var(--color-primary)]',
+                    : 'bg-[var(--comp-btn-secondary-bg)] hover:bg-[var(--comp-btn-secondary-bg-hover)] text-[var(--comp-btn-secondary-text)] border border-[var(--royal-100)] focus-visible:outline-[var(--color-primary)]',
                 ].join(' ')}
               >
                 {isTrackRoute ? 'قدّم الآن' : headerCtaLabel}
@@ -372,13 +386,14 @@ export function Navbar({
             )}
 
             <button
+              ref={menuToggleRef}
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation-drawer"
               aria-label={mobileMenuOpen ? 'إغلاق القائمة الجانبية' : 'فتح القائمة الجانبية'}
               className={[
-                'w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-[var(--radius-control)] flex items-center justify-center transition-colors duration-[var(--motion-duration-base)] cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2',
+                'w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-[var(--comp-btn-radius)] flex items-center justify-center transition-colors duration-[var(--motion-duration-base)] cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2',
                 isDarkNavbar
                   ? 'border border-white/25 bg-white/10 text-[var(--color-white)] hover:bg-white/15 focus-visible:outline-[var(--color-gold)]'
                   : 'border border-[var(--color-border-hairline)] bg-[var(--color-surface-canvas)] text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)] focus-visible:outline-[var(--color-primary)]',
@@ -419,6 +434,7 @@ export function Navbar({
               <div className="flex items-center justify-between gap-3 pb-4 border-b border-[var(--color-border-hairline)]">
                 <NashkaLogo variant="light" imgClassName="w-[116px] h-auto" />
                 <button
+                  ref={drawerCloseRef}
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="إغلاق القائمة"

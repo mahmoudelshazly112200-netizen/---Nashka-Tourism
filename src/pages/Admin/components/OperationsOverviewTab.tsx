@@ -17,7 +17,7 @@ import {
   DocumentVerificationStatus,
 } from '../../../types/admin';
 import { formatEgpAmount, getApplicationStatusLabel } from '../../../utils/formatters';
-import { NashkaIcon } from '../../../components/ui/NashkaIcon';
+import { NashkaIcon, NashkaIconBox } from '../../../components/ui/NashkaIcon';
 import { Button } from '../../../components/ui/Button';
 import { AdminTabKey } from '../../../components/layout/AdminLayout';
 
@@ -216,13 +216,11 @@ export function OperationsOverviewTab({
         <button
           type="button"
           onClick={onFilterNewSubmissions}
-          className="text-right bg-white rounded-2xl border border-[#DFE5EC] hover:border-[#2E2F7F]/40 p-5 transition-colors cursor-pointer group"
+          className="text-right bg-white rounded-2xl border border-[#DFE5EC] hover:border-[#C9A13B] shadow-[var(--shadow-card)] p-5 transition-colors cursor-pointer group"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[#4B5565]">طلبات جديدة بانتظار المراجعة</span>
-            <span className="w-9 h-9 rounded-xl bg-[#EEF1FA] text-[#2E2F7F] flex items-center justify-center">
-              <NashkaIcon icon={FolderClock} size="sm" tone="primary" />
-            </span>
+            <NashkaIconBox icon={FolderClock} size="sm" tone="soft" shape="circle" />
           </div>
           <p className="mt-3 text-3xl font-bold font-nums text-[#1B1C54]">
             {isLoading ? '—' : stats.newCount}
@@ -236,13 +234,11 @@ export function OperationsOverviewTab({
         <button
           type="button"
           onClick={() => onSelectTab('documents')}
-          className="text-right bg-white rounded-2xl border border-[#DFE5EC] hover:border-[#C9A13B] p-5 transition-colors cursor-pointer group"
+          className="text-right bg-white rounded-2xl border border-[#DFE5EC] hover:border-[#C9A13B] shadow-[var(--shadow-card)] p-5 transition-colors cursor-pointer group"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[#4B5565]">مستندات بانتظار الفحص</span>
-            <span className="w-9 h-9 rounded-xl bg-[#FBF7EC] text-[#88681C] flex items-center justify-center">
-              <NashkaIcon icon={FileWarning} size="sm" tone="gold" />
-            </span>
+            <NashkaIconBox icon={FileWarning} size="sm" tone="goldRing" shape="circle" iconTone="gold" />
           </div>
           <p className="mt-3 text-3xl font-bold font-nums text-[#1B1C54]">
             {isLoading ? '—' : stats.pendingDocsCount}
@@ -260,13 +256,18 @@ export function OperationsOverviewTab({
         <button
           type="button"
           onClick={() => onSelectTab('applications')}
-          className="text-right bg-white rounded-2xl border border-[#DFE5EC] hover:border-[#15803D]/40 p-5 transition-colors cursor-pointer group"
+          className="text-right bg-white rounded-2xl border border-[#DFE5EC] hover:border-[#C9A13B] shadow-[var(--shadow-card)] p-5 transition-colors cursor-pointer group"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[#4B5565]">تأشيرات صادرة / إجمالي الطلبات</span>
-            <span className="w-9 h-9 rounded-xl bg-[#ECFDF5] text-[#15803D] flex items-center justify-center">
-              <NashkaIcon icon={ClipboardCheck} size="sm" tone="inherit" />
-            </span>
+            <NashkaIconBox
+              icon={ClipboardCheck}
+              size="sm"
+              tone="soft"
+              shape="circle"
+              iconTone="inherit"
+              className="!bg-[#ECFDF5] !border-[#A7F3D0] text-[#15803D]"
+            />
           </div>
           <p className="mt-3 text-3xl font-bold font-nums text-[#1B1C54]">
             {isLoading ? '—' : `${stats.issuedCount} / ${stats.totalOrders}`}
@@ -279,13 +280,11 @@ export function OperationsOverviewTab({
         <button
           type="button"
           onClick={() => onSelectTab('customers')}
-          className="text-right bg-white rounded-2xl border border-[#DFE5EC] hover:border-[#2E2F7F]/40 p-5 transition-colors cursor-pointer group"
+          className="text-right bg-white rounded-2xl border border-[#DFE5EC] hover:border-[#C9A13B] shadow-[var(--shadow-card)] p-5 transition-colors cursor-pointer group"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[#4B5565]">العملاء المميزون</span>
-            <span className="w-9 h-9 rounded-xl bg-[#F7F8FB] border border-[#DFE5EC] text-[#1B1C54] flex items-center justify-center">
-              <NashkaIcon icon={Users} size="sm" tone="primary" />
-            </span>
+            <NashkaIconBox icon={Users} size="sm" tone="goldRing" shape="circle" />
           </div>
           <p className="mt-3 text-3xl font-bold font-nums text-[#1B1C54]">
             {isLoading ? '—' : stats.customersCount}
@@ -300,10 +299,10 @@ export function OperationsOverviewTab({
 
       {/* Main Split Workspace: Priority Queue + Operational Distribution */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <section className="lg:col-span-8 bg-white rounded-2xl border border-[#DFE5EC] overflow-hidden">
+        <section className="lg:col-span-8 bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] overflow-hidden">
           <header className="px-5 py-4 border-b border-[#DFE5EC] bg-[#F7F8FB] flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <NashkaIcon icon={AlertTriangle} size="sm" tone="gold" />
+            <div className="flex items-center gap-2.5">
+              <NashkaIconBox icon={AlertTriangle} size="sm" tone="goldRing" shape="circle" iconTone="gold" />
               <h2 className="text-base font-bold text-[#1B1C54]">قائمة المهام التشغيلية ذات الأولوية</h2>
             </div>
             <span className="text-xs font-bold font-nums text-[#4B5565]">
@@ -362,7 +361,7 @@ export function OperationsOverviewTab({
         </section>
 
         <aside className="lg:col-span-4 space-y-4">
-          <div className="bg-white rounded-2xl border border-[#DFE5EC] p-5 space-y-4">
+          <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] p-5 space-y-4">
             <h2 className="text-sm font-bold text-[#1B1C54] pb-2.5 border-b border-[#EDF1F6]">
               توزيع حالات الطلبات الحالية
             </h2>
@@ -390,16 +389,16 @@ export function OperationsOverviewTab({
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#DFE5EC] p-5 space-y-3">
+          <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] p-5 space-y-3">
             <h2 className="text-sm font-bold text-[#1B1C54]">اختصارات سريعة</h2>
             <div className="grid grid-cols-1 gap-2">
               <button
                 type="button"
                 onClick={() => onSelectTab('integrations')}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE5EC] hover:bg-[#F7F8FB] text-xs font-bold text-[#1B1C54] flex items-center justify-between cursor-pointer"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE5EC] hover:border-[#C9A13B] hover:bg-[#F7F8FB] text-xs font-bold text-[#1B1C54] flex items-center justify-between transition-colors cursor-pointer"
               >
-                <span className="flex items-center gap-2">
-                  <NashkaIcon icon={MessageSquareWarning} size="sm" tone="primary" />
+                <span className="flex items-center gap-2.5">
+                  <NashkaIconBox icon={MessageSquareWarning} size="sm" tone="soft" shape="circle" />
                   <span>فحص حالة واتساب والخدمات</span>
                 </span>
                 <NashkaIcon icon={ArrowUpLeft} size="sm" tone="muted" />
@@ -407,10 +406,10 @@ export function OperationsOverviewTab({
               <button
                 type="button"
                 onClick={() => onSelectTab('audit')}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE5EC] hover:bg-[#F7F8FB] text-xs font-bold text-[#1B1C54] flex items-center justify-between cursor-pointer"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE5EC] hover:border-[#C9A13B] hover:bg-[#F7F8FB] text-xs font-bold text-[#1B1C54] flex items-center justify-between transition-colors cursor-pointer"
               >
-                <span className="flex items-center gap-2">
-                  <NashkaIcon icon={ShieldAlert} size="sm" tone="gold" />
+                <span className="flex items-center gap-2.5">
+                  <NashkaIconBox icon={ShieldAlert} size="sm" tone="goldRing" shape="circle" iconTone="gold" />
                   <span>عرض سجل النشاط وفحص البيانات</span>
                 </span>
                 <NashkaIcon icon={ArrowUpLeft} size="sm" tone="muted" />

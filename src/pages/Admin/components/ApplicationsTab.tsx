@@ -36,7 +36,7 @@ import {
 import { buildCustomerWhatsappHref, getSiteOrigin, normalizeWhatsappDigits } from '../../../constants/brand';
 import { ApplicationStatusBadge, DocumentStatusBadge } from '../../../components/ui/StatusBadge';
 import { Button } from '../../../components/ui/Button';
-import { NashkaIcon } from '../../../components/ui/NashkaIcon';
+import { NashkaIcon, NashkaIconBox } from '../../../components/ui/NashkaIcon';
 import { BOOTSTRAPPED_SUPER_ADMIN_EMAIL } from '../../../firebase';
 import { AdminDataTable, AdminTableColumn } from './AdminDataTable';
 import { ActiveInlinePreview, InlineDocumentViewer } from './InlineDocumentViewer';
@@ -614,7 +614,7 @@ export function ApplicationsTab({
 
     return (
       <div className="space-y-5">
-        <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-xs overflow-hidden">
+        <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] overflow-hidden">
           {/* Header Bar */}
           <div className="p-4 sm:p-6 bg-[#F7F8FB] border-b border-[#DFE5EC] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1.5">
@@ -977,12 +977,12 @@ export function ApplicationsTab({
                   return (
                     <div
                       key={docItem.id}
-                      className="p-4 rounded-xl bg-[#F7F8FB] border border-[#DFE5EC] flex flex-col justify-between gap-3"
+                      className="p-4 rounded-xl bg-[#F7F8FB] border border-[#DFE5EC] hover:border-[#C9A13B] flex flex-col justify-between gap-3 transition-colors"
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <NashkaIcon icon={FileText} size="md" tone="primary" />
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <NashkaIconBox icon={FileText} size="sm" tone="goldRing" shape="circle" />
                             <p className="text-sm font-bold text-[#161616]">{docItem.labelAr}</p>
                           </div>
                           <DocumentStatusBadge status={docItem.verificationStatus} />
@@ -1201,7 +1201,7 @@ export function ApplicationsTab({
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <NashkaIcon icon={MessageCircle} size="md" tone="primary" />
+                    <NashkaIconBox icon={MessageCircle} size="sm" tone="goldRing" shape="circle" />
                     <div>
                       <h3 className="text-sm font-bold text-[#1B1C54]">
                         إشعار تأكيد الطلب التلقائي عبر واتساب
@@ -1420,10 +1420,10 @@ export function ApplicationsTab({
           }}
           aria-pressed={statusFilter === 'all' && !customerFilter}
           className={[
-            'text-right rounded-2xl border p-4 transition-colors cursor-pointer',
+            'text-right rounded-2xl border p-4 shadow-[var(--shadow-card)] transition-colors cursor-pointer',
             statusFilter === 'all' && !customerFilter
-              ? 'bg-white border-[#2E2F7F] ring-1 ring-[#2E2F7F]/20 shadow-xs'
-              : 'bg-white border-[#DFE5EC] hover:border-[#2E2F7F]/45',
+              ? 'bg-white border-[#C9A13B] ring-1 ring-[#C9A13B]/35'
+              : 'bg-white border-[#DFE5EC] hover:border-[#C9A13B]',
           ].join(' ')}
         >
           <div className="flex items-center justify-between gap-2">
@@ -1441,9 +1441,9 @@ export function ApplicationsTab({
           }}
           aria-pressed={statusFilter === ApplicationRecordStatus.NEW_SUBMISSION && !customerFilter}
           className={[
-            'text-right rounded-2xl border p-4 transition-colors cursor-pointer',
+            'text-right rounded-2xl border p-4 shadow-[var(--shadow-card)] transition-colors cursor-pointer',
             statusFilter === ApplicationRecordStatus.NEW_SUBMISSION && !customerFilter
-              ? 'bg-white border-[#C9A13B] ring-1 ring-[#C9A13B]/35 shadow-xs'
+              ? 'bg-white border-[#C9A13B] ring-1 ring-[#C9A13B]/35'
               : 'bg-white border-[#DFE5EC] hover:border-[#C9A13B]',
           ].join(' ')}
         >

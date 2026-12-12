@@ -4,6 +4,7 @@ import {
   doc,
   getDocFromServer,
   getFirestore,
+  initializeFirestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
@@ -11,7 +12,21 @@ export const BOOTSTRAPPED_SUPER_ADMIN_EMAIL = 'nashkatourism@gmail.com';
 
 const app = initializeApp(firebaseConfig);
 
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+function createFirestoreClient() {
+  try {
+    return initializeFirestore(
+      app,
+      {
+        experimentalForceLongPolling: true,
+      },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db = createFirestoreClient();
 export const auth = getAuth(app);
 
 export const googleAuthProvider = new GoogleAuthProvider();

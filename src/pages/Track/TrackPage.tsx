@@ -1,17 +1,25 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
-  ArrowRight,
   Check,
   FileCheck2,
   MessageCircle,
   Search,
 } from 'lucide-react';
-import { CustomerLayout } from '../../components/layout/CustomerLayout';
+import {
+  BackToHomeLink,
+  NashkaCard,
+  PageLayout,
+  ResponsiveGrid,
+  SectionActions,
+  SectionContent,
+  SectionHeader,
+  SectionWrapper,
+} from '../../components/layout';
 import { TextField } from '../../components/ui/FormControls';
 import { Button } from '../../components/ui/Button';
-import { NashkaIcon } from '../../components/ui/NashkaIcon';
+import { NashkaIcon, NashkaIconBox } from '../../components/ui/NashkaIcon';
 import {
   ApplicationStatusBadge,
   DocumentStatusBadge,
@@ -71,37 +79,58 @@ export function TrackPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [trackingResult, setTrackingResult] = useState<TrackingResultData | null>(null);
+  const errorAlertRef = useRef<HTMLDivElement>(null);
+  const resultCardRef = useRef<HTMLElement>(null);
 
-  const executeLookup = useCallback(async (refVal: string, phoneVal: string) => {
-    if (!refVal.trim() || !phoneVal.trim()) {
-      setErrorMsg('يرجى إدخال رقم الطلب المرجعي ورقم الهاتف المسجل بالطلب للمتابعة');
-      setTrackingResult(null);
-      return;
-    }
+  const executeLookup = useCallback(
+    async (refVal: string, phoneVal: string, focusFeedback = false) => {
+      if (!refVal.trim() || !phoneVal.trim()) {
+        setErrorMsg('يرجى إدخال رقم الطلب المرجعي ورقم الهاتف المسجل بالطلب للمتابعة');
+        setTrackingResult(null);
+        if (focusFeedback) {
+          window.requestAnimationFrame(() => {
+            errorAlertRef.current?.focus();
+          });
+        }
+        return;
+      }
 
-    setIsLoading(true);
-    setErrorMsg('');
-    const res = await queryApplicationTracking(refVal, phoneVal);
-    setIsLoading(false);
+      setIsLoading(true);
+      setErrorMsg('');
+      const res = await queryApplicationTracking(refVal, phoneVal);
+      setIsLoading(false);
 
-    if (res.ok === false) {
-      setTrackingResult(null);
-      setErrorMsg(res.error);
-      return;
-    }
+      if (res.ok === false) {
+        setTrackingResult(null);
+        setErrorMsg(res.error);
+        if (focusFeedback) {
+          window.requestAnimationFrame(() => {
+            errorAlertRef.current?.focus();
+          });
+        }
+        return;
+      }
 
-    setTrackingResult(res.tracking);
-  }, []);
+      setTrackingResult(res.tracking);
+      if (focusFeedback) {
+        window.requestAnimationFrame(() => {
+          resultCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          resultCardRef.current?.focus({ preventScroll: true });
+        });
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     if (initialRef && initialPhone) {
-      void executeLookup(initialRef, initialPhone);
+      void executeLookup(initialRef, initialPhone, false);
     }
   }, [initialRef, initialPhone, executeLookup]);
 
   const handleTrackSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    void executeLookup(referenceCode, phoneNumber);
+    void executeLookup(referenceCode, phoneNumber, true);
   };
 
   const activeStageIdx = trackingResult ? getStageProgressIndex(trackingResult.status) : 0;
@@ -113,86 +142,94 @@ export function TrackPage() {
     : undefined;
 
   return (
-    <CustomerLayout>
-      <section className="bg-[var(--color-surface-canvas)] text-[var(--color-text-primary)] py-[var(--hero-stage-pt)] border-b border-[var(--color-border-hairline)]">
-        <div className="nashka-container">
-          <div className="flex flex-wrap items-center justify-between gap-x-[16px] gap-y-[8px]">
-            <h1 className="m-0 type-page-h1 text-[var(--color-primary)]">
-              متابعة حالة طلب التأشيرة السياحية
-            </h1>
-            <Link
-              to="/"
-              className="inline-flex items-center gap-[8px] type-btn-sm text-[var(--color-primary)] hover:text-[var(--color-gold-accessible)] min-h-[44px] px-[8px] -mx-[8px] rounded-[var(--radius-md)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+    <PageLayout>
+      <SectionWrapper variant="compact" surface="canvas" className="py-[var(--hero-stage-pt)]">
+        <SectionHeader
+          as="h1"
+          title="متابعة حالة طلب التأشيرة السياحية"
+          description="أدخل رقم الطلب المرجعي ورقم الهاتف المسجل لمتابعة حالة ملفك ومستنداتك مباشرة"
+          align="start"
+          spacing="none"
+          actions={<BackToHomeLink />}
+        />
+      </SectionWrapper>
+
+      <SectionWrapper
+        variant="beforeFooter"
+        surface="subtle"
+        divider={false}
+        className="pt-[var(--section-related-gap)] pb-[var(--last-section-footer-gap)]"
+      >
+        <SectionContent spacing="default">
+          <NashkaCard as="div" padding="standard" equalHeight={false}>
+            <form
+              onSubmit={handleTrackSubmit}
+              noValidate
+              className="space-y-[var(--form-gap)]"
             >
-              <NashkaIcon icon={ArrowRight} size="sm" tone="inherit" />
-              <span>العودة للرئيسية</span>
-            </Link>
-          </div>
-          <p className="m-0 mt-[var(--title-description-gap)] type-body-lg text-[var(--color-text-secondary)] md:max-w-2xl">
-            أدخل رقم الطلب المرجعي ورقم الهاتف المسجل لمتابعة حالة ملفك ومستنداتك مباشرة
-          </p>
-        </div>
-      </section>
+              <ResponsiveGrid cols={{ base: 1, sm: 2 }} gap="compact" equalHeight={false}>
+                <TextField
+                  label="رقم الطلب المرجعي"
+                  placeholder="مثال: NSK-2026-123456"
+                  inputDir="ltr"
+                  value={referenceCode}
+                  onChange={(e) => {
+                    setReferenceCode(e.target.value);
+                    if (errorMsg) setErrorMsg('');
+                  }}
+                  requiredMark
+                />
 
-      <section className="pt-[var(--section-related-gap)] pb-[var(--last-section-footer-gap)] bg-[var(--color-surface-subtle)]">
-        <div className="nashka-container space-y-[var(--section-subsection-gap)]">
-          <form
-            onSubmit={handleTrackSubmit}
-            noValidate
-            className="bg-[var(--color-surface-canvas)] rounded-[var(--radius-lg)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] space-y-[var(--form-gap)] shadow-[var(--shadow-card)]"
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--form-gap)]">
-              <TextField
-                label="رقم الطلب المرجعي"
-                placeholder="مثال: NSK-2026-123456"
-                inputDir="ltr"
-                value={referenceCode}
-                onChange={(e) => setReferenceCode(e.target.value)}
-                requiredMark
-              />
+                <TextField
+                  label="رقم الهاتف المسجل بالطلب"
+                  type="tel"
+                  inputMode="tel"
+                  inputDir="ltr"
+                  placeholder="010XXXXXXXX"
+                  value={phoneNumber}
+                  onChange={(e) => {
+                    setPhoneNumber(e.target.value);
+                    if (errorMsg) setErrorMsg('');
+                  }}
+                  requiredMark
+                />
+              </ResponsiveGrid>
 
-              <TextField
-                label="رقم الهاتف المسجل بالطلب"
-                type="tel"
-                inputMode="tel"
-                inputDir="ltr"
-                placeholder="010XXXXXXXX"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                requiredMark
-              />
-            </div>
+              {errorMsg && (
+                <div
+                  ref={errorAlertRef}
+                  tabIndex={-1}
+                  role="alert"
+                  className="rounded-[var(--radius-md)] border border-[var(--color-error-border)] bg-[var(--color-error-bg)] p-[16px] flex items-start gap-[12px] type-error focus:outline-2 focus:outline-[var(--color-error-text)]"
+                >
+                  <NashkaIcon icon={AlertCircle} size="sm" tone="destructive" className="mt-0.5" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
 
-            {errorMsg && (
-              <div
-                role="alert"
-                className="rounded-[var(--radius-md)] border border-[var(--color-error-border)] bg-[var(--color-error-bg)] p-[16px] flex items-start gap-[12px] type-error"
-              >
-                <NashkaIcon icon={AlertCircle} size="sm" tone="destructive" className="mt-0.5" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
-
-            <div className="pt-[var(--space-1)]">
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                isLoading={isLoading}
-                leadingIcon={Search}
-                className="w-full sm:w-auto"
-              >
-                <span>{isLoading ? 'جاري البحث...' : 'استعلام عن حالة الطلب'}</span>
-              </Button>
-            </div>
-          </form>
+              <SectionActions align="start" spacing="none">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  isLoading={isLoading}
+                  leadingIcon={Search}
+                  className="w-full sm:w-auto"
+                >
+                  <span>{isLoading ? 'جاري البحث...' : 'استعلام عن حالة الطلب'}</span>
+                </Button>
+              </SectionActions>
+            </form>
+          </NashkaCard>
 
           {/* Tracking Result Card */}
           {trackingResult && (
             <section
+              ref={resultCardRef}
+              tabIndex={-1}
               data-testid="tracking-result-card"
               aria-live="polite"
-              className="bg-[var(--color-surface-canvas)] rounded-[var(--radius-lg)] border border-[var(--color-gold-border)] p-[var(--card-padding)] space-y-[var(--space-6)] shadow-[var(--shadow-card-hover)]"
+              className="bg-[var(--color-surface-canvas)] rounded-[var(--radius-lg)] border border-[var(--color-gold-border)] p-[var(--card-padding)] space-y-[var(--space-6)] shadow-[var(--shadow-card-hover)] focus:outline-none"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-[12px] pb-[16px] border-b border-[var(--color-border-hairline)]">
                 <div>
@@ -305,16 +342,13 @@ export function TrackPage() {
               </div>
 
               <div>
-                <h3 className="m-0 type-label text-[var(--color-text-primary)] mb-[12px] flex items-center gap-[8px]">
-                  <NashkaIcon icon={FileCheck2} size="sm" tone="gold" />
+                <h3 className="m-0 type-label text-[var(--color-text-primary)] mb-[12px] flex items-center gap-[10px]">
+                  <NashkaIconBox icon={FileCheck2} size="sm" tone="goldRing" shape="circle" />
                   <span>حالة فحص المستندات المرفوعة</span>
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--grid-gap-compact)]">
+                <ResponsiveGrid cols={{ base: 1, sm: 2 }} gap="compact">
                   {trackingResult.documents.map((doc) => (
-                    <div
-                      key={doc.type}
-                      className="p-[16px] rounded-[var(--radius-md)] border border-[var(--color-border-hairline)] space-y-[8px]"
-                    >
+                    <NashkaCard key={doc.type} as="div" interactive padding="compact" className="space-y-[8px]">
                       <div className="flex items-center justify-between gap-[12px]">
                         <span className="type-desc !font-semibold text-[var(--color-text-primary)]">
                           {doc.labelAr}
@@ -328,9 +362,9 @@ export function TrackPage() {
                           سبب طلب الاستبدال: {doc.replacementReason}
                         </p>
                       )}
-                    </div>
+                    </NashkaCard>
                   ))}
-                </div>
+                </ResponsiveGrid>
               </div>
 
               {/* Direct Support Action Footer */}
@@ -361,8 +395,8 @@ export function TrackPage() {
               </div>
             </section>
           )}
-        </div>
-      </section>
-    </CustomerLayout>
+        </SectionContent>
+      </SectionWrapper>
+    </PageLayout>
   );
 }

@@ -16,7 +16,7 @@ import {
 import { formatFileSize } from '../../../utils/formatters';
 import { ApplicationStatusBadge, DocumentStatusBadge } from '../../../components/ui/StatusBadge';
 import { Button } from '../../../components/ui/Button';
-import { NashkaIcon } from '../../../components/ui/NashkaIcon';
+import { NashkaIcon, NashkaIconBox } from '../../../components/ui/NashkaIcon';
 import { ActiveInlinePreview, InlineDocumentViewer } from './InlineDocumentViewer';
 
 interface DocumentsReviewTabProps {
@@ -187,14 +187,17 @@ export function DocumentsReviewTab({
   return (
     <div className="space-y-4">
       {/* Top Compact Filter Bar */}
-      <div className="bg-white rounded-2xl border border-[#DFE5EC] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-bold text-[#1B1C54]">
-            مركز مراجعة المستندات (اللوحة الثلاثية)
-          </h1>
-          <p className="text-xs text-[#4B5565] mt-0.5">
-            قائمة انتظار الفحص، عارض المستند بالتكبير والتدوير، وقرارات الاعتماد السريع في شاشة واحدة
-          </p>
+      <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <NashkaIconBox icon={FileText} size="md" tone="goldRing" shape="circle" />
+          <div>
+            <h1 className="text-lg font-bold text-[#1B1C54]">
+              مركز مراجعة المستندات (اللوحة الثلاثية)
+            </h1>
+            <p className="text-xs text-[#4B5565] mt-0.5">
+              قائمة انتظار الفحص، عارض المستند بالتكبير والتدوير، وقرارات الاعتماد السريع في شاشة واحدة
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -241,7 +244,7 @@ export function DocumentsReviewTab({
       {/* TRUE 3-PANE DESKTOP WORKSPACE (25% Queue / 50% Viewer / 25% Decision & Metadata) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         {/* PANE 1 (25% -> col-span-3): Document Queue */}
-        <aside className="lg:col-span-3 bg-white rounded-2xl border border-[#DFE5EC] overflow-hidden flex flex-col max-h-[680px]">
+        <aside className="lg:col-span-3 bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] overflow-hidden flex flex-col max-h-[680px]">
           <header className="px-4 py-3 bg-[#F7F8FB] border-b border-[#DFE5EC] flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[#1B1C54]">قائمة المراجعة</span>
             <span className="text-xs font-bold font-nums text-[#2E2F7F]">
@@ -272,7 +275,7 @@ export function DocumentsReviewTab({
                     onClick={() => void openEntry(entry)}
                     className={[
                       'w-full text-right p-3.5 transition-colors cursor-pointer space-y-1.5 block',
-                      isActive ? 'bg-[#EEF1FA] border-r-4 border-[#C9A13B]' : 'hover:bg-[#F7F8FB]',
+                      isActive ? 'bg-[#EEF1FA] ring-1 ring-inset ring-[#C9A13B]' : 'hover:bg-[#F7F8FB]',
                     ].join(' ')}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -340,7 +343,7 @@ export function DocumentsReviewTab({
         </section>
 
         {/* PANE 3 (25% -> col-span-3): Applicant Metadata & Decision Actions */}
-        <aside className="lg:col-span-3 bg-white rounded-2xl border border-[#DFE5EC] p-4 space-y-4">
+        <aside className="lg:col-span-3 bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] p-4 space-y-4">
           {!activeEntry ? (
             <p className="text-xs text-[#4B5565] text-center py-6">
               اختر مستنداً من القائمة لعرض بيانات المتقدم واتخاذ القرار.
@@ -348,8 +351,8 @@ export function DocumentsReviewTab({
           ) : (
             <>
               <div className="space-y-2 pb-3 border-b border-[#EDF1F6]">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#1B1C54]">
-                  <NashkaIcon icon={User} size="sm" tone="primary" />
+                <div className="flex items-center gap-2.5 text-xs font-bold text-[#1B1C54]">
+                  <NashkaIconBox icon={User} size="sm" tone="goldRing" shape="circle" />
                   <span>بيانات مقدم الطلب</span>
                 </div>
                 <p className="text-sm font-bold text-[#161616]">{activeEntry.app.fullName}</p>

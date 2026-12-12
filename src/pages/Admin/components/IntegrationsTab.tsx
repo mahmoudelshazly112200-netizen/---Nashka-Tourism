@@ -5,7 +5,7 @@ import { auth, db } from '../../../firebase';
 import { fetchBackendIntegrationHealth } from '../../../services/applicationService';
 import { IntegrationServiceStatus } from '../../../types/admin';
 import { Button } from '../../../components/ui/Button';
-import { NashkaIcon } from '../../../components/ui/NashkaIcon';
+import { NashkaIconBox } from '../../../components/ui/NashkaIcon';
 
 interface CoreServiceCard {
   key: 'database' | 'auth' | 'uploads';
@@ -182,10 +182,10 @@ export function IntegrationsTab() {
   return (
     <div className="space-y-6">
       {/* Core Services Section */}
-      <div className="bg-white rounded-2xl border border-[#DFE5EC] p-4 sm:p-6 space-y-5">
+      <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] p-4 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DFE5EC] pb-4">
           <div className="flex items-start gap-3">
-            <NashkaIcon icon={Database} size="lg" tone="primary" className="mt-0.5 shrink-0" />
+            <NashkaIconBox icon={Database} size="md" tone="goldRing" shape="circle" className="mt-0.5 shrink-0" />
             <div>
               <h1 className="text-lg sm:text-xl font-bold text-[#1B1C54]">
                 الخدمات والتكاملات التشغيلية
@@ -224,7 +224,7 @@ export function IntegrationsTab() {
           {services.map((service) => (
             <div
               key={service.key}
-              className="rounded-xl border border-[#DFE5EC] bg-[#F7F8FB] p-4 flex flex-col justify-between gap-3"
+              className="rounded-xl border border-[#DFE5EC] hover:border-[#C9A13B] bg-[#F7F8FB] p-4 flex flex-col justify-between gap-3 transition-colors"
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
@@ -255,9 +255,9 @@ export function IntegrationsTab() {
       </div>
 
       {/* Notifications & Automation Integrations */}
-      <div className="bg-white rounded-2xl border border-[#DFE5EC] p-4 sm:p-6 space-y-4">
-        <div className="flex items-start gap-2.5">
-          <NashkaIcon icon={ShieldAlert} size="md" tone="muted" className="mt-0.5 shrink-0" />
+      <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] p-4 sm:p-6 space-y-4">
+        <div className="flex items-start gap-3">
+          <NashkaIconBox icon={ShieldAlert} size="sm" tone="goldRing" shape="circle" iconTone="gold" className="mt-0.5 shrink-0" />
           <div>
             <h2 className="text-base sm:text-lg font-bold text-[#1B1C54]">
               إشعارات البريد الإلكتروني وواتساب التلقائية
@@ -271,7 +271,7 @@ export function IntegrationsTab() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-xl border border-[#DFE5EC] bg-[#F7F8FB] p-4 space-y-1.5">
+          <div className="rounded-xl border border-[#DFE5EC] hover:border-[#C9A13B] bg-[#F7F8FB] p-4 space-y-1.5 transition-colors">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-[#1B1C54]">إشعارات البريد الإلكتروني</h3>
               <ServiceStatusBadge status={emailStatus} />
@@ -281,7 +281,7 @@ export function IntegrationsTab() {
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#DFE5EC] bg-[#F7F8FB] p-4 space-y-1.5">
+          <div className="rounded-xl border border-[#DFE5EC] hover:border-[#C9A13B] bg-[#F7F8FB] p-4 space-y-1.5 transition-colors">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-[#1B1C54]">
                 إشعارات واتساب التلقائية (Make.com)

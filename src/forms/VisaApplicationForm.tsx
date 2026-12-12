@@ -160,7 +160,9 @@ export function VisaApplicationForm({ onOrderConfirmed }: VisaApplicationFormPro
 
   const focusValidationSummary = () => {
     window.requestAnimationFrame(() => {
-      errorAlertRef.current?.focus();
+      window.requestAnimationFrame(() => {
+        errorAlertRef.current?.focus({ preventScroll: true });
+      });
     });
   };
 
@@ -216,6 +218,7 @@ export function VisaApplicationForm({ onOrderConfirmed }: VisaApplicationFormPro
         reportFormErrors('validation', stepConfig.number, invalidFields);
         setCurrentStep(stepConfig.number);
         scrollToFormTop();
+        focusValidationSummary();
         return;
       }
       if (stepConfig.number === 1) {
@@ -241,6 +244,7 @@ export function VisaApplicationForm({ onOrderConfirmed }: VisaApplicationFormPro
       }
       await handleSubmit(event);
       scrollToFormTop();
+      focusValidationSummary();
       return;
     }
 

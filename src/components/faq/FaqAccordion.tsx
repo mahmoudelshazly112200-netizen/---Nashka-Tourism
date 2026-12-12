@@ -135,10 +135,10 @@ export function FaqAccordion({
           >
             <span className="flex items-center gap-[12px] min-w-0 flex-1 text-right">
               <span
-                className={`inline-flex items-center justify-center type-badge font-nums shrink-0 select-none transition-colors w-7 h-7 rounded-[var(--comp-badge-radius)] border [unicode-bidi:isolate] ${
+                className={`inline-flex items-center justify-center type-badge font-nums shrink-0 select-none transition-colors w-8 h-8 rounded-full border [unicode-bidi:isolate] ${
                   isOpen
                     ? 'bg-[var(--color-primary)] text-[color:var(--color-white)] border-[var(--color-primary)]'
-                    : 'bg-[var(--color-gold-soft)] text-[color:var(--color-gold-accessible)] border-[var(--color-gold-border)]'
+                    : 'bg-[var(--color-gold-soft)] text-[color:var(--color-gold-accessible)] border-[var(--color-gold)]/70'
                 }`}
               >
                 {numLabel}
@@ -153,9 +153,9 @@ export function FaqAccordion({
             </span>
 
             <span
-              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-[var(--radius-sm)] flex items-center justify-center shrink-0 transition-colors border ${
+              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-colors border ${
                 isOpen
-                  ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-gold)]'
+                  ? 'border-[var(--color-gold)] bg-[var(--color-primary)] text-[var(--color-gold)]'
                   : 'border-[var(--comp-accordion-border)] bg-[var(--color-surface-subtle)] text-[var(--color-primary)]'
               }`}
             >
@@ -270,7 +270,11 @@ export function FaqAccordion({
       )}
 
       {filteredItems.length === 0 ? (
-        <div className="bg-[var(--comp-card-bg)] rounded-[var(--comp-card-radius)] border border-[var(--comp-card-border)] p-6 sm:p-10 text-center space-y-4">
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-[var(--comp-card-bg)] rounded-[var(--comp-card-radius)] border border-[var(--comp-card-border)] p-6 sm:p-10 text-center space-y-4"
+        >
           <p className="m-0 type-h3 text-[var(--color-text-primary)]">
             لم يتم العثور على أسئلة مطابقة لبحثك
           </p>

@@ -13,7 +13,6 @@ import {
   RolePermissionMatrix,
 } from '../types/admin';
 
-import heroFeaturedImg from '../assets/images/hero_featured_user.webp';
 import heroRiyadhPortraitImg from '../assets/images/hero_riyadh_kingdom_portrait_1794662637800.jpg';
 import umrahCourtyardImg from '../assets/images/umrah_custom_user.jpg';
 import makkahHaramImg from '../assets/images/makkah_haram_kaaba_1794659155936.jpg';
@@ -28,7 +27,6 @@ import familyHospitalityImg from '../assets/images/saudi_family_hospitality_1794
 import riyadhSeasonFestivalImg from '../assets/images/riyadh_season_festival_1794682805164.jpg';
 
 export const GENERATED_IMAGES = {
-  heroFeatured: heroFeaturedImg,
   heroRiyadhPortrait: heroRiyadhPortraitImg,
   umrahCourtyard: umrahCourtyardImg,
   makkahHaram: makkahHaramImg,
@@ -54,101 +52,74 @@ export const NAV_LINKS = [
 export { HERO_TRUST_RAIL } from './trustContent';
 
 export const HERO_SECTION_CONTENT = {
-  ariaLabel: 'التأشيرة السياحية السعودية',
+  ariaLabel: 'تأشيرة السياحة — المملكة العربية السعودية',
   eyebrow: 'المملكة العربية السعودية',
   title: 'تأشيرة السياحة',
-  leadPrefix: 'رحلتك تبدأ مع',
-  brandAccent: 'نشكا',
+  subheadline: 'رحلتك تبدأ مع نشكا',
   description: 'نتولى إجراءات تأشيرتك باحترافية',
   ctaLabel: 'قدّم طلبك الآن',
-  imageAlt:
-    'حقيبة سفر وشماغ سعودي تحيط بهما أبرز معالم المملكة: الرياض والعلا والمسجد النبوي الشريف',
-  imageFallbackLabel: 'التأشيرة السياحية السعودية — نشكا للسياحة',
 } as const;
 
 export const VISA_BENEFITS_HEADER = {
   title: 'مميزات التأشيرة',
-  spotlightEyebrow: 'ميزة مشمولة تلقائيًا',
 } as const;
 
 export const VISA_BENEFIT_CARDS: VisaBenefitCardItem[] = [
   {
-    id: 'all-ages',
+    id: 'mobility',
     numberLabel: '01',
-    iconKey: 'all-ages',
-    title: 'جميع الأعمار',
-    description: 'متاحة لجميع الأعمار دون استثناء',
+    iconKey: 'mobility',
+    title: 'تنقّل بحرية بكل مدن المملكة',
+    description: 'حرية التنقل والزيارة في مختلف مناطق المملكة طوال فترة الإقامة',
+  },
+  {
+    id: 'airport',
+    numberLabel: '02',
+    iconKey: 'airport',
+    title: 'ادخل وغادر عبر أي مطار دولي',
+    description: 'دخول وخروج مرن عبر جميع المطارات الدولية المعتمدة بالمملكة',
+  },
+  {
+    id: 'umrah',
+    numberLabel: '03',
+    iconKey: 'umrah',
+    title: 'أدِّ العمرة بتأشيرتك السياحية',
+    description: 'إمكانية أداء مناسك العمرة وفق الضوابط النظامية المعتمدة',
   },
   {
     id: 'family-relatives',
-    numberLabel: '02',
+    numberLabel: '04',
     iconKey: 'family-relatives',
-    title: 'إضافة الأقارب',
-    description: 'إضافة أقارب الدرجة الأولى للطلب',
-  },
-  {
-    id: 'no-mahram',
-    numberLabel: '03',
-    iconKey: 'no-mahram',
-    title: 'بدون محرم',
-    description: 'لا يُشترط وجود محرم للسيدات',
+    title: 'زُر أهلك وأقاربك بالمملكة',
+    description: 'فرصة لزيارة الأهل والأقارب المقيمين داخل المملكة خلال إقامتك',
   },
   {
     id: 'no-sponsor',
-    numberLabel: '04',
+    numberLabel: '05',
     iconKey: 'no-sponsor',
-    title: 'بدون كفيل',
-    description: 'لا تتطلب كفيلًا داخل المملكة',
+    title: 'سافر دون الحاجة لكفيل',
+    description: 'لا تتطلب وجود دعوة أو كفيل أو جهة استضافة داخل المملكة',
+  },
+  {
+    id: 'no-mahram',
+    numberLabel: '06',
+    iconKey: 'no-mahram',
+    title: 'سافري دون اشتراط محرم',
+    description: 'تقديم وسفر متاحان للسيدات باستقلالية كاملة دون اشتراط محرم',
   },
   {
     id: 'no-medical',
-    numberLabel: '05',
+    numberLabel: '07',
     iconKey: 'no-medical',
-    title: 'بدون كشف',
-    description: 'لا تتطلب كشفًا طبيًا مسبقًا',
-  },
-  {
-    id: 'medical-insurance',
-    numberLabel: '06',
-    iconKey: 'medical-insurance',
-    title: 'تأمين طبي',
-    description: 'تشمل التأمين الطبي ضمن الخدمة',
+    title: 'قدّم طلبك دون كشف طبي',
+    description: 'إجراءات ميسرة تبدأ بجواز السفر والصورة الشخصية دون فحص طبي مسبق',
   },
 ];
 
-export const VISA_BENEFIT_HIGHLIGHTS: Record<string, readonly string[]> = {
-  'all-ages': [
-    'متاحة للأطفال وكبار السن والشباب دون حد أقصى للعمر',
-    'تقديم مرن للأفراد والعائلات في طلب واحد منظم',
-  ],
-  'family-relatives': [
-    'إمكانية إدراج الوالدين والأبناء والزوجين ضمن نفس الملف',
-    'توحيد مواعيد البصمة والمتابعة لكافة أفراد الأسرة',
-  ],
-  'no-mahram': [
-    'السفر والتقديم متاحان للسيدات باستقلالية كاملة',
-    'مراجعة شاملة لمستندات الطلب قبل موعد البصمة',
-  ],
-  'no-sponsor': [
-    'لا يشترط وجود دعوة أو كفيل أو جهة استضافة داخل المملكة',
-    'تجهيز الحجوزات المبدئية وطلب إنجاز ضمن الخدمة',
-  ],
-  'no-medical': [
-    'إجراءات سريعة ومباشرة دون الحاجة لفحص طبي مسبق',
-    'بدء الطلب بجواز السفر والصورة الشخصية فقط',
-  ],
-  'medical-insurance': [
-    'تغطية تأمينية معتمدة ومربوطة تلقائيًا بملف التأشيرة',
-    'وثيقة التأمين مشمولة ضمن السعر المعلن دون رسوم إضافية',
-  ],
-};
-
 export const VISA_DETAILS_HEADER = {
   title: 'تفاصيل التأشيرة',
+  note: 'مدة الإجراءات تقديرية بعد اكتمال المتطلبات وإجراء البصمة.',
 } as const;
-
-export const VISA_DETAILS_PROTECTED_NOTE =
-  'مدة الصلاحية من تاريخ الإصدار • مدة الإقامة من تاريخ الدخول • مدة الإصدار تقديرية وتخضع لمراجعة الجهات المختصة';
 
 export const VISA_DETAIL_ITEMS = [
   {
@@ -168,6 +139,7 @@ export const VISA_DETAIL_ITEMS = [
     id: 'stay-duration',
     number: '03',
     label: 'مدة الإقامة',
+    prefixText: 'حتى',
     numericValue: '90',
     unitText: 'يومًا',
   },
@@ -180,7 +152,7 @@ export const VISA_DETAIL_ITEMS = [
   {
     id: 'processing-time',
     number: '05',
-    label: 'مدة الإصدار',
+    label: 'مدة الإجراءات المتوقعة',
     numericValue: '3',
     unitText: 'أيام عمل',
   },
@@ -203,13 +175,12 @@ export const PRICING_SECTION_CONTENT = {
   title: 'سعر التأشيرة',
   packageEyebrow: 'باقة التقديم الشاملة',
   currencyLabel: 'جنيه',
-  priceNote: 'للفرد — شامل كافة رسوم التأشيرة',
+  priceNote: 'للفرد — تكلفة باقة خدمات نشكا (منفصلة عن الرسوم الحكومية)',
   ctaLabel: 'قدّم طلبك الآن',
   inclusionsTitle: 'السعر يشمل',
   separateFeeLabel: 'رسوم منفصلة',
   umrahBarcodeTitle: 'باركود العمرة',
   umrahBarcodeNote: 'منفصل عن سعر التأشيرة',
-  exclusionsNote: 'لا يشمل تذاكر السفر أو الإقامة الفعلية · باركود العمرة اختياري عند الأداء',
   services: [
     {
       id: 'file-prep',
@@ -421,7 +392,7 @@ export const FAQ_SECTION_CONTENT = {
 
 export const FINAL_CTA_CONTENT = {
   title: 'جاهز لرحلتك القادمة؟',
-  description: 'ارفع جواز السفر والصورة الشخصية الآن ليبدأ فريق نشكا تجهيز ملف تأشيرتك',
+  description: 'ارفع جواز السفر والصورة الشخصية الآن ليبدأ فريق نشكا تجهيز ملف تأشيرتك.',
   primaryCtaLabel: 'قدّم طلبك الآن',
   secondaryCtaLabel: 'تتبع طلب سابق',
 } as const;
@@ -432,7 +403,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: 'cost_fees',
     question: 'كم سعر التأشيرة؟',
     answer:
-      '9,500 جنيه للفرد، وتشمل تجهيز الملف وطلب إنجاز وموعد البصمة عبر تساهيل والحجوزات المبدئية والتأمين الطبي ومتابعة الطلب. لا تشمل تذاكر السفر أو الإقامة الفعلية أو باركود العمرة (4,500 جنيه منفصل).',
+      '9,500 جنيه للفرد لباقة خدمات نشكا، وتشمل تجهيز الملف وطلب إنجاز وموعد البصمة عبر تساهيل والحجوزات المبدئية والتأمين الطبي ومتابعة الطلب. لا تشمل الرسوم الحكومية أو تذاكر السفر أو الإقامة الفعلية أو باركود العمرة (4,500 جنيه منفصل).',
   },
   {
     id: 'faq-2',
@@ -453,7 +424,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: 'processing_rules',
     question: 'كم تستغرق التأشيرة؟',
     answer:
-      'متوسط مدة الإصدار 3 أيام عمل بشكل تقديري، وتخضع المدة الفعلية لإجراءات الجهات المختصة دون ضمان لموعد محدد.',
+      'متوسط مدة الإصدار 3 أيام عمل بشكل تقديري بعد تسجيل البصمة ودون ضمان لموعد محدد، وتُحتسب مدة الصلاحية من تاريخ الإصدار بينما تبدأ مدة الإقامة من تاريخ الدخول، وتخضع المدة الفعلية لإجراءات الجهات المختصة.',
   },
   {
     id: 'faq-5',

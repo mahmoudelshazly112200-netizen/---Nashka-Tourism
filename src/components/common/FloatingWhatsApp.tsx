@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
-import { MessageCircle, X } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { HelpCircle, MessageCircle, X } from 'lucide-react';
 import { CONTACT_CONFIG } from '../../constants/brand';
 import { trackWhatsAppClick } from '../../tracking/trackingManager';
 
@@ -77,6 +77,7 @@ export function FloatingWhatsApp() {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const whatsappItemRef = useRef<HTMLAnchorElement>(null);
   const chatItemRef = useRef<HTMLButtonElement>(null);
+  const faqItemRef = useRef<HTMLAnchorElement>(null);
   const pendingChatPollRef = useRef<number | null>(null);
 
   // Close menu cleanly on route navigation
@@ -198,7 +199,7 @@ export function FloatingWhatsApp() {
   };
 
   const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const items = [whatsappItemRef.current, chatItemRef.current].filter(
+    const items = [whatsappItemRef.current, chatItemRef.current, faqItemRef.current].filter(
       (el): el is HTMLAnchorElement | HTMLButtonElement => Boolean(el)
     );
     if (items.length === 0) return;
@@ -255,6 +256,16 @@ export function FloatingWhatsApp() {
     }, 120);
   }, []);
 
+  const handleFaqSelect = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    setIsOpen(false);
+    if (pathname === '/') {
+      event.preventDefault();
+      const faqSection = document.getElementById('faq');
+      faqSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.history.replaceState(null, '', '/#faq');
+    }
+  };
+
   const hidden = yieldForDialog || yieldForMobileChat;
 
   return (
@@ -264,7 +275,7 @@ export function FloatingWhatsApp() {
       aria-hidden={hidden || undefined}
       style={{
         left: '16px',
-        bottom: 'calc(24px + env(safe-area-inset-bottom, 0px))',
+        bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
         transform: consentOffset > 0 ? `translate3d(0, -${consentOffset}px, 0)` : 'translate3d(0, 0, 0)',
       }}
       className={[
@@ -273,7 +284,7 @@ export function FloatingWhatsApp() {
       ].join(' ')}
     >
       <div className="relative flex flex-col items-start">
-        {/* Popup Contact Menu (2 Focused Channels) */}
+        {/* Popup Contact & Quick Help Menu (3 Unified Channels) */}
         <div
           id="nashka-floating-contact-menu"
           role="menu"
@@ -281,7 +292,7 @@ export function FloatingWhatsApp() {
           aria-hidden={!isOpen || hidden}
           onKeyDown={handleMenuKeyDown}
           className={[
-            'absolute bottom-[calc(100%+12px)] left-0 w-[min(calc(100vw-2rem),268px)] origin-bottom-left',
+            'absolute bottom-[calc(100%+12px)] left-0 w-[min(calc(100vw-2rem),272px)] origin-bottom-left',
             'rounded-[var(--radius-panel)] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--space-2)]',
             'shadow-[var(--shadow-floating-menu)]',
             'transition-[opacity,transform] duration-[var(--motion-duration-base)] ease-[var(--motion-ease-out)] motion-reduce:transition-none',
@@ -301,8 +312,8 @@ export function FloatingWhatsApp() {
             onClick={handleWhatsAppSelect}
             className="group flex items-center gap-3 w-full min-h-[var(--btn-h-md)] px-3 py-2.5 rounded-[var(--radius-control)] text-right bg-transparent hover:bg-[var(--color-surface-subtle)] active:bg-[var(--color-sky-surface)] transition-[background-color,transform] duration-[var(--motion-duration-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] cursor-pointer"
           >
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-[var(--radius-control)] bg-[var(--color-success-bg)] border border-[var(--color-success)]/20 text-[var(--primitive-whatsapp-green)] shrink-0 transition-transform duration-[var(--motion-duration-fast)] group-hover:scale-105">
-              <OfficialWhatsAppIcon className="w-[20px] h-[20px]" />
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[var(--color-success-bg)] border border-[var(--color-success)]/25 text-[var(--primitive-whatsapp-green)] shrink-0 transition-transform duration-[var(--motion-duration-fast)] group-hover:scale-105">
+              <OfficialWhatsAppIcon className="w-[19px] h-[19px]" />
             </span>
             <span className="type-btn text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] whitespace-nowrap transition-colors duration-[var(--motion-duration-fast)]">
               تواصل معنا عبر واتساب
@@ -320,13 +331,32 @@ export function FloatingWhatsApp() {
             onClick={handleLiveChatSelect}
             className="group flex items-center gap-3 w-full min-h-[var(--btn-h-md)] px-3 py-2.5 rounded-[var(--radius-control)] text-right bg-transparent hover:bg-[var(--color-surface-subtle)] active:bg-[var(--color-sky-surface)] transition-[background-color,transform] duration-[var(--motion-duration-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] cursor-pointer"
           >
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-[var(--radius-control)] bg-[var(--royal-50)] border border-[var(--color-secondary)] text-[var(--color-primary)] shrink-0 transition-transform duration-[var(--motion-duration-fast)] group-hover:scale-105">
-              <ExistingChatIcon className="w-[19px] h-[19px]" />
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[var(--royal-50)] border border-[var(--color-secondary)] text-[var(--color-primary)] shrink-0 transition-transform duration-[var(--motion-duration-fast)] group-hover:scale-105">
+              <ExistingChatIcon className="w-[18px] h-[18px]" />
             </span>
             <span className="type-btn text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] whitespace-nowrap transition-colors duration-[var(--motion-duration-fast)]">
               ابدأ المحادثة
             </span>
           </button>
+
+          <div className="my-1 border-t border-[var(--color-border-hairline)] mx-2" aria-hidden="true" />
+
+          {/* Option 3: Direct Hash Navigation to Home FAQ Section */}
+          <Link
+            ref={faqItemRef}
+            role="menuitem"
+            to="/#faq"
+            tabIndex={isOpen && !hidden ? 0 : -1}
+            onClick={handleFaqSelect}
+            className="group flex items-center gap-3 w-full min-h-[var(--btn-h-md)] px-3 py-2.5 rounded-[var(--radius-control)] text-right bg-transparent hover:bg-[var(--color-surface-subtle)] active:bg-[var(--color-sky-surface)] transition-[background-color,transform] duration-[var(--motion-duration-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] cursor-pointer"
+          >
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[var(--color-gold-soft)] border-[1.5px] border-[var(--color-gold)] text-[var(--color-primary)] shadow-[var(--shadow-gold-emblem)] shrink-0 transition-transform duration-[var(--motion-duration-fast)] group-hover:scale-105">
+              <HelpCircle className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
+            </span>
+            <span className="type-btn text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] whitespace-nowrap transition-colors duration-[var(--motion-duration-fast)]">
+              الأسئلة الشائعة
+            </span>
+          </Link>
         </div>
 
         {/* Single Unified Floating Contact Trigger Button */}
@@ -342,7 +372,7 @@ export function FloatingWhatsApp() {
           aria-label={isOpen ? 'إغلاق قائمة التواصل' : 'فتح قائمة التواصل السريع'}
           title={isOpen ? 'إغلاق قائمة التواصل' : 'تواصل معنا'}
           className={[
-            'relative inline-flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px] sm:w-[52px] sm:h-[52px] sm:min-w-[52px] sm:min-h-[52px] rounded-full cursor-pointer select-none',
+            'relative inline-flex items-center justify-center w-12 h-12 min-w-[48px] min-h-[48px] rounded-full cursor-pointer select-none',
             hidden ? 'pointer-events-none' : 'pointer-events-auto',
             'bg-[var(--comp-floating-wa-bg)] text-[var(--color-white)] border-[1.5px] border-[var(--comp-floating-wa-border)]',
             'shadow-[var(--shadow-floating-cta)]',
@@ -355,7 +385,7 @@ export function FloatingWhatsApp() {
           <MessageCircle
             aria-hidden="true"
             className={[
-              'w-5 h-5 sm:w-6 sm:h-6 text-[var(--color-gold)] transition-[opacity,transform] duration-[var(--motion-duration-base)] motion-reduce:transition-none',
+              'w-[22px] h-[22px] text-[var(--color-gold)] transition-[opacity,transform] duration-[var(--motion-duration-base)] motion-reduce:transition-none',
               isOpen ? 'opacity-0 scale-75 rotate-45 absolute' : 'opacity-100 scale-100 rotate-0',
             ].join(' ')}
             strokeWidth={2}

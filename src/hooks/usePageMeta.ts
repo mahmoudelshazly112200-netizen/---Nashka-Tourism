@@ -61,6 +61,10 @@ export function usePageMeta({
       if (existingCanonical) {
         existingCanonical.remove();
       }
+      const existingOgUrl = document.querySelector('meta[property="og:url"]');
+      if (existingOgUrl) {
+        existingOgUrl.remove();
+      }
     }
   }, [title, description, robots, canonicalPath]);
 }

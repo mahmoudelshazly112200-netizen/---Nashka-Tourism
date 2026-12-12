@@ -1,10 +1,16 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, MessageCircle, Phone } from 'lucide-react';
-import { CustomerLayout } from '../../components/layout/CustomerLayout';
+import { ArrowLeft, MessageCircle, Phone } from 'lucide-react';
+import {
+  BackToHomeLink,
+  NashkaCard,
+  PageLayout,
+  SectionActions,
+  SectionContent,
+  SectionHeader,
+  SectionWrapper,
+} from '../../components/layout';
 import { FaqAccordion } from '../../components/faq/FaqAccordion';
 import { Button } from '../../components/ui/Button';
-import { NashkaIcon } from '../../components/ui/NashkaIcon';
 import { CONTACT_CONFIG } from '../../constants/brand';
 import { FAQ_ITEMS } from '../../constants/content';
 import { usePageMeta } from '../../hooks/usePageMeta';
@@ -24,35 +30,33 @@ export function FaqPage() {
   });
 
   return (
-    <CustomerLayout>
-      <section className="bg-[var(--color-surface-canvas)] text-[var(--color-text-primary)] py-[var(--hero-stage-pt)] border-b border-[var(--color-border-hairline)]">
-        <div className="nashka-container">
-          <div className="flex flex-wrap items-center justify-between gap-x-[16px] gap-y-[8px]">
-            <h1 className="m-0 type-page-h1 text-[var(--color-primary)]">
-              الأسئلة الشائعة عن التأشيرة السياحية السعودية
-            </h1>
-            <Link
-              to="/"
-              className="inline-flex items-center gap-[8px] type-btn-sm text-[var(--color-primary)] hover:text-[var(--color-gold-accessible)] min-h-[44px] px-[8px] -mx-[8px] rounded-[var(--radius-md)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
-            >
-              <NashkaIcon icon={ArrowRight} size="sm" tone="inherit" />
-              <span>العودة للرئيسية</span>
-            </Link>
-          </div>
-          <p className="m-0 mt-[var(--title-description-gap)] type-body-lg text-[var(--color-text-secondary)] md:max-w-2xl">
-            ابحث أو صفِّ حسب الموضوع للوصول السريع إلى كل ما يخص المستندات، التكلفة المعتمدة،
-            ومواعيد البصمة لدى مركز تساهيل
-          </p>
-        </div>
-      </section>
+    <PageLayout>
+      <SectionWrapper variant="compact" surface="canvas" className="py-[var(--hero-stage-pt)]">
+        <SectionHeader
+          as="h1"
+          title="الأسئلة الشائعة عن التأشيرة السياحية السعودية"
+          description="ابحث أو صفِّ حسب الموضوع للوصول السريع إلى كل ما يخص المستندات، التكلفة المعتمدة، ومواعيد البصمة لدى مركز تساهيل"
+          align="start"
+          spacing="none"
+          actions={<BackToHomeLink />}
+        />
+      </SectionWrapper>
 
-      <section className="pt-[var(--section-related-gap)] pb-[var(--last-section-footer-gap)] bg-[var(--color-surface-subtle)]">
-        <div className="nashka-container space-y-[var(--section-subsection-gap)]">
+      <SectionWrapper
+        variant="beforeFooter"
+        surface="subtle"
+        divider={false}
+        className="pt-[var(--section-related-gap)] pb-[var(--last-section-footer-gap)]"
+      >
+        <SectionContent spacing="default">
           <FaqAccordion items={FAQ_ITEMS} enableFiltering columns={1} />
 
-          <div
+          <NashkaCard
+            as="div"
             id="service-policy"
-            className="scroll-mt-[calc(var(--header-h)+16px)] rounded-[var(--radius-lg)] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] space-y-[var(--card-content-gap)] shadow-[var(--shadow-card)]"
+            equalHeight={false}
+            padding="standard"
+            className="scroll-mt-[calc(var(--header-h)+16px)] space-y-[var(--card-content-gap)]"
           >
             <h2 className="m-0 type-h3-panel text-[var(--color-primary)]">
               ضوابط وسياسة الخدمة والخصوصية
@@ -65,9 +69,15 @@ export function FaqPage() {
                 الخدمات، ويتم توضيح الشروط قبل بدء الإجراءات
               </li>
             </ul>
-          </div>
+          </NashkaCard>
 
-          <div className="rounded-[var(--radius-lg)] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] flex flex-col md:flex-row md:items-center justify-between gap-[var(--grid-gap)] shadow-[var(--shadow-card)]">
+          <NashkaCard
+            as="div"
+            equalHeight={false}
+            padding="standard"
+            direction="col-to-row-md"
+            className="md:items-center justify-between gap-[var(--grid-gap)]"
+          >
             <div>
               <h2 className="m-0 type-h3-panel text-[var(--color-primary)]">
                 جاهز لبدء طلب التأشيرة السياحية الآن؟
@@ -76,7 +86,7 @@ export function FaqPage() {
                 سجّل بياناتك وارفع صورة جواز السفر والصورة الشخصية في دقائق، أو تواصل مع مستشارينا
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-[12px] shrink-0">
+            <SectionActions align="end" spacing="none" fullWidth={false} className="shrink-0">
               <Button
                 to="/apply"
                 variant="primary"
@@ -131,10 +141,10 @@ export function FaqPage() {
                   {CONTACT_CONFIG.companyPhoneDisplay}
                 </span>
               </Button>
-            </div>
-          </div>
-        </div>
-      </section>
-    </CustomerLayout>
+            </SectionActions>
+          </NashkaCard>
+        </SectionContent>
+      </SectionWrapper>
+    </PageLayout>
   );
 }

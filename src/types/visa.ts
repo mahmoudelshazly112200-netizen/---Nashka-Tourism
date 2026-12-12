@@ -57,6 +57,7 @@ export interface OrderReceiptSummary {
 
 export type VisaBenefitIconKey =
   | 'mobility'
+  | 'airport'
   | 'umrah'
   | 'no-medical'
   | 'no-sponsor'

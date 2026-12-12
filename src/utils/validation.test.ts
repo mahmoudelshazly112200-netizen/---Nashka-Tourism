@@ -485,7 +485,7 @@ test('Grid tokens, axis alignment, and spotlight geometry avoid negative offsets
   assert.equal(docsSrc.includes('-mx-[8px]'), false);
   assert.ok(faqHomeSrc.includes('useState<string | null>(null)'));
   assert.equal(faqHomeSrc.includes('type-numeral'), false);
-  assert.ok(benefitsSrc.includes('justify-center gap-[24px]'));
+  assert.ok(benefitsSrc.includes('benefits-bento-grid'));
 });
 
 test('Visual identity specification and brand color fallbacks conform to NASHKA MASTER SYSTEM', () => {
@@ -998,12 +998,16 @@ test('MASTER TOURISM IMAGE & VISUAL APPEAL SYSTEM enforces file budgets, zero-CL
   );
   const logoSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/ui/NashkaLogo.tsx'), 'utf8');
 
-  // Hero eager LCP + dimensions + safe referrerPolicy
-  assert.ok(heroSrc.includes('width={1080}'));
-  assert.ok(heroSrc.includes('height={1080}'));
+  // Hero eager LCP + dimensions + safe referrerPolicy + clean WebP assets
+  assert.ok(heroSrc.includes('src="/assets/man.webp"'));
+  assert.ok(heroSrc.includes('src="/assets/flag.webp"'));
+  assert.ok(heroSrc.includes('src="/assets/visa.webp"'));
+  assert.ok(heroSrc.includes('width={1000}'));
+  assert.ok(heroSrc.includes('height={889}'));
   assert.ok(heroSrc.includes('fetchPriority="high"'));
   assert.ok(heroSrc.includes('decoding="sync"'));
   assert.ok(heroSrc.includes('referrerPolicy="no-referrer"'));
+  assert.equal(heroSrc.includes('$81'), false);
 
   // Journey lazy loading + hairline frame + explicit dimensions + per-destination focal points
   assert.ok(journeySrc.includes('loading="lazy"'));
@@ -1186,3 +1190,306 @@ test('SMART VISA OPERATIONS CENTER enforces non-destructive diagnostics, custome
   assert.ok(validateStatusChangeReason(ApplicationRecordStatus.ADDITIONAL_INFO_NEEDED, '   '));
   assert.equal(validateStatusChangeReason(ApplicationRecordStatus.VISA_ISSUED, ''), null);
 });
+
+test('MASTER SECTION LAYOUT SYSTEM exposes centralized primitives, unifies 1280px containers, and keeps layout modules hex-free', () => {
+  const layoutIndex = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/layout/index.ts'),
+    'utf8'
+  );
+  const requiredExports = [
+    'PageLayout',
+    'SectionWrapper',
+    'SectionContainer',
+    'SectionHeader',
+    'SectionContent',
+    'SectionGrid',
+    'SectionActions',
+    'ResponsiveGrid',
+    'DesignTokens',
+    'SpacingSystem',
+    'TypographySystem',
+    'CardSystem',
+  ];
+  for (const symbol of requiredExports) {
+    assert.ok(
+      layoutIndex.includes(symbol),
+      `Expected src/components/layout/index.ts to export centralized symbol ${symbol}`
+    );
+  }
+
+  const centralizedModules = [
+    'src/styles/layoutSystem.ts',
+    'src/components/layout/PageLayout.tsx',
+    'src/components/layout/SectionSystem.tsx',
+    'src/components/ui/CardSystem.tsx',
+  ];
+  const hexLiteralRegex = /#[0-9a-fA-F]{3,8}\b/g;
+  for (const relPath of centralizedModules) {
+    const src = fs.readFileSync(path.resolve(process.cwd(), relPath), 'utf8');
+    const hexMatches = src.match(hexLiteralRegex) ?? [];
+    assert.equal(
+      hexMatches.length,
+      0,
+      `Expected centralized layout module ${relPath} to contain zero raw hex colors, found: ${hexMatches.join(', ')}`
+    );
+  }
+
+  const migratedFiles = [
+    'src/components/layout/Footer.tsx',
+    'src/sections/Hero/HeroSection.tsx',
+    'src/sections/VisaDetails/VisaDetailsSection.tsx',
+    'src/sections/Benefits/VisaBenefitsSection.tsx',
+    'src/sections/Documents/RequiredDocumentsSection.tsx',
+    'src/sections/Steps/ApplicationStepsSection.tsx',
+    'src/sections/Pricing/PricingSection.tsx',
+    'src/sections/Journey/JourneySection.tsx',
+    'src/sections/Testimonials/TestimonialsSection.tsx',
+    'src/sections/FAQ/FaqSection.tsx',
+    'src/sections/CTA/FinalCtaSection.tsx',
+    'src/pages/Home/HomePage.tsx',
+    'src/pages/Apply/ApplyPage.tsx',
+    'src/pages/Track/TrackPage.tsx',
+    'src/pages/Faq/FaqPage.tsx',
+    'src/pages/Contact/ContactPage.tsx',
+    'src/pages/Umrah/UmrahVisaPage.tsx',
+    'src/pages/ElectronicTouristVisa/ElectronicTouristVisaPage.tsx',
+  ];
+  for (const relPath of migratedFiles) {
+    const src = fs.readFileSync(path.resolve(process.cwd(), relPath), 'utf8');
+    assert.ok(
+      !src.includes('max-w-[1120px]'),
+      `Expected ${relPath} to use unified 1280px SectionContainer instead of max-w-[1120px]`
+    );
+  }
+
+  // Cascade layer guard: structural .nashka-container and .nashka-section* live inside @layer components
+  const indexCss = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+  const layerComponentsIdx = indexCss.indexOf('@layer components {');
+  const containerRuleIdx = indexCss.indexOf('.nashka-container,');
+  const primaryRuleIdx = indexCss.indexOf('.nashka-section--primary {');
+  const compactRuleIdx = indexCss.indexOf('.nashka-section--compact {');
+  assert.ok(layerComponentsIdx !== -1, 'Expected @layer components block in src/index.css');
+  assert.ok(containerRuleIdx > layerComponentsIdx);
+  assert.ok(primaryRuleIdx > layerComponentsIdx);
+  assert.ok(compactRuleIdx > layerComponentsIdx);
+
+  // Non-conflicting centralized layout & card APIs
+  const cardSystemSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/ui/CardSystem.tsx'),
+    'utf8'
+  );
+  const sectionSystemSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/layout/SectionSystem.tsx'),
+    'utf8'
+  );
+  assert.ok(cardSystemSrc.includes('hiddenBelow'));
+  assert.ok(cardSystemSrc.includes('direction'));
+  assert.ok(cardSystemSrc.includes("surface = 'default'"));
+  assert.ok(sectionSystemSrc.includes("'cards-2-to-3'"));
+  assert.ok(sectionSystemSrc.includes('tight:'));
+  assert.ok(sectionSystemSrc.includes('fullWidth = true'));
+});
+
+test('NASHKA FULL-WIDTH LAYERED HERO enforces approved copy, 64px mobile header, layered WebP assets, responsive CSS composition, and duotone 32px trust cards', () => {
+  const contentSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/constants/content.ts'), 'utf8');
+  const heroSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/sections/Hero/HeroSection.tsx'), 'utf8');
+  const heroIconsSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/sections/Hero/HeroIcons.tsx'), 'utf8');
+  const tokensCss = fs.readFileSync(path.resolve(process.cwd(), 'src/styles/design-tokens.css'), 'utf8');
+  const indexCss = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+  const floatingSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/common/FloatingWhatsApp.tsx'),
+    'utf8'
+  );
+  const firebaseSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/firebase.ts'), 'utf8');
+  const testimonialServiceSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/services/testimonialService.ts'),
+    'utf8'
+  );
+
+  // 1. Exact approved Hero copy & layered structure
+  assert.ok(contentSrc.includes("eyebrow: 'المملكة العربية السعودية'"));
+  assert.ok(contentSrc.includes("title: 'تأشيرة السياحة'"));
+  assert.ok(contentSrc.includes("subheadline: 'رحلتك تبدأ مع نشكا'"));
+  assert.ok(contentSrc.includes("description: 'نتولى إجراءات تأشيرتك باحترافية'"));
+  assert.ok(contentSrc.includes("ctaLabel: 'قدّم طلبك الآن'"));
+  assert.ok(heroSrc.includes('className="hero__content"'));
+  assert.ok(heroSrc.includes('className="hero__visual"'));
+  assert.ok(heroSrc.includes('className="hero__cta"'));
+  assert.ok(heroSrc.includes('to="/apply"'));
+
+  // 2. Mobile 64px header & pure white header token
+  assert.ok(tokensCss.includes('--header-h: 64px;'));
+  assert.ok(tokensCss.includes('--comp-header-bg: var(--color-surface-canvas);'));
+
+  // 3. Full-width layered .hero dark backdrop + staged WebP assets + responsive mobile column-reverse
+  assert.ok(indexCss.includes('.hero {'));
+  assert.ok(indexCss.includes('background: #1b1c54;'));
+  assert.ok(indexCss.includes("url('/assets/riyadh.webp')"));
+  assert.ok(indexCss.includes('flex-direction: column-reverse;'));
+  for (const assetFile of [
+    'riyadh.webp',
+    'flag.webp',
+    'man.webp',
+    'visa.webp',
+  ]) {
+    assert.ok(
+      fs.existsSync(path.resolve(process.cwd(), 'public/assets', assetFile)),
+      `Missing staged hero asset /public/assets/${assetFile}`
+    );
+  }
+  assert.ok(heroSrc.includes('/assets/flag.webp'));
+  assert.ok(heroSrc.includes('/assets/man.webp'));
+  assert.ok(heroSrc.includes('/assets/visa.webp'));
+  assert.ok(heroSrc.includes('hero__visual-fade'));
+
+  // 4. 4 Equal Trust cards (.nk-trust) with featured issuance card + 4 SVG icons
+  const trustSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/sections/Hero/TrustSection.tsx'), 'utf8');
+  assert.ok(heroSrc.includes('<TrustSection />'));
+  assert.ok(trustSrc.includes('className="nk-trust'));
+  assert.ok(trustSrc.includes('className="nk-trust-grid"'));
+  assert.ok(trustSrc.includes('nk-trust-card--featured'));
+  assert.ok(indexCss.includes('.nk-trust-grid'));
+  assert.ok(indexCss.includes('grid-template-columns: repeat(4, minmax(0, 1fr));'));
+  for (const iconName of [
+    'LicensedTrustIcon',
+    'ExperienceTrustIcon',
+    'IssuanceTrustIcon',
+    'RefundTrustIcon',
+  ]) {
+    assert.ok(heroIconsSrc.includes(iconName), `Missing trust icon ${iconName}`);
+    assert.ok(trustSrc.includes(iconName), `Missing ${iconName} wiring in TrustSection`);
+  }
+
+  // 5. 48px Floating Contact button
+  assert.ok(floatingSrc.includes('w-12 h-12 min-w-[48px] min-h-[48px]'));
+
+  // 6. Firestore long-polling stability + one-time public testimonials read
+  assert.ok(firebaseSrc.includes('experimentalForceLongPolling: true'));
+  assert.ok(firebaseSrc.includes('initializeFirestore'));
+  assert.ok(testimonialServiceSrc.includes('getDocs(q)'));
+});
+
+test('NASHKA VISA DETAILS (.nk-visa) section enforces approved copy, 6 SVGs, Inter numerals, estimated note, responsive 6/3/2 grid, and Benefits header sync', () => {
+  const contentSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/constants/content.ts'), 'utf8');
+  const detailsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/VisaDetails/VisaDetailsSection.tsx'),
+    'utf8'
+  );
+  const iconsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/VisaDetails/VisaDetailIcons.tsx'),
+    'utf8'
+  );
+  const benefitsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Benefits/VisaBenefitsSection.tsx'),
+    'utf8'
+  );
+  const headerSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/common/SectionHeader.tsx'),
+    'utf8'
+  );
+  const indexCss = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+
+  // 1. Exact approved 6 items, header & estimated processing note
+  assert.ok(contentSrc.includes("title: 'تفاصيل التأشيرة'"));
+  assert.ok(contentSrc.includes("note: 'مدة الإجراءات تقديرية بعد اكتمال المتطلبات وإجراء البصمة.'"));
+  assert.ok(contentSrc.includes("id: 'visa-type'"));
+  assert.ok(contentSrc.includes("label: 'نوع التأشيرة'"));
+  assert.ok(contentSrc.includes("valueText: 'سياحية'"));
+  assert.ok(contentSrc.includes("id: 'validity'"));
+  assert.ok(contentSrc.includes("label: 'مدة الصلاحية'"));
+  assert.ok(contentSrc.includes("id: 'stay-duration'"));
+  assert.ok(contentSrc.includes("label: 'مدة الإقامة'"));
+  assert.ok(contentSrc.includes("prefixText: 'حتى'"));
+  assert.ok(contentSrc.includes("id: 'entries'"));
+  assert.ok(contentSrc.includes("label: 'عدد مرات الدخول'"));
+  assert.ok(contentSrc.includes("valueText: 'مرة واحدة'"));
+  assert.ok(contentSrc.includes("id: 'processing-time'"));
+  assert.ok(contentSrc.includes("label: 'مدة الإجراءات المتوقعة'"));
+  assert.ok(contentSrc.includes("unitText: 'أيام عمل'"));
+  assert.ok(contentSrc.includes("id: 'biometric'"));
+  assert.ok(contentSrc.includes("label: 'البصمة'"));
+  assert.ok(contentSrc.includes("valueText: 'مطلوبة'"));
+
+  // 2. Semantic dl/dt/dd structure + estimated processing note + FAQ rules
+  assert.ok(detailsSrc.includes('<dl'));
+  assert.ok(detailsSrc.includes('<dt>'));
+  assert.ok(detailsSrc.includes('<bdi className="nk-number">'));
+  assert.ok(detailsSrc.includes('className="nk-note"'));
+  assert.ok(contentSrc.includes('تاريخ الإصدار'));
+  assert.ok(contentSrc.includes('تاريخ الدخول'));
+  assert.ok(contentSrc.includes('بعد تسجيل البصمة'));
+
+  // 3. Pure informational cards (no clickable links/buttons inside cards) + 6 SVGs under 5KB
+  assert.equal(detailsSrc.includes('<button'), false);
+  assert.equal(detailsSrc.includes('<a '), false);
+  assert.ok(Buffer.byteLength(iconsSrc, 'utf8') < 5 * 1024);
+  for (const iconName of [
+    'PassportDetailIcon',
+    'CalendarClockDetailIcon',
+    'ClockDetailIcon',
+    'RepeatEntriesDetailIcon',
+    'TimerDetailIcon',
+    'FingerprintDetailIcon',
+  ]) {
+    assert.ok(iconsSrc.includes(iconName), `Missing Visa Detail SVG icon ${iconName}`);
+  }
+  assert.ok(iconsSrc.includes('stroke: \'currentColor\'') || iconsSrc.includes("stroke: 'currentColor'"));
+
+  // 4. Scoped reference CSS (.nk-trust, .nk-visa) + Inter numbers + 6/3/2 responsive grids
+  assert.ok(indexCss.includes('.nk-visa {'));
+  assert.ok(indexCss.includes('.nk-visa-card {'));
+  assert.ok(indexCss.includes("font-family: 'Inter', Arial, sans-serif;"));
+  assert.ok(indexCss.includes('grid-template-columns: repeat(6, minmax(0, 1fr));'));
+  assert.ok(indexCss.includes('grid-template-columns: repeat(3, minmax(0, 1fr));'));
+  assert.ok(indexCss.includes('grid-template-columns: repeat(2, minmax(0, 1fr));'));
+
+  // 5. Preserved Benefits heading classes & sync
+  assert.ok(indexCss.includes('.nashka-featured-heading'));
+  assert.ok(headerSrc.includes('goldRule'));
+  assert.ok(headerSrc.includes('headingVariant'));
+  assert.ok(benefitsSrc.includes('headingVariant="featured"'));
+  assert.ok(benefitsSrc.includes('goldRule'));
+});
+
+test('NASHKA VISA BENEFITS ARCHITECTURAL BENTO section renders the exact 7 approved benefits, custom emblems, and balanced 12-col/6-col responsive grid', () => {
+  const contentSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/constants/content.ts'), 'utf8');
+  const benefitsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Benefits/VisaBenefitsSection.tsx'),
+    'utf8'
+  );
+  const benefitIconsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Benefits/BenefitIcons.tsx'),
+    'utf8'
+  );
+  const indexCss = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+
+  const approvedTitles = [
+    'تنقّل بحرية بكل مدن المملكة',
+    'ادخل وغادر عبر أي مطار دولي',
+    'أدِّ العمرة بتأشيرتك السياحية',
+    'زُر أهلك وأقاربك بالمملكة',
+    'سافر دون الحاجة لكفيل',
+    'سافري دون اشتراط محرم',
+    'قدّم طلبك دون كشف طبي',
+  ];
+
+  for (const title of approvedTitles) {
+    assert.ok(contentSrc.includes(title), `Missing approved benefit title: ${title}`);
+  }
+
+  assert.ok(benefitIconsSrc.includes('AirportEntryExitIcon'));
+  assert.ok(benefitIconsSrc.includes('airport: AirportEntryExitIcon'));
+  assert.ok(benefitsSrc.includes('benefits-bento-grid'));
+  assert.ok(benefitsSrc.includes('surface="canvas"'));
+  assert.equal(benefitsSrc.includes('<button'), false);
+  assert.equal(benefitsSrc.includes('<a '), false);
+
+  assert.ok(indexCss.includes('.nashka-visa-benefits .benefits-bento-grid'));
+  assert.ok(indexCss.includes('.nashka-visa-benefits .benefit-bento-card:nth-child(-n + 3)'));
+  assert.ok(indexCss.includes('.nashka-visa-benefits .benefit-bento-card:nth-child(n + 4)'));
+  assert.ok(indexCss.includes('grid-template-columns: repeat(12, minmax(0, 1fr));'));
+  assert.ok(indexCss.includes('font-size: 13.5px;'));
+});
+
+
+

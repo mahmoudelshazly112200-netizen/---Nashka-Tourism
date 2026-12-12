@@ -1,8 +1,16 @@
 import React, { useCallback, useEffect } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Fingerprint, Info } from 'lucide-react';
-import { CustomerLayout } from '../../components/layout/CustomerLayout';
-import { NashkaIcon } from '../../components/ui/NashkaIcon';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Fingerprint, Info } from 'lucide-react';
+import {
+  BackToHomeLink,
+  NashkaCard,
+  PageLayout,
+  SectionContent,
+  SectionGrid,
+  SectionHeader,
+  SectionWrapper,
+} from '../../components/layout';
+import { NashkaIconBox } from '../../components/ui/NashkaIcon';
 import { APPLICATION_FORM_CONFIG } from '../../constants/brand';
 import { BIOMETRIC_REQUIREMENT_CALLOUT } from '../../constants/content';
 import { OrderSuccessConfirmation } from '../../forms/OrderSuccessConfirmation';
@@ -62,52 +70,59 @@ export function ApplyPage() {
   const showBankStatement = APPLICATION_FORM_CONFIG.showBankStatementRequirement;
 
   return (
-    <CustomerLayout showPricingInFooter={false}>
+    <PageLayout showPricingInFooter={false}>
       {isConfirmationView ? (
-        <section className="bg-[var(--color-surface-subtle)] py-[40px] md:py-[56px] lg:py-[64px] px-[12px] min-[360px]:px-[16px] md:px-[32px]">
+        <SectionWrapper
+          variant="primary"
+          surface="subtle"
+          layoutPattern="centered"
+          divider={false}
+          className="py-[40px] md:py-[56px] lg:py-[64px]"
+        >
           <OrderSuccessConfirmation
             referenceId={confirmedRefFromUrl}
             initialReceipt={navState?.confirmedReceipt}
             confirmedPhone={navState?.confirmedPhone}
           />
-        </section>
+        </SectionWrapper>
       ) : (
         <div className="bg-[var(--color-surface-subtle)]">
           {/* Compact Page Header */}
-          <section className="bg-[var(--color-surface-canvas)] text-[var(--color-text-primary)] py-[var(--hero-stage-pt)] border-b border-[var(--color-border-hairline)]">
-            <div className="nashka-container flex flex-col gap-[var(--title-description-gap)]">
-              <div className="flex flex-wrap items-center justify-between gap-x-[16px] gap-y-[8px]">
-                <h1 className="m-0 type-page-h1 text-[var(--color-primary)]">
-                  قدّم على تأشيرتك الآن
-                </h1>
-
-                <Link
-                  to="/"
-                  className="inline-flex items-center gap-[8px] type-btn-sm text-[var(--color-primary)] hover:text-[var(--color-gold-accessible)] min-h-[44px] px-[8px] -mx-[8px] rounded-[var(--radius-md)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
-                >
-                  <NashkaIcon icon={ArrowRight} size="sm" tone="inherit" />
-                  <span>العودة للرئيسية</span>
-                </Link>
-              </div>
-
-              <p className="m-0 type-body-lg text-[var(--color-text-secondary)]">
-                ارفع مستنداتك في دقائق لتبدأ نشكا تجهيز ملف تأشيرتك
-              </p>
-            </div>
-          </section>
+          <SectionWrapper variant="compact" surface="canvas" className="py-[var(--hero-stage-pt)]">
+            <SectionHeader
+              as="h1"
+              title="قدّم على تأشيرتك الآن"
+              description="ارفع مستنداتك في دقائق لتبدأ نشكا تجهيز ملف تأشيرتك"
+              align="start"
+              spacing="none"
+              actions={<BackToHomeLink />}
+            />
+          </SectionWrapper>
 
           {/* Main Wizard Section */}
-          <section className="pt-[var(--section-related-gap)] pb-[var(--last-section-footer-gap)] bg-[var(--color-surface-subtle)]">
-            <div className="nashka-container space-y-[var(--section-subsection-gap)]">
+          <SectionWrapper
+            variant="beforeFooter"
+            surface="subtle"
+            layoutPattern="split"
+            divider={false}
+            className="pt-[var(--section-related-gap)] pb-[var(--last-section-footer-gap)]"
+          >
+            <SectionContent spacing="default">
               {/* Compact Reassuring Pre-Submission Notice */}
-              <aside
+              <NashkaCard
+                as="aside"
+                goldAccent
+                equalHeight={false}
+                testId="apply-pre-notice"
                 aria-label="معلومات أساسية قبل التقديم"
-                data-testid="apply-pre-notice"
-                className="rounded-[var(--radius-lg)] border border-[var(--color-gold-border)] bg-[var(--color-surface-canvas)] p-[var(--card-padding)] shadow-[var(--shadow-card)]"
               >
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-[var(--grid-gap-compact)] md:divide-x md:divide-x-reverse md:divide-[var(--color-border-hairline)]">
+                <SectionGrid
+                  preset="split-50-50"
+                  gap="compact"
+                  className="md:divide-x md:divide-x-reverse md:divide-[var(--color-border-hairline)]"
+                >
                   <div className="flex items-start gap-[12px]">
-                    <NashkaIcon icon={Info} size="md" tone="gold" className="shrink-0 mt-[2px]" />
+                    <NashkaIconBox icon={Info} size="md" tone="goldRing" shape="circle" />
                     <ul className="m-0 p-0 list-none flex-1 min-w-0 space-y-[var(--list-item-gap)] type-desc text-[var(--color-text-secondary)]">
                       <li className="text-[var(--color-text-primary)] font-semibold">
                         لبدء الإجراءات، أرفق{' '}
@@ -129,11 +144,7 @@ export function ApplyPage() {
                   </div>
 
                   <div className="pt-[12px] border-t border-[var(--color-border-hairline)] md:pt-0 md:border-t-0 md:pr-[24px] flex items-center sm:items-start gap-[12px]">
-                    <Fingerprint
-                      aria-hidden="true"
-                      className="w-[20px] h-[20px] text-[var(--color-primary)] shrink-0 sm:mt-[2px]"
-                      strokeWidth={1.9}
-                    />
+                    <NashkaIconBox icon={Fingerprint} size="md" tone="soft" shape="circle" />
                     <p className="m-0 flex-1 min-w-0 type-desc text-[var(--color-text-primary)]">
                       <span className="sm:hidden font-bold text-[var(--color-primary)]">
                         الحضور الشخصي مطلوب لتسجيل البصمة
@@ -146,14 +157,14 @@ export function ApplyPage() {
                       </span>
                     </p>
                   </div>
-                </div>
-              </aside>
+                </SectionGrid>
+              </NashkaCard>
 
               <VisaApplicationForm onOrderConfirmed={handleOrderConfirmed} />
-            </div>
-          </section>
+            </SectionContent>
+          </SectionWrapper>
         </div>
       )}
-    </CustomerLayout>
+    </PageLayout>
   );
 }

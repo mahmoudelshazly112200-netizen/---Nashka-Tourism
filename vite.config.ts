@@ -13,6 +13,9 @@ export default defineConfig(() => {
       dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(rootDir, '.'),
+        'firebase/app': '@firebase/app',
+        'firebase/auth': '@firebase/auth',
+        'firebase/firestore': '@firebase/firestore',
       },
     },
     build: {

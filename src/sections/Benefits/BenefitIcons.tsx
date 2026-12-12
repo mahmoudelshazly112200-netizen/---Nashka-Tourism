@@ -2,6 +2,7 @@ import React, { useId } from 'react';
 
 export type BenefitIconKey =
   | 'mobility'
+  | 'airport'
   | 'umrah'
   | 'no-medical'
   | 'no-sponsor'
@@ -112,6 +113,67 @@ export function MobilityRouteIcon({ className = 'w-14 h-14' }: BenefitIconProps)
         />
         <circle cx="41" cy="24.6" r="4.4" fill="#10145F" stroke="#FFFFFF" strokeWidth="1.4" />
         <circle cx="41" cy="24.6" r="1.6" fill="#F2C96B" />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * 2. المطارات الدولية — Ascending Jetliner over Sovereign Airport Horizon Arc & Runway Guide
+ */
+export function AirportEntryExitIcon({ className = 'w-14 h-14' }: BenefitIconProps) {
+  const uid = useId().replace(/:/g, '');
+  const planeRoyalId = `airportRoyal-${uid}`;
+  const runwayGoldId = `airportGold-${uid}`;
+
+  return (
+    <svg viewBox="0 0 80 80" fill="none" aria-hidden="true" className={className}>
+      <defs>
+        <linearGradient id={planeRoyalId} x1="20" y1="20" x2="60" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#232B9F" />
+          <stop offset="100%" stopColor="#10145F" />
+        </linearGradient>
+        <linearGradient id={runwayGoldId} x1="18" y1="54" x2="62" y2="54" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#C9A13B" />
+          <stop offset="50%" stopColor="#F2C96B" />
+          <stop offset="100%" stopColor="#C9A13B" />
+        </linearGradient>
+      </defs>
+
+      <NashkaIconOrbit accentX={19} accentY={21} />
+
+      {/* Golden International Horizon & Flight Trajectory */}
+      <path
+        d="M17.5 53.5C23.5 48.2 31.4 45.8 40 45.8C48.6 45.8 56.5 48.2 62.5 53.5"
+        stroke={`url(#${runwayGoldId})`}
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M22 59.5H58"
+        stroke="#DCE8F8"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M31 59.5H49"
+        stroke="#C9A13B"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeDasharray="4 4"
+      />
+
+      {/* Ascending Jetliner Silhouette */}
+      <g className="origin-center transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-1 group-hover:translate-x-0.5 group-hover:scale-[1.05] motion-reduce:transition-none motion-reduce:group-hover:transform-none">
+        <path
+          d="M57.8 23.2C59.4 23.2 60.5 24.4 59.8 25.9C58.8 28.2 55.6 31.2 51.4 33.4L44.2 37.2L40.5 49.4C40.2 50.4 39.1 50.9 38.2 50.4L36.2 49.4C35.5 49 35.2 48.2 35.4 47.4L37.4 39.2L30.2 42.4L27.6 46.2C27.1 46.9 26.1 47.1 25.4 46.7L24.1 46C23.4 45.6 23.1 44.8 23.4 44L25.1 39.5L21 37.6C20.2 37.2 19.9 36.2 20.4 35.4L21.3 34.1C21.8 33.4 22.8 33.2 23.6 33.5L28 35.4L33.2 31.4L25.4 26.8C24.6 26.3 24.4 25.3 25 24.5L26.2 22.9C26.7 22.2 27.6 22 28.4 22.3L41 27.6L48.4 24.4C51.6 23 55.2 23.2 57.8 23.2Z"
+          fill={`url(#${planeRoyalId})`}
+          stroke="#FFFFFF"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <circle cx="51.2" cy="27.2" r="1.5" fill="#F2C96B" />
+        <circle cx="46.4" cy="29.4" r="1.4" fill="#F2C96B" />
       </g>
     </svg>
   );
@@ -564,6 +626,7 @@ export function MedicalInsuranceIcon({ className = 'w-14 h-14' }: BenefitIconPro
 
 export const BENEFIT_ICON_MAP: Record<BenefitIconKey, React.FC<BenefitIconProps>> = {
   mobility: MobilityRouteIcon,
+  airport: AirportEntryExitIcon,
   umrah: KaabaUmrahIcon,
   'no-medical': NoMedicalCheckIcon,
   'no-sponsor': NoSponsorIcon,

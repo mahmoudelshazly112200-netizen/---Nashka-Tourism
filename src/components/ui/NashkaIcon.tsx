@@ -72,8 +72,9 @@ export function NashkaIcon({
   );
 }
 
-export type NashkaIconBoxSize = 'sm' | 'md' | 'lg';
-export type NashkaIconBoxTone = 'soft' | 'gold' | 'primary';
+export type NashkaIconBoxSize = 'sm' | 'md' | 'lg' | 'emblem';
+export type NashkaIconBoxTone = 'soft' | 'gold' | 'goldRing' | 'primary';
+export type NashkaIconBoxShape = 'circle' | 'rounded';
 
 interface NashkaIconBoxProps {
   icon: NashkaIconComponent;
@@ -81,6 +82,7 @@ interface NashkaIconBoxProps {
   iconSize?: NashkaIconSize;
   iconTone?: NashkaIconTone;
   tone?: NashkaIconBoxTone;
+  shape?: NashkaIconBoxShape;
   label?: string;
   className?: string;
 }
@@ -89,23 +91,28 @@ const BOX_SIZE_CLASSES: Record<NashkaIconBoxSize, string> = {
   sm: 'w-9 h-9',
   md: 'w-[var(--icon-box-sm)] h-[var(--icon-box-sm)]',
   lg: 'w-[var(--icon-box-md)] h-[var(--icon-box-md)]',
+  emblem: 'w-[52px] h-[52px] sm:w-[56px] sm:h-[56px]',
 };
 
 const BOX_TONE_CLASSES: Record<NashkaIconBoxTone, string> = {
-  soft: 'bg-[var(--comp-icon-box-bg)] border-[var(--color-border-hairline)]',
-  gold: 'bg-[var(--comp-icon-box-gold-bg)] border-[var(--comp-icon-box-gold-border)]',
-  primary: 'bg-[var(--color-primary)] border-[var(--color-primary)]',
+  soft: 'bg-[var(--comp-icon-box-bg)] border border-[var(--color-border-hairline)]',
+  gold: 'bg-[var(--comp-icon-box-gold-bg)] border border-[var(--comp-icon-box-gold-border)]',
+  goldRing:
+    'bg-[var(--color-surface-canvas)] border-[1.5px] border-[var(--color-gold)] shadow-[var(--shadow-gold-emblem)]',
+  primary: 'bg-[var(--color-primary)] border border-[var(--color-primary)]',
 };
 
 const DEFAULT_BOX_ICON_SIZE: Record<NashkaIconBoxSize, NashkaIconSize> = {
   sm: 'sm',
   md: 'md',
   lg: 'lg',
+  emblem: 'lg',
 };
 
 /**
  * NashkaIconBox
  * Unified icon container bound to Component Tokens (--comp-icon-box-*).
+ * Supports circular gold-ringed Nashka emblem (goldRing) and rounded containers.
  */
 export function NashkaIconBox({
   icon,
@@ -113,15 +120,22 @@ export function NashkaIconBox({
   iconSize,
   iconTone,
   tone = 'soft',
+  shape,
   label,
   className = '',
 }: NashkaIconBoxProps) {
   const resolvedIconTone: NashkaIconTone =
     iconTone ?? (tone === 'primary' ? 'white' : 'primary');
+  const resolvedShape: NashkaIconBoxShape =
+    shape ?? (tone === 'goldRing' || size === 'emblem' ? 'circle' : 'rounded');
+  const radiusClass =
+    resolvedShape === 'circle'
+      ? 'rounded-full'
+      : 'rounded-[var(--comp-icon-box-radius)]';
 
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-[var(--comp-icon-box-radius)] border shrink-0 select-none ${BOX_SIZE_CLASSES[size]} ${BOX_TONE_CLASSES[tone]} ${className}`}
+      className={`inline-flex items-center justify-center ${radiusClass} shrink-0 select-none ${BOX_SIZE_CLASSES[size]} ${BOX_TONE_CLASSES[tone]} ${className}`}
       aria-hidden={label ? undefined : 'true'}
     >
       <NashkaIcon

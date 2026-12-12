@@ -2,38 +2,44 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { FINAL_CTA_CONTENT } from '../../constants/content';
+import {
+  FeaturedCard,
+  SectionActions,
+  SectionWrapper,
+} from '../../components/layout';
 import { NashkaReveal } from '../../components/ui/NashkaReveal';
 import { trackCtaClick } from '../../tracking/trackingManager';
 
 export function FinalCtaSection() {
   return (
-    <section
+    <SectionWrapper
       id="final-cta"
-      dir="rtl"
-      aria-labelledby="final-cta-heading"
-      className="relative w-full bg-[var(--color-surface-canvas)] pt-[16px] pb-[32px] md:pt-[24px] md:pb-[48px] lg:pt-[24px] lg:pb-[56px] scroll-mt-[var(--section-scroll-margin)]"
+      variant="beforeFooter"
+      surface="subtle"
+      layoutPattern="centered"
+      divider={false}
+      ariaLabelledBy="final-cta-heading"
     >
-      <div className="nashka-container">
-        <NashkaReveal>
-          <div
-            data-testid="final-cta-card"
-            className="w-full max-w-[1120px] mx-auto rounded-[16px] py-[32px] px-[20px] md:py-[32px] md:px-[24px] lg:py-[40px] lg:px-[32px] flex flex-col items-center justify-center text-center"
-            style={{
-              background:
-                'linear-gradient(160deg, var(--color-primary-dark) 0%, var(--color-primary) 100%)',
-            }}
+      <NashkaReveal>
+        <FeaturedCard
+          as="div"
+          testId="final-cta-card"
+          padding="none"
+          equalHeight={false}
+          className="items-center justify-center text-center py-[32px] px-[20px] md:py-[36px] md:px-[28px] lg:py-[44px] lg:px-[36px]"
+        >
+          <h2
+            id="final-cta-heading"
+            className="m-0 type-section-h2 text-center font-cairo font-bold text-[24px] md:text-[28px] lg:text-[32px] leading-[1.3] text-[var(--color-text-inverse)]"
           >
-            <h2
-              id="final-cta-heading"
-              className="m-0 type-section-h2 font-cairo font-bold text-[24px] md:text-[28px] lg:text-[32px] leading-[1.3] text-[var(--color-text-inverse)]"
-            >
-              {FINAL_CTA_CONTENT.title}
-            </h2>
+            {FINAL_CTA_CONTENT.title}
+          </h2>
 
-            <p className="m-0 mt-[12px] font-cairo font-normal text-[14px] md:text-[15px] lg:text-[16px] leading-[1.6] text-[var(--royal-100)] max-w-[44ch]">
-              {FINAL_CTA_CONTENT.description}
-            </p>
+          <p className="m-0 mt-[12px] w-full max-w-[62ch] text-center font-cairo font-normal text-[14px] md:text-[15px] lg:text-[16px] leading-[1.6] text-[var(--royal-100)]">
+            {FINAL_CTA_CONTENT.description}
+          </p>
 
+          <SectionActions align="center" spacing="md" stackOnMobile={false}>
             <Link
               to="/apply"
               onClick={() =>
@@ -45,7 +51,7 @@ export function FinalCtaSection() {
                   target_path: '/apply',
                 })
               }
-              className="mt-[24px] group inline-flex items-center justify-center gap-[8px] w-full sm:w-[200px] lg:w-[220px] h-[48px] px-[24px] rounded-[12px] bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] active:bg-[var(--comp-btn-gold-bg-active)] text-[var(--comp-btn-gold-text)] font-cairo font-semibold text-[14px] md:text-[15px] lg:text-[16px] leading-[1.4] whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-white)]"
+              className="group inline-flex items-center justify-center gap-[8px] w-full sm:w-[200px] lg:w-[220px] min-h-[48px] px-[24px] rounded-[12px] bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] active:bg-[var(--comp-btn-gold-bg-active)] text-[var(--comp-btn-gold-text)] font-cairo font-semibold text-[14px] md:text-[15px] lg:text-[16px] leading-[1.4] whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-white)]"
             >
               <span>{FINAL_CTA_CONTENT.primaryCtaLabel}</span>
               <ArrowLeft
@@ -54,9 +60,9 @@ export function FinalCtaSection() {
                 aria-hidden="true"
               />
             </Link>
-          </div>
-        </NashkaReveal>
-      </div>
-    </section>
+          </SectionActions>
+        </FeaturedCard>
+      </NashkaReveal>
+    </SectionWrapper>
   );
 }

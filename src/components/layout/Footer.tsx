@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Mail, MessageCircle, Phone } from 'lucide-react';
 import { CONTACT_CONFIG } from '../../constants/brand';
 import { NashkaLogo } from '../ui/NashkaLogo';
+import { SectionContainer } from './SectionSystem';
 import { TRACKING_CONFIG } from '../../tracking/config';
 import { openConsentPreferences } from '../../tracking/consentManager';
 import {
@@ -24,8 +25,8 @@ export function Footer(_props: FooterProps) {
       dir="rtl"
       className="relative w-full bg-[var(--comp-footer-bg)] text-[var(--comp-footer-text)] font-cairo pt-[24px] pb-[84px] md:py-[24px] lg:py-[32px]"
     >
-      <div className="nashka-container">
-        <div className="w-full max-w-[1120px] mx-auto">
+      <SectionContainer>
+        <div className="w-full">
           {/* Row 1: Brand Identity + Direct Contact Channels */}
           <div
             data-testid="footer-main-row"
@@ -174,7 +175,7 @@ export function Footer(_props: FooterProps) {
             </div>
           </div>
         </div>
-      </div>
+      </SectionContainer>
     </footer>
   );
 }

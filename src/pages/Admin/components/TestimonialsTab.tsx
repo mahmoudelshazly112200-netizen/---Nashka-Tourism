@@ -22,7 +22,7 @@ import {
   validateTestimonialInput,
 } from '../../../services/testimonialService';
 import { Button } from '../../../components/ui/Button';
-import { NashkaIcon } from '../../../components/ui/NashkaIcon';
+import { NashkaIcon, NashkaIconBox } from '../../../components/ui/NashkaIcon';
 import { AdminDataTable, AdminTableColumn } from './AdminDataTable';
 import { AdminSlideOverDrawer } from './AdminSlideOverDrawer';
 
@@ -422,10 +422,10 @@ export function TestimonialsTab({
   return (
     <div className="space-y-5">
       {/* Top Header */}
-      <div className="bg-white rounded-2xl border border-[#DFE5EC] p-4 sm:p-6 space-y-4">
+      <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] p-4 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <NashkaIcon icon={MessageSquareQuote} size="lg" tone="primary" className="mt-0.5 shrink-0" />
+            <NashkaIconBox icon={MessageSquareQuote} size="md" tone="goldRing" shape="circle" className="mt-0.5 shrink-0" />
             <div>
               <h1 className="text-lg sm:text-xl font-bold text-[#1B1C54]">
                 إدارة آراء العملاء

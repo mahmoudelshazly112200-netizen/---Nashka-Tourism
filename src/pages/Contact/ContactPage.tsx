@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertCircle,
   ArrowLeft,
-  ArrowRight,
   Building2,
   CheckCircle2,
   FileSearch,
@@ -13,10 +13,20 @@ import {
   Send,
   ShieldCheck,
 } from 'lucide-react';
-import { CustomerLayout } from '../../components/layout/CustomerLayout';
+import {
+  BackToHomeLink,
+  NashkaCard,
+  PageLayout,
+  ResponsiveGrid,
+  SectionActions,
+  SectionContent,
+  SectionGrid,
+  SectionHeader,
+  SectionWrapper,
+} from '../../components/layout';
 import { Button } from '../../components/ui/Button';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/FormControls';
-import { NashkaIcon } from '../../components/ui/NashkaIcon';
+import { NashkaIconBox } from '../../components/ui/NashkaIcon';
 import { CONTACT_CONFIG, VISA_SERVICE_CONFIG } from '../../constants/brand';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import {
@@ -53,6 +63,10 @@ export function ContactPage() {
     message?: string;
   }>({});
   const [submittedWhatsappUrl, setSubmittedWhatsappUrl] = useState('');
+  const errorAlertRef = useRef<HTMLDivElement>(null);
+  const readyStatusRef = useRef<HTMLDivElement>(null);
+
+  const hasFormErrors = Object.values(errors).some(Boolean);
 
   const handleInquirySubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,6 +86,9 @@ export function ContactPage() {
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       setSubmittedWhatsappUrl('');
+      window.requestAnimationFrame(() => {
+        errorAlertRef.current?.focus();
+      });
       return;
     }
 
@@ -90,6 +107,9 @@ export function ContactPage() {
 
     const whatsappHref = CONTACT_CONFIG.getWhatsappHref(composedMessage);
     setSubmittedWhatsappUrl(whatsappHref);
+    window.requestAnimationFrame(() => {
+      readyStatusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
 
     trackWhatsAppClick({
       button_name: 'contact_page_form_whatsapp',
@@ -100,39 +120,34 @@ export function ContactPage() {
   };
 
   return (
-    <CustomerLayout>
+    <PageLayout>
       {/* Top Architectural Page Header */}
-      <section className="bg-[var(--color-surface-canvas)] text-[var(--color-text-primary)] py-[var(--hero-stage-pt)] border-b border-[var(--color-border-hairline)]">
-        <div className="nashka-container">
-          <div className="flex flex-wrap items-center justify-between gap-x-[16px] gap-y-[8px]">
-            <h1 className="m-0 type-page-h1 text-[var(--color-primary)]">
-              تواصل معنا
-            </h1>
-
-            <Link
-              to="/"
-              className="inline-flex items-center gap-[8px] type-btn-sm text-[var(--color-primary)] hover:text-[var(--color-gold-accessible)] min-h-[44px] px-[8px] -mx-[8px] rounded-[var(--radius-md)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
-            >
-              <NashkaIcon icon={ArrowRight} size="sm" tone="inherit" />
-              <span>العودة للرئيسية</span>
-            </Link>
-          </div>
-
-          <p className="m-0 mt-[var(--title-description-gap)] type-body-lg text-[var(--color-text-secondary)] max-w-2xl">
-            فريقنا متاح للرد على استفساراتك حول التأشيرة والمستندات ومواعيد البصمة عبر القنوات التالية
-          </p>
-        </div>
-      </section>
+      <SectionWrapper variant="compact" surface="canvas" className="py-[var(--hero-stage-pt)]">
+        <SectionHeader
+          as="h1"
+          title="تواصل معنا"
+          description="فريقنا متاح للرد على استفساراتك حول التأشيرة والمستندات ومواعيد البصمة عبر القنوات التالية"
+          align="start"
+          spacing="none"
+          actions={<BackToHomeLink />}
+        />
+      </SectionWrapper>
 
       {/* Main Content Stage */}
-      <section className="pt-[var(--section-related-gap)] pb-[var(--last-section-footer-gap)] bg-[var(--color-surface-subtle)]">
-        <div className="nashka-container space-y-[var(--section-subsection-gap)]">
+      <SectionWrapper
+        variant="beforeFooter"
+        surface="subtle"
+        layoutPattern="split"
+        divider={false}
+        className="pt-[var(--section-related-gap)] pb-[var(--last-section-footer-gap)]"
+      >
+        <SectionContent spacing="default">
           {/* 3 Direct Communication Channel Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-[var(--grid-gap)]">
+          <ResponsiveGrid cols={{ base: 1, md: 3 }} gap="default">
             {/* WhatsApp Channel */}
-            <article className="rounded-[var(--radius-lg)] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] shadow-[var(--shadow-card)] flex flex-col justify-between gap-[var(--card-content-gap)]">
+            <NashkaCard interactive padding="standard" className="justify-between gap-[var(--card-content-gap)]">
               <div>
-                <NashkaIcon icon={MessageCircle} size="lg" tone="gold" />
+                <NashkaIconBox icon={MessageCircle} size="lg" tone="goldRing" shape="circle" />
                 <h2 className="mt-[var(--card-icon-title-gap)] type-h3 text-[var(--color-primary)]">
                   واتساب المباشر
                 </h2>
@@ -167,12 +182,12 @@ export function ContactPage() {
               >
                 <span>مراسلة عبر واتساب</span>
               </Button>
-            </article>
+            </NashkaCard>
 
             {/* Phone Channel */}
-            <article className="rounded-[var(--radius-lg)] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] shadow-[var(--shadow-card)] flex flex-col justify-between gap-[var(--card-content-gap)]">
+            <NashkaCard interactive padding="standard" className="justify-between gap-[var(--card-content-gap)]">
               <div>
-                <NashkaIcon icon={Phone} size="lg" tone="primary" />
+                <NashkaIconBox icon={Phone} size="lg" tone="soft" shape="circle" />
                 <h2 className="mt-[var(--card-icon-title-gap)] type-h3 text-[var(--color-primary)]">
                   الاتصال الهاتفي
                 </h2>
@@ -205,12 +220,12 @@ export function ContactPage() {
               >
                 <span>اتصال مباشر الآن</span>
               </Button>
-            </article>
+            </NashkaCard>
 
             {/* Email Channel */}
-            <article className="rounded-[var(--radius-lg)] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] shadow-[var(--shadow-card)] flex flex-col justify-between gap-[var(--card-content-gap)]">
+            <NashkaCard interactive padding="standard" className="justify-between gap-[var(--card-content-gap)]">
               <div>
-                <NashkaIcon icon={Mail} size="lg" tone="primary" />
+                <NashkaIconBox icon={Mail} size="lg" tone="soft" shape="circle" />
                 <h2 className="mt-[var(--card-icon-title-gap)] type-h3 text-[var(--color-primary)]">
                   البريد الإلكتروني الرسمي
                 </h2>
@@ -242,114 +257,138 @@ export function ContactPage() {
               >
                 <span>إرسال بريد إلكتروني</span>
               </Button>
-            </article>
-          </div>
+            </NashkaCard>
+          </ResponsiveGrid>
 
           {/* Inquiry Form + Company Summary Split */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-[var(--grid-gap)] items-start">
+          <SectionGrid preset="split-58-42" gap="default" align="start">
             {/* Quick Direct Inquiry Form */}
-            <form
-              onSubmit={handleInquirySubmit}
-              noValidate
-              className="lg:col-span-7 rounded-[var(--radius-lg)] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] shadow-[var(--shadow-card)] space-y-[var(--form-gap)]"
-            >
-              <div className="border-b border-[var(--color-border-hairline)] pb-[16px]">
-                <h2 className="m-0 type-h3-panel text-[var(--color-primary)]">
-                  أرسل استفسارك مباشرة
-                </h2>
-                <p className="mt-[var(--title-description-gap)] type-desc text-[var(--color-text-secondary)]">
-                  اكتب بياناتك ورسالتك وسيتم تجهيزها وإرسالها فورًا لفريق نشكا عبر واتساب
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--form-gap)]">
-                <TextField
-                  label="الاسم الكامل"
-                  placeholder="أدخل اسمك الكامل"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  error={errors.fullName}
-                  requiredMark
-                />
-
-                <TextField
-                  label="رقم الهاتف أو الواتساب"
-                  type="tel"
-                  inputMode="tel"
-                  inputDir="ltr"
-                  placeholder="010XXXXXXXX"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  error={errors.phone}
-                  requiredMark
-                />
-              </div>
-
-              <SelectField
-                label="موضوع الاستفسار"
-                options={INQUIRY_TOPIC_OPTIONS}
-                value={topic}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setTopic(e.target.value)}
-              />
-
-              <TextAreaField
-                label="تفاصيل الاستفسار"
-                placeholder="اكتب استفسارك حول التأشيرة السياحية أو عدد المسافرين أو موعد السفر المقترح"
-                rows={4}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                error={errors.message}
-                requiredMark
-              />
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-[12px] pt-[var(--space-1)]">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  trailingIcon={Send}
-                  trailingIconClassName="text-[var(--color-gold)]"
-                >
-                  <span>تجهيز الاستفسار عبر واتساب</span>
-                </Button>
-              </div>
-
-              {submittedWhatsappUrl && (
-                <div
-                  role="status"
-                  className="rounded-[var(--radius-md)] bg-[var(--color-success-bg)] border border-[var(--color-success-border)] p-[16px] flex flex-col sm:flex-row sm:items-center justify-between gap-[12px]"
-                >
-                  <div className="flex items-start gap-[12px]">
-                    <CheckCircle2 className="w-5 h-5 text-[var(--color-success-text)] shrink-0 mt-0.5" aria-hidden="true" />
-                    <div>
-                      <p className="type-label text-[var(--color-text-primary)]">
-                        تم تجهيز رسالة استفسارك بنجاح
-                      </p>
-                      <p className="type-caption text-[var(--color-text-secondary)] mt-[4px]">
-                        اضغط على زر فتح واتساب لإرسال رسالتك الجاهزة مباشرة لفريق نشكا
-                      </p>
-                    </div>
-                  </div>
-                  <Button
-                    href={submittedWhatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    variant="whatsapp"
-                    size="sm"
-                    leadingIcon={MessageCircle}
-                    leadingIconClassName="text-[var(--color-gold)]"
-                  >
-                    <span>فتح واتساب</span>
-                  </Button>
+            <NashkaCard as="div" padding="standard" equalHeight={false} className="lg:col-span-7">
+              <form
+                onSubmit={handleInquirySubmit}
+                noValidate
+                className="space-y-[var(--form-gap)]"
+              >
+                <div className="border-b border-[var(--color-border-hairline)] pb-[16px]">
+                  <h2 className="m-0 type-h3-panel text-[var(--color-primary)]">
+                    أرسل استفسارك مباشرة
+                  </h2>
+                  <p className="mt-[var(--title-description-gap)] type-desc text-[var(--color-text-secondary)]">
+                    اكتب بياناتك ورسالتك وسيتم تجهيزها وإرسالها فورًا لفريق نشكا عبر واتساب
+                  </p>
                 </div>
-              )}
-            </form>
+
+                {hasFormErrors && (
+                  <div
+                    ref={errorAlertRef}
+                    tabIndex={-1}
+                    role="alert"
+                    className="rounded-[var(--radius-md)] border border-[var(--color-error-border)] bg-[var(--color-error-bg)] p-[14px] flex items-start gap-[10px] type-error text-[var(--color-error-text)] focus:outline-2 focus:outline-[var(--color-error-text)]"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>يرجى استكمال الحقول المطلوبة الموضحة أسفل النموذج</span>
+                  </div>
+                )}
+
+                <ResponsiveGrid cols={{ base: 1, sm: 2 }} gap="compact" equalHeight={false}>
+                  <TextField
+                    label="الاسم الكامل"
+                    placeholder="أدخل اسمك الكامل"
+                    value={fullName}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      if (errors.fullName) setErrors((prev) => ({ ...prev, fullName: undefined }));
+                    }}
+                    error={errors.fullName}
+                    requiredMark
+                  />
+
+                  <TextField
+                    label="رقم الهاتف أو الواتساب"
+                    type="tel"
+                    inputMode="tel"
+                    inputDir="ltr"
+                    placeholder="010XXXXXXXX"
+                    value={phone}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
+                    }}
+                    error={errors.phone}
+                    requiredMark
+                  />
+                </ResponsiveGrid>
+
+                <SelectField
+                  label="موضوع الاستفسار"
+                  options={INQUIRY_TOPIC_OPTIONS}
+                  value={topic}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setTopic(e.target.value)}
+                />
+
+                <TextAreaField
+                  label="تفاصيل الاستفسار"
+                  placeholder="اكتب استفسارك حول التأشيرة السياحية أو عدد المسافرين أو موعد السفر المقترح"
+                  rows={4}
+                  value={message}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                    if (errors.message) setErrors((prev) => ({ ...prev, message: undefined }));
+                  }}
+                  error={errors.message}
+                  requiredMark
+                />
+
+                <SectionActions align="start" spacing="none" className="pt-[var(--space-1)]">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="lg"
+                    trailingIcon={Send}
+                    trailingIconClassName="text-[var(--color-gold)]"
+                  >
+                    <span>تجهيز الاستفسار عبر واتساب</span>
+                  </Button>
+                </SectionActions>
+
+                {submittedWhatsappUrl && (
+                  <div
+                    ref={readyStatusRef}
+                    role="status"
+                    className="rounded-[var(--radius-md)] bg-[var(--color-success-bg)] border border-[var(--color-success-border)] p-[16px] flex flex-col sm:flex-row sm:items-center justify-between gap-[12px]"
+                  >
+                    <div className="flex items-start gap-[12px]">
+                      <CheckCircle2 className="w-5 h-5 text-[var(--color-success-text)] shrink-0 mt-0.5" aria-hidden="true" />
+                      <div>
+                        <p className="type-label text-[var(--color-text-primary)]">
+                          تم تجهيز رسالة استفسارك بنجاح
+                        </p>
+                        <p className="type-caption text-[var(--color-text-secondary)] mt-[4px]">
+                          اضغط على زر فتح واتساب لإرسال رسالتك الجاهزة مباشرة لفريق نشكا
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      href={submittedWhatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      variant="whatsapp"
+                      size="sm"
+                      leadingIcon={MessageCircle}
+                      leadingIconClassName="text-[var(--color-gold)]"
+                    >
+                      <span>فتح واتساب</span>
+                    </Button>
+                  </div>
+                )}
+              </form>
+            </NashkaCard>
 
             {/* Official Info & Helpful Self-Service Shortcuts */}
             <aside className="lg:col-span-5 space-y-[var(--grid-gap-compact)]">
-              <div className="rounded-[var(--radius-lg)] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] shadow-[var(--shadow-card)] space-y-[var(--card-content-gap)]">
+              <NashkaCard as="div" equalHeight={false} padding="standard" className="space-y-[var(--card-content-gap)]">
                 <div className="flex items-center gap-[10px] border-b border-[var(--color-border-hairline)] pb-[12px]">
-                  <NashkaIcon icon={Building2} size="md" tone="primary" />
+                  <NashkaIconBox icon={Building2} size="md" tone="goldRing" shape="circle" />
                   <div>
                     <h2 className="m-0 type-h3 text-[var(--color-primary)]">
                       بيانات نشكا للسياحة الرسمية
@@ -404,10 +443,10 @@ export function ContactPage() {
                     لموعد تساهيل حتى استلام التأشيرة
                   </p>
                 </div>
-              </div>
+              </NashkaCard>
 
               {/* Quick Self-Service Links */}
-              <div className="rounded-[var(--radius-lg)] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] shadow-[var(--shadow-card)] space-y-[var(--card-content-gap)]">
+              <NashkaCard as="div" equalHeight={false} padding="standard" className="space-y-[var(--card-content-gap)]">
                 <h2 className="m-0 type-h3 text-[var(--color-primary)]">
                   خدمات سريعة قد تهمك
                 </h2>
@@ -451,11 +490,11 @@ export function ContactPage() {
                     <ArrowLeft className="w-4 h-4 text-[var(--color-gold-accessible)] shrink-0" aria-hidden="true" />
                   </Link>
                 </div>
-              </div>
+              </NashkaCard>
             </aside>
-          </div>
-        </div>
-      </section>
-    </CustomerLayout>
+          </SectionGrid>
+        </SectionContent>
+      </SectionWrapper>
+    </PageLayout>
   );
 }

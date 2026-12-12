@@ -11,7 +11,15 @@ import {
 } from 'lucide-react';
 import { VISA_SERVICE_CONFIG } from '../../constants/brand';
 import { PRICING_SECTION_CONTENT } from '../../constants/content';
+import {
+  FeaturedCard,
+  NashkaCard,
+  SectionGrid,
+  SectionHeader,
+  SectionWrapper,
+} from '../../components/layout';
 import { formatEgpAmount } from '../../utils/formatters';
+import { NashkaIconBox } from '../../components/ui/NashkaIcon';
 import { NashkaReveal } from '../../components/ui/NashkaReveal';
 import { trackCtaClick } from '../../tracking/trackingManager';
 
@@ -29,34 +37,31 @@ export function PricingSection() {
   const formattedUmrahFee = formatEgpAmount(VISA_SERVICE_CONFIG.umrahBarcodeFeeEgp);
 
   return (
-    <section
+    <SectionWrapper
       id="pricing"
-      dir="rtl"
-      aria-labelledby="pricing-heading"
-      className="relative w-full bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)] border-b border-[var(--color-border-hairline)] pt-[32px] pb-[32px] md:pt-[40px] md:pb-[40px] lg:pt-[48px] lg:pb-[48px] scroll-mt-[var(--section-scroll-margin)]"
+      variant="primary"
+      surface="subtle"
+      layoutPattern="featured"
+      ariaLabelledBy="pricing-heading"
     >
-      <div className="nashka-container">
-        <NashkaReveal>
-          <h2
-            id="pricing-heading"
-            className="m-0 mb-[20px] md:mb-[24px] text-center font-cairo font-bold text-[24px] md:text-[28px] lg:text-[32px] leading-[1.3] text-[var(--color-primary)]"
-          >
-            {PRICING_SECTION_CONTENT.title}
-          </h2>
-        </NashkaReveal>
+      <SectionHeader
+        id="pricing-heading"
+        title={PRICING_SECTION_CONTENT.title}
+        align="center"
+        reveal
+      />
 
-        {/* Unified Commercial Block: Price Card (36%) + Included Services & Separate Fee (64%) */}
-        <NashkaReveal
-          delay={0.04}
-          className="w-full max-w-[1120px] mx-auto grid grid-cols-1 md:grid-cols-[minmax(0,36fr)_minmax(0,64fr)] gap-[12px] md:gap-[16px] lg:gap-[24px] items-stretch"
+      {/* Unified Commercial Block: Price Card (36%) + Included Services & Separate Fee (64%) */}
+      <NashkaReveal delay={0.04}>
+        <SectionGrid
+          preset="split-36-64"
+          gap="tight"
+          align="stretch"
         >
           {/* Right Column (36%): Focused Royal Navy Price Anchor */}
-          <article
-            className="rounded-[16px] border border-[var(--color-border-hairline)] text-[var(--color-text-inverse)] p-[24px] lg:p-[32px] flex flex-col items-center justify-center text-center"
-            style={{
-              background:
-                'linear-gradient(160deg, var(--color-primary-dark) 0%, var(--color-primary) 100%)',
-            }}
+          <FeaturedCard
+            padding="spacious"
+            className="items-center justify-center text-center"
           >
             <p className="m-0 font-cairo font-semibold text-[13px] md:text-[14px] leading-[1.4] text-[var(--color-gold-star)]">
               {PRICING_SECTION_CONTENT.packageEyebrow}
@@ -101,16 +106,16 @@ export function PricingSection() {
                 aria-hidden="true"
               />
             </Link>
-          </article>
+          </FeaturedCard>
 
           {/* Left Column (64%): Clean White Inclusions & Separate Fee Panel */}
-          <div className="w-full rounded-[16px] bg-[var(--color-surface-canvas)] border border-[var(--color-border-hairline)] p-[16px] md:p-[20px] lg:p-[24px] flex flex-col justify-between text-right">
+          <NashkaCard as="div" interactive padding="standard" className="justify-between">
             <div>
               <h3 className="m-0 mb-[16px] font-cairo font-bold text-[18px] md:text-[20px] leading-[1.35] text-[var(--color-primary-dark)]">
                 {PRICING_SECTION_CONTENT.inclusionsTitle}
               </h3>
 
-              {/* 6 Unboxed, Unnumbered Service Items in Clean 2x3 Grid */}
+              {/* 6 Service Items with Circular Gold-Ring Badges in Clean 2x3 Grid */}
               <div
                 data-testid="pricing-services-grid"
                 className="grid grid-cols-1 sm:grid-cols-2 gap-x-[24px] gap-y-[16px]"
@@ -121,12 +126,13 @@ export function PricingSection() {
                   return (
                     <div
                       key={id}
-                      className="flex items-center justify-start gap-[8px] text-right"
+                      className="flex items-center justify-start gap-[10px] text-right"
                     >
-                      <Icon
-                        aria-hidden="true"
-                        className="w-[20px] h-[20px] text-[var(--color-primary)] shrink-0"
-                        strokeWidth={1.8}
+                      <NashkaIconBox
+                        icon={Icon}
+                        size="sm"
+                        tone="goldRing"
+                        shape="circle"
                       />
                       <h4 className="m-0 font-cairo font-semibold text-[15px] lg:text-[16px] leading-[1.4] text-[var(--color-primary-dark)]">
                         {title}
@@ -160,14 +166,10 @@ export function PricingSection() {
                   </span>
                 </div>
               </div>
-
-              <p className="m-0 mt-[8px] font-cairo font-normal text-[13px] leading-[1.5] text-[var(--color-text-secondary)]">
-                {PRICING_SECTION_CONTENT.exclusionsNote}
-              </p>
             </div>
-          </div>
-        </NashkaReveal>
-      </div>
-    </section>
+          </NashkaCard>
+        </SectionGrid>
+      </NashkaReveal>
+    </SectionWrapper>
   );
 }

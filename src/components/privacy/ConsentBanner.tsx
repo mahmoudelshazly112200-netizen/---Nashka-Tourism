@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Shield, SlidersHorizontal, X } from 'lucide-react';
 import { TRACKING_CONFIG } from '../../tracking/config';
 import { Button } from '../ui/Button';
@@ -19,6 +19,7 @@ export function ConsentBanner() {
   const [modalOpen, setModalOpen] = useState(false);
   const [draftAnalytics, setDraftAnalytics] = useState<boolean>(consent.analytics);
   const [draftMarketing, setDraftMarketing] = useState<boolean>(consent.marketing);
+  const modalCloseRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const unsubConsent = subscribeConsent((nextState) => {
@@ -46,6 +47,7 @@ export function ConsentBanner() {
   useEffect(() => {
     if (!modalOpen) return;
 
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -55,9 +57,14 @@ export function ConsentBanner() {
       }
     };
     window.addEventListener('keydown', onKeyDown);
+    const rafId = window.requestAnimationFrame(() => {
+      modalCloseRef.current?.focus();
+    });
     return () => {
+      window.cancelAnimationFrame(rafId);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      previouslyFocused?.focus?.();
     };
   }, [modalOpen]);
 
@@ -200,6 +207,7 @@ export function ConsentBanner() {
               </div>
 
               <button
+                ref={modalCloseRef}
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="إغلاق نافذة التفضيلات"

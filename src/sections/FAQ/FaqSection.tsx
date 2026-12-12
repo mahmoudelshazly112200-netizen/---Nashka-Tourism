@@ -3,6 +3,12 @@ import { MessageCircle, Minus, Phone, Plus } from 'lucide-react';
 import { CONTACT_CONFIG } from '../../constants/brand';
 import { FAQ_ITEMS, FAQ_SECTION_CONTENT } from '../../constants/content';
 import { FaqItem } from '../../types/visa';
+import {
+  SectionActions,
+  SectionGrid,
+  SectionHeader,
+  SectionWrapper,
+} from '../../components/layout';
 import { NashkaReveal } from '../../components/ui/NashkaReveal';
 import {
   trackPhoneClick,
@@ -137,80 +143,81 @@ export function FaqSection() {
   };
 
   return (
-    <section
+    <SectionWrapper
       id="faq"
-      dir="rtl"
-      aria-labelledby="faq-heading"
-      className="relative w-full bg-[var(--color-surface-canvas)] text-[var(--color-text-primary)] pt-[32px] pb-[32px] md:pt-[40px] md:pb-[40px] lg:pt-[48px] lg:pb-[48px] scroll-mt-[var(--section-scroll-margin)]"
+      variant="primary"
+      surface="canvas"
+      layoutPattern="accordion"
+      divider={false}
+      ariaLabelledBy="faq-heading"
     >
-      <div className="nashka-container">
-        <NashkaReveal>
-          <h2
-            id="faq-heading"
-            className="m-0 mb-[20px] md:mb-[24px] text-center font-cairo font-bold text-[24px] md:text-[28px] lg:text-[32px] leading-[1.3] text-[var(--color-primary)]"
-          >
-            {FAQ_SECTION_CONTENT.title}
-          </h2>
-        </NashkaReveal>
+      <SectionHeader
+        id="faq-heading"
+        title={FAQ_SECTION_CONTENT.title}
+        align="center"
+        reveal
+      />
 
-        {/* Unnumbered Two-Column Accordion (All Closed Initially, Single Active Row) */}
-        <NashkaReveal delay={0.04}>
-          <div
-            data-testid="faq-grid"
-            className="w-full max-w-[1120px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-x-[24px] lg:gap-x-[32px] gap-y-0 items-start"
-          >
-            <div className="border-t border-b border-[var(--color-border-hairline)] divide-y divide-[var(--color-border-hairline)]">
-              {firstColumn.map((item) => renderRow(item))}
-            </div>
-            <div className="border-b md:border-t border-[var(--color-border-hairline)] divide-y divide-[var(--color-border-hairline)]">
-              {secondColumn.map((item) => renderRow(item))}
-            </div>
+      {/* Unnumbered Two-Column Accordion (All Closed Initially, Single Active Row) */}
+      <NashkaReveal delay={0.04}>
+        <SectionGrid
+          preset="accordion-2"
+          gap="relaxed"
+          align="start"
+          testId="faq-grid"
+          className="gap-x-[24px] lg:gap-x-[32px] gap-y-0"
+        >
+          <div className="border-t border-b border-[var(--color-border-hairline)] divide-y divide-[var(--color-border-hairline)]">
+            {firstColumn.map((item) => renderRow(item))}
           </div>
-        </NashkaReveal>
-
-        {/* Quiet Secondary Support Group */}
-        <div className="mt-[28px] md:mt-[32px] text-center">
-          <p className="m-0 mb-[12px] font-cairo font-semibold text-[15px] text-[var(--color-text-secondary)]">
-            {FAQ_SECTION_CONTENT.supportPrompt}
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-[12px]">
-            <a
-              href={CONTACT_CONFIG.getWhatsappHref()}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() =>
-                trackWhatsAppClick({
-                  button_name: 'faq_whatsapp_contact',
-                  button_location: 'faq_support_bar',
-                  section_name: 'faq',
-                  event_source: 'faq_section',
-                })
-              }
-              className="min-h-[44px] min-w-[140px] px-[20px] rounded-[12px] bg-[var(--color-surface-subtle)] hover:bg-[var(--color-sky-surface)] text-[var(--color-primary)] border border-[var(--color-border-hairline)] hover:border-[var(--color-primary)] font-cairo font-semibold text-[14px] inline-flex items-center justify-center gap-[8px] whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
-            >
-              <MessageCircle className="w-[17px] h-[17px] text-[var(--color-primary)] shrink-0" aria-hidden="true" />
-              <span>{FAQ_SECTION_CONTENT.whatsappLabel}</span>
-            </a>
-
-            <a
-              href={CONTACT_CONFIG.getPhoneHref()}
-              onClick={() =>
-                trackPhoneClick({
-                  button_name: 'faq_phone_request',
-                  button_location: 'faq_support_bar',
-                  section_name: 'faq',
-                  event_source: 'faq_section',
-                })
-              }
-              className="min-h-[44px] min-w-[140px] px-[20px] rounded-[12px] bg-[var(--color-surface-canvas)] hover:bg-[var(--color-surface-subtle)] text-[var(--color-primary-dark)] border border-[var(--color-border-hairline)] hover:border-[var(--color-primary)] font-cairo font-semibold text-[14px] inline-flex items-center justify-center gap-[8px] whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
-            >
-              <Phone className="w-[17px] h-[17px] text-[var(--color-primary)] shrink-0" aria-hidden="true" />
-              <span>{FAQ_SECTION_CONTENT.phoneLabel}</span>
-            </a>
+          <div className="border-b md:border-t border-[var(--color-border-hairline)] divide-y divide-[var(--color-border-hairline)]">
+            {secondColumn.map((item) => renderRow(item))}
           </div>
-        </div>
+        </SectionGrid>
+      </NashkaReveal>
+
+      {/* Quiet Secondary Support Group */}
+      <div className="mt-[28px] md:mt-[32px] text-center">
+        <p className="m-0 mb-[12px] font-cairo font-semibold text-[15px] text-[var(--color-text-secondary)]">
+          {FAQ_SECTION_CONTENT.supportPrompt}
+        </p>
+
+        <SectionActions align="center" spacing="none" stackOnMobile={false}>
+          <a
+            href={CONTACT_CONFIG.getWhatsappHref()}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() =>
+              trackWhatsAppClick({
+                button_name: 'faq_whatsapp_contact',
+                button_location: 'faq_support_bar',
+                section_name: 'faq',
+                event_source: 'faq_section',
+              })
+            }
+            className="min-h-[44px] min-w-[140px] px-[20px] rounded-[12px] bg-[var(--color-surface-subtle)] hover:bg-[var(--color-sky-surface)] text-[var(--color-primary)] border border-[var(--color-border-hairline)] hover:border-[var(--color-primary)] font-cairo font-semibold text-[14px] inline-flex items-center justify-center gap-[8px] whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+          >
+            <MessageCircle className="w-[17px] h-[17px] text-[var(--color-primary)] shrink-0" aria-hidden="true" />
+            <span>{FAQ_SECTION_CONTENT.whatsappLabel}</span>
+          </a>
+
+          <a
+            href={CONTACT_CONFIG.getPhoneHref()}
+            onClick={() =>
+              trackPhoneClick({
+                button_name: 'faq_phone_request',
+                button_location: 'faq_support_bar',
+                section_name: 'faq',
+                event_source: 'faq_section',
+              })
+            }
+            className="min-h-[44px] min-w-[140px] px-[20px] rounded-[12px] bg-[var(--color-surface-canvas)] hover:bg-[var(--color-surface-subtle)] text-[var(--color-primary-dark)] border border-[var(--color-border-hairline)] hover:border-[var(--color-primary)] font-cairo font-semibold text-[14px] inline-flex items-center justify-center gap-[8px] whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+          >
+            <Phone className="w-[17px] h-[17px] text-[var(--color-primary)] shrink-0" aria-hidden="true" />
+            <span>{FAQ_SECTION_CONTENT.phoneLabel}</span>
+          </a>
+        </SectionActions>
       </div>
-    </section>
+    </SectionWrapper>
   );
 }

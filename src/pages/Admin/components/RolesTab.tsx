@@ -24,7 +24,7 @@ import {
   StaffDirectoryEntry,
 } from '../../../types/admin';
 import { Button } from '../../../components/ui/Button';
-import { NashkaIcon } from '../../../components/ui/NashkaIcon';
+import { NashkaIcon, NashkaIconBox } from '../../../components/ui/NashkaIcon';
 import { AdminSlideOverDrawer } from './AdminSlideOverDrawer';
 
 interface RolesTabProps {
@@ -118,10 +118,10 @@ export function RolesTab({
   return (
     <div className="space-y-6">
       {/* Section 1: Team Management */}
-      <div className="bg-white rounded-2xl border border-[#DFE5EC] overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] overflow-hidden">
         <div className="p-4 sm:p-6 border-b border-[#DFE5EC] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <NashkaIcon icon={Users} size="lg" tone="primary" className="mt-0.5 shrink-0" />
+            <NashkaIconBox icon={Users} size="md" tone="goldRing" shape="circle" className="mt-0.5 shrink-0" />
             <div>
               <h1 className="text-lg sm:text-xl font-bold text-[#1B1C54]">
                 فريق العمل والصلاحيات
@@ -330,7 +330,7 @@ export function RolesTab({
             {filteredStaff.map((entry) => (
               <div
                 key={entry.staffKey}
-                className="p-4 rounded-xl border border-[#DFE5EC] bg-white space-y-3"
+                className="p-4 rounded-xl border border-[#DFE5EC] hover:border-[#C9A13B] shadow-[var(--shadow-card)] bg-white space-y-3 transition-colors"
               >
                 <div>
                   <p className="text-sm font-bold text-[#161616]">{entry.displayName}</p>
@@ -406,12 +406,15 @@ export function RolesTab({
       </div>
 
       {/* Section 2: Permissions Matrix */}
-      <div className="bg-white rounded-2xl border border-[#DFE5EC] overflow-hidden">
-        <div className="p-4 sm:p-6 border-b border-[#DFE5EC]">
-          <h2 className="text-lg sm:text-xl font-bold text-[#1B1C54]">مصفوفة الصلاحيات</h2>
-          <p className="text-xs sm:text-sm text-[#4B5565] mt-0.5">
-            توزيع الصلاحيات المعتمد لكل دور وظيفي داخل مركز العمليات والخادم.
-          </p>
+      <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] overflow-hidden">
+        <div className="p-4 sm:p-6 border-b border-[#DFE5EC] flex items-start gap-3">
+          <NashkaIconBox icon={Shield} size="md" tone="goldRing" shape="circle" className="mt-0.5 shrink-0" />
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-[#1B1C54]">مصفوفة الصلاحيات</h2>
+            <p className="text-xs sm:text-sm text-[#4B5565] mt-0.5">
+              توزيع الصلاحيات المعتمد لكل دور وظيفي داخل مركز العمليات والخادم.
+            </p>
+          </div>
         </div>
 
         {/* Desktop Matrix Table */}
