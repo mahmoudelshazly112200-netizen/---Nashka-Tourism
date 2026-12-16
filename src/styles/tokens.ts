@@ -99,6 +99,26 @@ export const NASHKA_CSS_VAR_REFS = {
   heroAmbient: 'var(--gradient-hero-ambient)',
   heroH1Size: 'var(--hero-h1-size)',
   heroBtnH: 'var(--hero-btn-h)',
+  btnRadius: 'var(--nk-btn-radius)',
+  btnHeightMd: 'var(--nk-btn-h-md)',
+  btnHeightLg: 'var(--nk-btn-h-lg)',
+  btnIconSize: 'var(--nk-btn-icon-size)',
+  btnGap: 'var(--nk-btn-gap)',
+  btnPrimaryGradient: 'var(--comp-btn-primary-gradient)',
+  btnGoldGradient: 'var(--comp-btn-gold-gradient)',
+  gradientPrimary: 'var(--gradient-primary)',
+  gradientGold: 'var(--gradient-gold)',
+  ringFocus: 'var(--ring-focus)',
+  duotoneStroke: 'var(--nk-duotone-stroke)',
+  duotoneFill: 'var(--nk-duotone-fill)',
+  duotoneAccent: 'var(--nk-duotone-accent)',
+  iconStd: 'var(--nk-icon-std)',
+  iconSection: 'var(--nk-icon-section)',
+  iconContainerSm: 'var(--nk-icon-container-sm)',
+  iconContainerMd: 'var(--nk-icon-container-md)',
+  iconContainerLg: 'var(--nk-icon-container-lg)',
+  iconContainerBg: 'var(--nk-icon-container-bg)',
+  motionBtnTransition: 'var(--nk-motion-btn-transition)',
 } as const;
 
 export const NASHKA_BREAKPOINTS = {
@@ -117,7 +137,7 @@ export const NASHKA_BREAKPOINTS = {
 } as const;
 
 export const NASHKA_AUDIT_VIEWPORTS = [
-  320, 360, 375, 390, 414, 430, 768, 1024, 1280, 1440, 1920,
+  320, 360, 375, 390, 414, 430, 600, 768, 820, 1024, 1280, 1366, 1440, 1536, 1920, 2560,
 ] as const;
 
 export const NASHKA_SPACING_SCALE = {
@@ -160,17 +180,75 @@ export const NASHKA_MOTION = {
 
 export const NASHKA_HERO_TOKENS = {
   h1SizePx: {
-    mobileXs: 30,
+    mobileXs: 28,
     mobile: 32,
-    tablet: 42,
-    laptop: 46,
-    desktop: 50,
-    wide: 52,
+    tablet: 36,
+    laptop: 48,
+    desktop: 48,
+    wide: 48,
   },
   btnHeightPx: {
     mobile: 48,
-    tablet: 52,
+    tablet: 50,
+    desktop: 52,
   },
+} as const;
+
+export const NASHKA_BUTTON_TOKENS = {
+  variants: ['primary', 'secondary', 'premium', 'ghost', 'floating', 'icon'] as const,
+  heightPx: {
+    md: 48,
+    lg: 56,
+  },
+  radiusPx: 14,
+  fontWeight: 700,
+  iconSizePx: 20,
+  gapPx: 8,
+  mobileFullWidth: true,
+} as const;
+
+export const NASHKA_ICON_TOKENS = {
+  systemName: 'NASHKA Soft Duotone Icons' as const,
+  gridPx: 24,
+  strokeWidthPx: 2,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+  sizesPx: {
+    standard: 24,
+    sectionMin: 32,
+    sectionMax: 40,
+  },
+  containerPx: {
+    sm: 48,
+    md: 56,
+    lg: 64,
+  },
+  categories: [
+    'Trust Icons',
+    'Visa Icons',
+    'Benefits Icons',
+    'Document Icons',
+    'Process Icons',
+    'Payment Icons',
+    'Travel Icons',
+    'Navigation Icons',
+  ] as const,
+} as const;
+
+export const NASHKA_MICRO_INTERACTIONS = {
+  hoverLiftPx: -2,
+  pressScale: 0.975,
+  arrowNudgeRtlPx: -4,
+  respectsReducedMotion: true,
+} as const;
+
+export const NASHKA_SIGNATURE_SHAPES = {
+  notchSizePx: 14,
+  bentoRadiusVar: 'var(--nk-bento-radius)',
+  arcStrokeVar: 'var(--nk-shape-arc-stroke)',
+  arcGoldVar: 'var(--nk-shape-arc-gold)',
+  waypointRingVar: 'var(--nk-shape-waypoint-ring)',
+  arcDurationMs: 380,
 } as const;
 
 export const NASHKA_DESIGN_TOKENS = {
@@ -182,25 +260,26 @@ export const NASHKA_DESIGN_TOKENS = {
   zIndex: NASHKA_Z_INDEX,
   motion: NASHKA_MOTION,
   hero: NASHKA_HERO_TOKENS,
+  buttons: NASHKA_BUTTON_TOKENS,
+  icons: NASHKA_ICON_TOKENS,
+  microInteractions: NASHKA_MICRO_INTERACTIONS,
+  signatureShapes: NASHKA_SIGNATURE_SHAPES,
   layout: {
     maxContentWidthPx: 1280,
     containerPaddingPx: {
-      mobileXs: 12,
       mobile: 16,
-      mobileWide: 24,
-      tablet: 32,
-      laptop: 40,
-      desktop: 48,
-      wide: 64,
+      tablet: 24,
+      laptop: 32,
+      desktop: 32,
     },
     sectionGapPx: { mobile: 48, tablet: 64, desktop: 80 },
     relatedSectionGapPx: { mobile: 32, tablet: 40, desktop: 48 },
-    compactSectionGapPx: { mobile: 24, tablet: 32, desktop: 32 },
+    compactSectionGapPx: { mobile: 24, tablet: 24, desktop: 32 },
   },
   grid: {
-    mobile: { columns: 4, gutterPx: 16, minGutterPx: 12 },
-    tablet: { columns: 8, gutterPx: 20, minGutterPx: 16 },
-    desktop: { columns: 12, gutterPx: 24, minGutterPx: 20, maxContentWidthPx: 1280 },
+    mobile: { columns: 4, gutterPx: 16, minGutterPx: 16 },
+    tablet: { columns: 8, gutterPx: 20, minGutterPx: 20 },
+    desktop: { columns: 12, gutterPx: 24, minGutterPx: 24, maxContentWidthPx: 1280 },
   },
   typography: {
     arabicFont: 'Cairo',
@@ -209,19 +288,19 @@ export const NASHKA_DESIGN_TOKENS = {
     weights: [400, 600, 700] as const,
     lineHeights: {
       h1: 1.25,
-      pageH1: 1.28,
+      pageH1: 1.25,
       h2: 1.35,
       h3: 1.4,
       h4: 1.4,
       short: 1.5,
-      body: 1.65,
+      body: 1.7,
       button: 1.4,
       caption: 1.5,
       badge: 1.25,
       numeral: 1.15,
     },
     h3LineHeight: 1.4,
-    minStepBadgeFontPx: 14,
+    minStepBadgeFontPx: 13,
     minReadableFontPx: 12,
     mobileInputFontPx: 16,
     proseMaxWidth: '44rem',

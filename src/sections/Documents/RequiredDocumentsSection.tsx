@@ -1,27 +1,46 @@
 import React from 'react';
-import { Info } from 'lucide-react';
-import {
-  NashkaCard,
-  SectionGrid,
-  SectionHeader,
-  SectionWrapper,
-} from '../../components/layout';
+import { DocInfoDuotoneIcon } from '../../components/ui/NashkaDuotoneIcons';
+import { SectionHeader, SectionWrapper } from '../../components/layout';
 import { NashkaReveal } from '../../components/ui/NashkaReveal';
 import {
   REQUIRED_DOCUMENTS_CARDS,
   REQUIRED_DOCUMENTS_SECTION_CONTENT,
 } from '../../constants/content';
 import {
-  BankStatementIcon,
-  PassportDocumentIcon,
-  PersonalPhotoIcon,
-} from '../../components/ui/DocumentIcons';
+  BankStatementArtwork,
+  PassportDocumentArtwork,
+  PersonalPhotoArtwork,
+} from './DocumentArtworks';
+import {
+  SignatureCornerOrbit,
+  SignatureDossierBridge,
+} from '../../components/ui/NashkaSignatureShapes';
 
-const DOC_ICON_MAP = {
-  passport: PassportDocumentIcon,
-  photo: PersonalPhotoIcon,
-  bank: BankStatementIcon,
+const DOC_ARTWORK_MAP = {
+  passport: PassportDocumentArtwork,
+  photo: PersonalPhotoArtwork,
+  bank: BankStatementArtwork,
 } as const;
+
+const NUMERIC_TOKEN_REGEX = /(\d+(?:,\d+)*(?:×\d+)?)/g;
+
+function renderWithTabularNumerals(text: string) {
+  return text.split(NUMERIC_TOKEN_REGEX).map((part, idx) => {
+    if (!part) return null;
+    if (/^\d+(?:,\d+)*(?:×\d+)?$/.test(part)) {
+      return (
+        <bdi
+          key={`num-${idx}`}
+          dir="ltr"
+          className="font-nums font-semibold text-[var(--color-primary-dark)] inline-block [unicode-bidi:isolate]"
+        >
+          {part}
+        </bdi>
+      );
+    }
+    return <React.Fragment key={`txt-${idx}`}>{part}</React.Fragment>;
+  });
+}
 
 export function RequiredDocumentsSection() {
   const startStageDocs = REQUIRED_DOCUMENTS_CARDS.filter((doc) => !doc.isBiometricOnly);
@@ -33,104 +52,98 @@ export function RequiredDocumentsSection() {
       variant="primary"
       surface="subtle"
       layoutPattern="split"
+      className="nashka-documents"
       ariaLabelledBy="documents-heading"
     >
       <SectionHeader
         id="documents-heading"
         title={REQUIRED_DOCUMENTS_SECTION_CONTENT.title}
         align="center"
+        headingVariant="featured"
+        goldRule
         reveal
       />
 
-      {/* Balanced Two-Stage Layout: Stage 1 (55% Start) + Stage 2 (45% Biometric) */}
+      {/* Two-Stage Chronological Architectural Dossier: Start Application (7fr) + Biometric Appointment (5fr) */}
       <NashkaReveal delay={0.04}>
-        <SectionGrid
-          preset="split-55-45"
-          gap="tight"
-          align="stretch"
+        <div
+          dir="rtl"
+          data-testid="documents-stages"
+          className="docs-stages"
         >
-          {/* Stage 1: Upon Application Start */}
-          <NashkaCard as="div" interactive padding="standard">
-            <h3 className="m-0 mb-[16px] md:mb-[20px] font-cairo font-bold text-[18px] md:text-[20px] leading-[1.35] text-[var(--color-primary)]">
-              {REQUIRED_DOCUMENTS_SECTION_CONTENT.startStageTitle}
-            </h3>
+          {/* Stage 1: Required Upon Application Start */}
+          <article className="doc-stage doc-stage--start">
+            <header className="doc-stage__head">
+              <span className="doc-stage__bar" aria-hidden="true" />
+              <h3 className="doc-stage__title">
+                {REQUIRED_DOCUMENTS_SECTION_CONTENT.startStageTitle}
+              </h3>
+            </header>
 
-            <ul className="m-0 p-0 list-none flex flex-col gap-[16px]">
+            <ul className="doc-stage__grid">
               {startStageDocs.map(({ id, title, description, iconKey }) => {
-                const Icon = DOC_ICON_MAP[iconKey];
+                const Artwork = DOC_ARTWORK_MAP[iconKey];
 
                 return (
-                  <li
-                    key={id}
-                    className="py-[8px] flex items-center justify-start gap-[12px] text-right"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="w-[44px] h-[44px] rounded-full bg-[var(--color-surface-canvas)] border-[1.5px] border-[var(--color-gold)] shadow-[var(--shadow-gold-emblem)] flex items-center justify-center shrink-0"
-                    >
-                      <Icon
-                        aria-hidden="true"
-                        className="w-[22px] h-[22px] text-[var(--color-primary)] shrink-0"
-                        strokeWidth={1.8}
-                      />
-                    </span>
+                  <li key={id} className="doc-specimen">
+                    <div className="doc-specimen__plinth">
+                      <Artwork className="doc-specimen__svg" />
+                    </div>
 
-                    <div className="min-w-0 text-right">
-                      <h4 className="m-0 font-cairo font-semibold text-[15px] md:text-[16px] leading-[1.4] text-[var(--color-text-primary)]">
-                        {title}
-                      </h4>
-                      <p className="m-0 mt-[2px] font-cairo font-normal text-[14px] leading-[1.5] text-[var(--color-text-secondary)]">
-                        {description}
+                    <div className="doc-specimen__copy">
+                      <h4 className="doc-specimen__title">{title}</h4>
+                      <p className="doc-specimen__desc">
+                        {renderWithTabularNumerals(description)}
                       </p>
                     </div>
                   </li>
                 );
               })}
             </ul>
-          </NashkaCard>
+          </article>
 
-          {/* Stage 2: Upon Biometric Appointment */}
-          <NashkaCard as="article" interactive padding="standard" className="justify-start">
-            <h3 className="m-0 mb-[16px] md:mb-[20px] font-cairo font-bold text-[18px] md:text-[20px] leading-[1.35] text-[var(--color-primary)]">
-              {REQUIRED_DOCUMENTS_SECTION_CONTENT.biometricStageTitle}
-            </h3>
+          <SignatureDossierBridge className="docs-stages__bridge" />
 
-            {biometricDoc && (
-              <div className="py-[8px] flex items-center justify-start gap-[12px]">
-                <span
-                  aria-hidden="true"
-                  className="w-[44px] h-[44px] rounded-full bg-[var(--color-surface-canvas)] border-[1.5px] border-[var(--color-gold)] shadow-[var(--shadow-gold-emblem)] flex items-center justify-center shrink-0"
-                >
-                  <BankStatementIcon
-                    aria-hidden="true"
-                    className="w-[22px] h-[22px] text-[var(--color-primary)] shrink-0"
-                    strokeWidth={1.8}
-                  />
-                </span>
+          {/* Stage 2: Required Later at Biometric Appointment */}
+          {biometricDoc && (
+            <article className="doc-stage doc-stage--biometric">
+              <SignatureCornerOrbit className="doc-stage__orbit" />
+              <header className="doc-stage__head">
+                <span className="doc-stage__bar doc-stage__bar--gold" aria-hidden="true" />
+                <h3 className="doc-stage__title">
+                  {REQUIRED_DOCUMENTS_SECTION_CONTENT.biometricStageTitle}
+                </h3>
+              </header>
 
-                <div className="min-w-0 text-right">
-                  <h4 className="m-0 font-cairo font-semibold text-[15px] md:text-[16px] leading-[1.4] text-[var(--color-text-primary)]">
-                    {biometricDoc.title}
-                  </h4>
-                  <p className="m-0 mt-[2px] font-cairo font-normal text-[14px] leading-[1.5] text-[var(--color-text-secondary)]">
-                    {biometricDoc.description}
-                  </p>
+              <div className="doc-stage__biometric-body">
+                <div className="doc-specimen doc-specimen--bank">
+                  <div className="doc-specimen__plinth doc-specimen__plinth--bank">
+                    <BankStatementArtwork className="doc-specimen__svg doc-specimen__svg--bank" />
+                  </div>
+
+                  <div className="doc-specimen__copy">
+                    <h4 className="doc-specimen__title">
+                      {renderWithTabularNumerals(biometricDoc.title)}
+                    </h4>
+                    <p className="doc-specimen__desc">
+                      {renderWithTabularNumerals(biometricDoc.description)}
+                    </p>
+                  </div>
                 </div>
               </div>
-            )}
 
-            <div className="mt-[16px] flex items-start gap-[8px]">
-              <Info
-                aria-hidden="true"
-                className="w-[16px] h-[16px] text-[var(--color-primary)] shrink-0 mt-[3px]"
-                strokeWidth={1.8}
-              />
-              <p className="m-0 font-cairo font-normal text-[13px] md:text-[14px] leading-[1.5] text-[var(--color-text-secondary)]">
-                {REQUIRED_DOCUMENTS_SECTION_CONTENT.biometricExplanatoryNote}
-              </p>
-            </div>
-          </NashkaCard>
-        </SectionGrid>
+              <div className="doc-stage__note">
+                <DocInfoDuotoneIcon
+                  aria-hidden="true"
+                  className="doc-stage__note-icon"
+                />
+                <p className="doc-stage__note-text">
+                  {REQUIRED_DOCUMENTS_SECTION_CONTENT.biometricExplanatoryNote}
+                </p>
+              </div>
+            </article>
+          )}
+        </div>
       </NashkaReveal>
     </SectionWrapper>
   );

@@ -1,19 +1,9 @@
 import React, { useState } from 'react';
 import {
-  ArrowLeft,
-  Calendar,
   ChevronDown,
-  Clock,
   Crown,
-  FileCheck2,
   Fingerprint,
-  Globe,
-  Info,
-  MessageCircle,
-  Phone,
   PlaneLanding,
-  Repeat,
-  ShieldCheck,
   UserCheck,
 } from 'lucide-react';
 import {
@@ -35,6 +25,19 @@ import {
 import { FaqAccordion } from '../../components/faq/FaqAccordion';
 import { PreEligibilityModal } from '../../components/evisa/PreEligibilityModal';
 import { Button } from '../../components/ui/Button';
+import {
+  BenefitMobilityDuotoneIcon,
+  DocInfoDuotoneIcon,
+  NavArrowRtlDuotoneIcon,
+  NavPhoneDuotoneIcon,
+  NavWhatsappDuotoneIcon,
+  PaymentShieldDuotoneIcon,
+  ProcessIssuedDuotoneIcon,
+  TrustShieldDuotoneIcon,
+  VisaEntriesDuotoneIcon,
+  VisaTimerDuotoneIcon,
+  VisaValidityDuotoneIcon,
+} from '../../components/ui/NashkaDuotoneIcons';
 import { NashkaIcon, NashkaIconBox } from '../../components/ui/NashkaIcon';
 import { NashkaReveal } from '../../components/ui/NashkaReveal';
 import { CONTACT_CONFIG } from '../../constants/brand';
@@ -54,13 +57,12 @@ import {
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { EligibilityTrackId } from '../../utils/eligibility';
 import { formatEgpAmount } from '../../utils/formatters';
-import { ArrowRtlLineIcon } from '../../sections/Hero/HeroIcons';
 
 const OVERVIEW_ICONS = {
-  calendar: Calendar,
-  clock: Clock,
-  repeat: Repeat,
-  globe: Globe,
+  calendar: VisaValidityDuotoneIcon,
+  clock: VisaTimerDuotoneIcon,
+  repeat: VisaEntriesDuotoneIcon,
+  globe: BenefitMobilityDuotoneIcon,
 } as const;
 
 export function ElectronicTouristVisaPage() {
@@ -75,7 +77,7 @@ export function ElectronicTouristVisaPage() {
   usePageMeta({
     title: 'التأشيرة السياحية السعودية الإلكترونية | نشكا للسياحة',
     description:
-      'ابدأ مراجعة أهليتك للتأشيرة السياحية السعودية الإلكترونية مع نشكا للسياحة: صلاحية سنة واحدة متعددة الدخول عبر 4 مسارات مؤهلة وبسعر خدمة 9,500 جنيه شامل الرسوم والتأمين',
+      'ابدأ مراجعة أهليتك للتأشيرة السياحية السعودية الإلكترونية مع نشكا للسياحة: صلاحية سنة واحدة متعددة الدخول عبر 4 مسارات مؤهلة وبسعر خدمة 7,400 جنيه شامل الرسوم والتأمين',
     robots: 'index, follow',
     canonicalPath: '/saudi-electronic-tourist-visa',
   });
@@ -135,15 +137,19 @@ export function ElectronicTouristVisaPage() {
               </p>
 
               <SectionActions align="start" spacing="none" className="mt-[var(--hero-gap)]">
-                <button
+                <Button
                   type="button"
                   data-testid="evisa-hero-eligibility-cta"
+                  variant="premium"
+                  size="lg"
+                  mobileFullWidth
+                  trailingIcon={NavArrowRtlDuotoneIcon}
+                  animateTrailingArrow
                   onClick={handleOpenEligibilityModal}
-                  className="group inline-flex items-center justify-center gap-[8px] w-full sm:w-auto min-w-[232px] lg:min-w-[252px] min-h-[48px] px-[24px] py-[12px] type-btn-lg bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] active:bg-[var(--comp-btn-gold-bg-active)] text-[var(--comp-btn-gold-text)] rounded-[12px] shadow-[var(--shadow-gold-emblem)] motion-safe:hover:-translate-y-0.5 motion-safe:transition-all motion-safe:duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring-dark)] whitespace-nowrap select-none cursor-pointer"
+                  className="min-w-[232px] lg:min-w-[252px]"
                 >
                   <span>ابدأ مراجعة أهليتك</span>
-                  <ArrowRtlLineIcon className="w-[18px] h-[18px] text-[var(--comp-btn-gold-text)] shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-x-1" />
-                </button>
+                </Button>
               </SectionActions>
 
               <div className="mt-[var(--cta-gap)] flex flex-wrap items-center gap-x-[var(--hero-trust-row-gap)] gap-y-[var(--space-2)] type-caption text-[var(--color-text-inverse-muted)]">
@@ -403,7 +409,7 @@ export function ElectronicTouristVisaPage() {
                       ].join(' ')}
                     >
                       <span>{isSelected ? 'المسار المختار' : 'عرض الشروط'}</span>
-                      <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                      <NavArrowRtlDuotoneIcon className="w-4 h-4 transition-transform group-hover:-translate-x-1" aria-hidden="true" />
                     </span>
                   </button>
                 );
@@ -436,14 +442,18 @@ export function ElectronicTouristVisaPage() {
                   </p>
                 </div>
 
-                <button
+                <Button
                   type="button"
+                  variant="premium"
+                  size="md"
+                  mobileFullWidth
+                  trailingIcon={NavArrowRtlDuotoneIcon}
+                  animateTrailingArrow
                   onClick={handleOpenEligibilityModal}
-                  className="inline-flex items-center justify-center gap-[8px] min-h-[48px] px-[24px] py-[12px] rounded-[12px] bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] active:bg-[var(--comp-btn-gold-bg-active)] text-[var(--comp-btn-gold-text)] type-btn transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+                  className="shrink-0"
                 >
                   <span>ابدأ مراجعة أهليتك</span>
-                  <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                </button>
+                </Button>
               </div>
 
               <SectionGrid as="ul" preset="cards-3" gap="compact">
@@ -496,7 +506,7 @@ export function ElectronicTouristVisaPage() {
                   className="justify-between"
                 >
                   <CardHeader className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-4)]">
-                    <NashkaIconBox icon={FileCheck2} size="md" tone="goldRing" shape="circle" />
+                    <NashkaIconBox icon={ProcessIssuedDuotoneIcon} size="md" tone="goldRing" shape="circle" interactive />
                     <span
                       dir="ltr"
                       className="type-badge font-nums text-[var(--color-gold-accessible)] bg-[var(--color-gold-soft)] border border-[var(--color-gold)]/50 px-[12px] py-[4px] rounded-full tabular-nums [unicode-bidi:isolate]"
@@ -529,7 +539,7 @@ export function ElectronicTouristVisaPage() {
                 className="justify-between"
               >
                 <CardHeader className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-4)]">
-                  <NashkaIconBox icon={ShieldCheck} size="md" tone="goldRing" shape="circle" />
+                  <NashkaIconBox icon={TrustShieldDuotoneIcon} size="md" tone="goldRing" shape="circle" interactive />
                   <span
                     dir="ltr"
                     className="type-badge font-nums text-[var(--color-primary-dark)] bg-[var(--color-gold)] px-[12px] py-[4px] rounded-full tabular-nums [unicode-bidi:isolate]"
@@ -583,7 +593,7 @@ export function ElectronicTouristVisaPage() {
                     تُراجع هذه البيانات للتنسيق وإرسال التأشيرة دون معاملتها كمستندات مرفوعة:
                   </p>
                 </div>
-                <ul className="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 gap-x-[var(--space-6)] gap-y-[var(--space-2)] lg:max-w-2xl">
+                <ul className="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 gap-x-[var(--space-6)] gap-y-[var(--space-2)] lg:max-w-3xl">
                   {EVISA_TRAVEL_CONTACT_FIELDS.map((field) => (
                     <li
                       key={field}
@@ -673,14 +683,17 @@ export function ElectronicTouristVisaPage() {
               </div>
 
               <div className="relative z-10 pt-[var(--space-5)] border-t border-white/15">
-                <button
+                <Button
                   type="button"
+                  variant="premium"
+                  size="lg"
+                  fullWidth
+                  trailingIcon={NavArrowRtlDuotoneIcon}
+                  animateTrailingArrow
                   onClick={handleOpenEligibilityModal}
-                  className="w-full min-h-[48px] px-[24px] py-[12px] rounded-[12px] bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] active:bg-[var(--comp-btn-gold-bg-active)] text-[var(--comp-btn-gold-text)] type-btn flex items-center justify-center gap-[8px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring-dark)]"
                 >
                   <span>ابدأ مراجعة أهليتك</span>
-                  <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             </FeaturedCard>
 
@@ -693,7 +706,7 @@ export function ElectronicTouristVisaPage() {
               <div>
                 <div className="mb-[var(--space-4)] pb-[var(--space-3)] border-b border-[var(--color-border-hairline)] text-right">
                   <h3 className="m-0 type-h3-panel text-[var(--color-primary-dark)]">
-                    ما تشمله الباقة
+                    السعر يشمل
                   </h3>
                 </div>
 
@@ -703,7 +716,7 @@ export function ElectronicTouristVisaPage() {
                       key={item}
                       className="pb-[16px] border-b border-[var(--color-border-subtle)] last:border-b-0 sm:[&:nth-last-child(-n+2)]:border-b-0 flex items-center gap-[12px] text-right"
                     >
-                      <NashkaIconBox icon={ShieldCheck} size="sm" tone="goldRing" shape="circle" />
+                      <NashkaIconBox icon={PaymentShieldDuotoneIcon} size="sm" tone="goldRing" shape="circle" interactive />
                       <div className="min-w-0 flex-1 flex items-center gap-[8px]">
                         <span
                           dir="ltr"
@@ -721,7 +734,7 @@ export function ElectronicTouristVisaPage() {
               </div>
 
               <div className="pt-[var(--space-3)] border-t border-[var(--color-border-hairline)] flex items-start gap-[10px]">
-                <Info className="w-4 h-4 text-[var(--color-gold-accessible)] shrink-0 mt-[4px]" aria-hidden="true" />
+                <DocInfoDuotoneIcon className="w-5 h-5 text-[var(--color-primary)] shrink-0 mt-[2px]" aria-hidden="true" />
                 <p className="m-0 type-desc text-[var(--color-text-secondary)]">
                   سعر خدمة نشكا ({formatEgpAmount(EVISA_SERVICE_PRICE_EGP)} ج.م) يشمل الرسوم الحكومية
                   ووثيقة التأمين الطبي المعتمدة قبل بدء رفع الطلب، دون أي مصاريف مخفية
@@ -836,14 +849,18 @@ export function ElectronicTouristVisaPage() {
                   </p>
                 </div>
                 {activeStep.highlighted && (
-                  <button
+                  <Button
                     type="button"
+                    variant="premium"
+                    size="md"
+                    mobileFullWidth
+                    trailingIcon={NavArrowRtlDuotoneIcon}
+                    animateTrailingArrow
                     onClick={handleOpenEligibilityModal}
-                    className="inline-flex items-center justify-center gap-[8px] min-h-[48px] px-[24px] py-[12px] rounded-[12px] bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] active:bg-[var(--comp-btn-gold-bg-active)] text-[var(--comp-btn-gold-text)] type-btn shrink-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+                    className="shrink-0"
                   >
                     <span>افحص أهليتك الآن</span>
-                    <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                  </button>
+                  </Button>
                 )}
               </div>
             </NashkaCard>
@@ -879,7 +896,7 @@ export function ElectronicTouristVisaPage() {
                 {/* Part 1: قبل السفر */}
                 <div className="p-[var(--card-padding)] lg:p-[var(--space-8)] space-y-[var(--space-3)]">
                   <div className="flex items-center gap-[var(--space-3)]">
-                    <NashkaIconBox icon={Globe} size="md" tone="soft" shape="circle" />
+                    <NashkaIconBox icon={BenefitMobilityDuotoneIcon} size="md" tone="soft" shape="circle" interactive />
                     <div>
                       <h3 className="m-0 type-h3 text-[var(--color-primary)]">
                         {EVISA_BIOMETRIC_COMPARISON.beforeTravel.title}
@@ -993,7 +1010,7 @@ export function ElectronicTouristVisaPage() {
         />
 
         <NashkaReveal delay={0.05}>
-          <FaqAccordion items={EVISA_FAQ_ITEMS} columns={1} enableFiltering={false} />
+          <FaqAccordion items={EVISA_FAQ_ITEMS} columns={2} enableFiltering={false} />
         </NashkaReveal>
       </SectionWrapper>
 
@@ -1029,23 +1046,26 @@ export function ElectronicTouristVisaPage() {
 
               <div className="col-span-4 md:col-span-8 lg:col-span-5">
                 <SectionActions align="end" spacing="none">
-                  <button
+                  <Button
                     type="button"
+                    variant="premium"
+                    size="lg"
+                    mobileFullWidth
+                    trailingIcon={NavArrowRtlDuotoneIcon}
+                    animateTrailingArrow
                     onClick={handleOpenEligibilityModal}
-                    className="inline-flex items-center justify-center gap-[8px] min-h-[48px] px-[24px] py-[12px] rounded-[12px] bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] active:bg-[var(--comp-btn-gold-bg-active)] text-[var(--comp-btn-gold-text)] type-btn transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
                   >
                     <span>ابدأ مراجعة أهليتك</span>
-                    <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                  </button>
+                  </Button>
 
                   <Button
                     href={CONTACT_CONFIG.getWhatsappHref()}
                     target="_blank"
                     rel="noopener noreferrer"
-                    variant="outline"
+                    variant="secondary"
                     size="lg"
-                    leadingIcon={MessageCircle}
-                    leadingIconClassName="text-[var(--color-gold-accessible)]"
+                    mobileFullWidth
+                    leadingIcon={NavWhatsappDuotoneIcon}
                   >
                     <span>تواصل عبر واتساب</span>
                   </Button>
@@ -1058,7 +1078,7 @@ export function ElectronicTouristVisaPage() {
                 href={CONTACT_CONFIG.getPhoneHref()}
                 className="inline-flex items-center gap-[var(--space-2)] min-h-[44px] py-[8px] hover:text-[var(--color-primary)]"
               >
-                <NashkaIcon icon={Phone} size="sm" tone="gold" />
+                <NashkaIcon icon={NavPhoneDuotoneIcon} size="sm" tone="primary" />
                 <span>هاتف الشركة:</span>
                 <span dir="ltr" className="font-nums font-bold text-[var(--color-text-primary)] tabular-nums [unicode-bidi:isolate]">
                   {CONTACT_CONFIG.companyPhoneDisplay}
@@ -1070,7 +1090,7 @@ export function ElectronicTouristVisaPage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-[var(--space-2)] min-h-[44px] py-[8px] hover:text-[var(--color-primary)]"
               >
-                <NashkaIcon icon={MessageCircle} size="sm" tone="gold" />
+                <NashkaIcon icon={NavWhatsappDuotoneIcon} size="sm" tone="primary" />
                 <span>واتساب الاستفسارات:</span>
                 <span dir="ltr" className="font-nums font-bold text-[var(--color-text-primary)] tabular-nums [unicode-bidi:isolate]">
                   {CONTACT_CONFIG.whatsappDisplay}

@@ -1,11 +1,5 @@
 import React, { useState } from 'react';
-import {
-  CheckCircle2,
-  FileCheck2,
-  MapPin,
-  MessageCircle,
-  Phone,
-} from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import {
   CardBody,
   CardFooter,
@@ -24,6 +18,13 @@ import {
 } from '../../components/layout';
 import { FaqAccordion } from '../../components/faq/FaqAccordion';
 import { Button } from '../../components/ui/Button';
+import {
+  NavArrowRtlDuotoneIcon,
+  NavPhoneDuotoneIcon,
+  NavWhatsappDuotoneIcon,
+  ProcessIssuedDuotoneIcon,
+  TrustVerifiedDuotoneIcon,
+} from '../../components/ui/NashkaDuotoneIcons';
 import { NashkaIconBox } from '../../components/ui/NashkaIcon';
 import { NashkaReveal } from '../../components/ui/NashkaReveal';
 import { ResilientImage } from '../../components/ui/ResilientImage';
@@ -39,7 +40,6 @@ import {
   UMRAH_WHATSAPP_MESSAGE,
 } from '../../constants/umrahContent';
 import { usePageMeta } from '../../hooks/usePageMeta';
-import { ArrowRtlLineIcon } from '../../sections/Hero/HeroIcons';
 
 export function UmrahVisaPage() {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
@@ -102,23 +102,29 @@ export function UmrahVisaPage() {
               </p>
 
               <SectionActions align="start" spacing="none" className="mt-[var(--hero-gap)]">
-                <a
+                <Button
                   href={umrahWhatsappHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group inline-flex items-center justify-center gap-[8px] w-full sm:w-auto min-w-[225px] min-h-[48px] px-[24px] py-[12px] type-btn-lg bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] active:bg-[var(--comp-btn-gold-bg-active)] text-[var(--comp-btn-gold-text)] rounded-[var(--radius-md)] shadow-[var(--shadow-card)] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring-dark)]"
+                  variant="premium"
+                  size="lg"
+                  mobileFullWidth
+                  trailingIcon={NavArrowRtlDuotoneIcon}
+                  animateTrailingArrow
+                  className="min-w-[225px]"
                 >
                   <span>احجز تأشيرة العمرة الآن</span>
-                  <ArrowRtlLineIcon className="w-[18px] h-[18px] text-[var(--comp-btn-gold-text)] shrink-0" />
-                </a>
+                </Button>
 
-                <a
+                <Button
                   href={CONTACT_CONFIG.getPhoneHref()}
-                  className="inline-flex items-center justify-center gap-[8px] min-h-[48px] px-[24px] py-[12px] rounded-[var(--radius-md)] border border-white/25 bg-white/5 hover:bg-white/10 type-btn text-[var(--color-text-inverse)] hover:text-[var(--color-gold-star)] transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring-dark)]"
+                  variant="darkGlass"
+                  size="lg"
+                  mobileFullWidth
+                  leadingIcon={NavPhoneDuotoneIcon}
                 >
-                  <Phone className="w-4 h-4 text-[var(--color-gold-star)]" aria-hidden="true" />
                   <span>تواصل مع مستشار العمرة</span>
-                </a>
+                </Button>
               </SectionActions>
 
               <div className="mt-[var(--cta-gap)] flex flex-wrap items-center gap-x-[var(--hero-trust-row-gap)] gap-y-[var(--space-2)] type-caption text-[var(--color-text-inverse-muted)]">
@@ -299,7 +305,7 @@ export function UmrahVisaPage() {
                   className="justify-between"
                 >
                   <CardHeader className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-3)]">
-                    <NashkaIconBox icon={CheckCircle2} size="md" tone="goldRing" shape="circle" />
+                    <NashkaIconBox icon={TrustVerifiedDuotoneIcon} size="md" tone="goldRing" shape="circle" interactive />
                     <span
                       dir="ltr"
                       className="type-badge font-nums text-[var(--color-gold-accessible)] tabular-nums [unicode-bidi:isolate]"
@@ -406,7 +412,7 @@ export function UmrahVisaPage() {
                 className="justify-between"
               >
                 <CardHeader className="flex items-center justify-between gap-[var(--space-2)] mb-[var(--space-4)]">
-                  <NashkaIconBox icon={FileCheck2} size="md" tone="goldRing" shape="circle" />
+                  <NashkaIconBox icon={ProcessIssuedDuotoneIcon} size="md" tone="goldRing" shape="circle" interactive />
                   <span
                     dir="ltr"
                     className="type-badge font-nums text-[var(--color-gold-accessible)] bg-[var(--color-gold-soft)] border border-[var(--color-gold-border)] px-[12px] py-[4px] rounded-full tabular-nums [unicode-bidi:isolate]"
@@ -495,7 +501,7 @@ export function UmrahVisaPage() {
         />
 
         <NashkaReveal delay={0.05}>
-          <FaqAccordion items={UMRAH_FAQ_ITEMS} columns={1} enableFiltering={false} />
+          <FaqAccordion items={UMRAH_FAQ_ITEMS} columns={2} enableFiltering={false} />
         </NashkaReveal>
       </SectionWrapper>
 
@@ -536,16 +542,17 @@ export function UmrahVisaPage() {
                     rel="noopener noreferrer"
                     variant="whatsapp"
                     size="lg"
-                    leadingIcon={MessageCircle}
-                    leadingIconClassName="text-[var(--color-gold)]"
+                    mobileFullWidth
+                    leadingIcon={NavWhatsappDuotoneIcon}
                   >
                     <span>تواصل عبر واتساب</span>
                   </Button>
                   <Button
                     href={CONTACT_CONFIG.getPhoneHref()}
-                    variant="outline"
+                    variant="secondary"
                     size="lg"
-                    leadingIcon={Phone}
+                    mobileFullWidth
+                    leadingIcon={NavPhoneDuotoneIcon}
                   >
                     <span dir="ltr" className="font-nums tabular-nums [unicode-bidi:isolate]">
                       {CONTACT_CONFIG.companyPhoneDisplay}

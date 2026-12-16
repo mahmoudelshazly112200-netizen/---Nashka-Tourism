@@ -19,58 +19,82 @@ import {
   OperationType,
 } from '../firebase';
 import { CustomerTestimonial, TestimonialFormInput } from '../types/testimonial';
-import ahmedSamehPortrait from '../assets/images/testimonial_ahmed_sameh_1796252291370.jpg';
-import mariamKhaledPortrait from '../assets/images/testimonial_mariam_khaled_1796252292657.jpg';
-import mohamedAlaaPortrait from '../assets/images/testimonial_mohamed_alaa_1796252292907.jpg';
-import nadaAshrafPortrait from '../assets/images/testimonial_nada_ashraf_1796252293062.jpg';
+import portraitMan40s from '../assets/images/testimonial_egyptian_man_40s_1797362385948.jpg';
+import portraitWoman30s from '../assets/images/testimonial_egyptian_woman_30s_1797362384326.jpg';
+import portraitMan50s from '../assets/images/testimonial_egyptian_man_50s_1797362384240.jpg';
+import portraitWoman40s from '../assets/images/testimonial_egyptian_woman_40s_1797362387932.jpg';
+import portraitMan30s from '../assets/images/testimonial_egyptian_man_30s_1797362385773.jpg';
+import portraitWoman50s from '../assets/images/testimonial_egyptian_woman_50s_1797362387199.jpg';
 
 const TESTIMONIALS_COLLECTION = 'testimonials';
 
 /**
- * Curated baseline customer testimonials displayed until custom admin-managed
- * testimonials are published in Cloud Firestore.
+ * Curated illustrative customer testimonial samples displayed in exact order
+ * until verified customer testimonials and photos are published in Cloud Firestore.
  */
 export const DEV_PREVIEW_TESTIMONIALS: readonly CustomerTestimonial[] = [
   {
-    id: 'preview-ahmed-sameh',
-    customerName: 'أحمد سامح',
-    quote: 'التعامل كان محترم جدًا والإجراءات كانت واضحة من أول يوم',
+    id: 'preview-review-01',
+    customerName: 'محمد أحمد',
+    quote: 'تعامل راقي ومتابعة واضحة من أول يوم.',
     rating: 5,
-    avatarUrl: ahmedSamehPortrait,
+    avatarUrl: portraitMan40s,
     displayOrder: 0,
     isVisible: true,
     consentConfirmed: true,
     isPreviewSample: true,
   },
   {
-    id: 'preview-mariam-khaled',
-    customerName: 'مريم خالد',
-    quote: 'ناس محترمة جدًا والمتابعة معايا كانت ممتازة',
+    id: 'preview-review-02',
+    customerName: 'منال رضا',
+    quote: 'بصراحة التزام تام بالمواعيد وبكل كلمة.',
     rating: 5,
-    avatarUrl: mariamKhaledPortrait,
+    avatarUrl: portraitWoman30s,
     displayOrder: 1,
     isVisible: true,
     consentConfirmed: true,
     isPreviewSample: true,
   },
   {
-    id: 'preview-mohamed-alaa',
-    customerName: 'محمد علاء',
-    quote: 'ناس فاهمة شغلها، والإجراءات كانت أسهل مما توقعت',
+    id: 'preview-review-03',
+    customerName: 'طارق محمود',
+    quote: 'جهزوا الملف واستلمت التأشيرة في المعاد.',
     rating: 5,
-    avatarUrl: mohamedAlaaPortrait,
+    avatarUrl: portraitMan50s,
     displayOrder: 2,
     isVisible: true,
     consentConfirmed: true,
     isPreviewSample: true,
   },
   {
-    id: 'preview-nada-ashraf',
-    customerName: 'ندى أشرف',
-    quote: 'تجربة ممتازة والرد سريع والتعامل في منتهى الاحترام',
+    id: 'preview-review-04',
+    customerName: 'سحر إبراهيم',
+    quote: 'الخطوات سهلة وواضحة والمتابعة مريحة.',
     rating: 5,
-    avatarUrl: nadaAshrafPortrait,
+    avatarUrl: portraitWoman40s,
     displayOrder: 3,
+    isVisible: true,
+    consentConfirmed: true,
+    isPreviewSample: true,
+  },
+  {
+    id: 'preview-review-05',
+    customerName: 'كريم مصطفى',
+    quote: 'قدمت معاهم وسافرت من غير أي تعقيد.',
+    rating: 5,
+    avatarUrl: portraitMan30s,
+    displayOrder: 4,
+    isVisible: true,
+    consentConfirmed: true,
+    isPreviewSample: true,
+  },
+  {
+    id: 'preview-review-06',
+    customerName: 'نادية حسن',
+    quote: 'خلصت التأشيرة بسرعة ومن غير أي تعب.',
+    rating: 5,
+    avatarUrl: portraitWoman50s,
+    displayOrder: 5,
     isVisible: true,
     consentConfirmed: true,
     isPreviewSample: true,
@@ -391,7 +415,7 @@ async function toSafeStarterAvatarDataUrl(assetUrl: string): Promise<string> {
 export async function seedStarterTestimonials(actorUid: string): Promise<number> {
   const prepared = await Promise.all(
     DEV_PREVIEW_TESTIMONIALS.map(async (item, index) => ({
-      customerName: item.customerName,
+      customerName: item.customerName.trim() || `نموذج تقييم ${index + 1}`,
       quote: item.quote,
       rating: item.rating,
       avatarUrl: await toSafeStarterAvatarDataUrl(item.avatarUrl),

@@ -1,9 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, MessageCircle, Phone } from 'lucide-react';
 import { CONTACT_CONFIG } from '../../constants/brand';
 import { NashkaLogo } from '../ui/NashkaLogo';
 import { SectionContainer } from './SectionSystem';
+import {
+  NavMailDuotoneIcon,
+  NavPhoneDuotoneIcon,
+  NavWhatsappDuotoneIcon,
+} from '../ui/NashkaDuotoneIcons';
 import { TRACKING_CONFIG } from '../../tracking/config';
 import { openConsentPreferences } from '../../tracking/consentManager';
 import {
@@ -21,152 +25,128 @@ export function Footer(_props: FooterProps) {
   const commercialRegisterNo = CONTACT_CONFIG.commercialRegisterNo || '233848';
 
   return (
-    <footer
-      dir="rtl"
-      className="relative w-full bg-[var(--comp-footer-bg)] text-[var(--comp-footer-text)] font-cairo pt-[24px] pb-[84px] md:py-[24px] lg:py-[32px]"
-    >
+    <footer dir="rtl" className="nashka-footer" data-testid="site-footer">
+      <div className="nk-footer-top-rule" aria-hidden="true" />
+
       <SectionContainer>
-        <div className="w-full">
-          {/* Row 1: Brand Identity + Direct Contact Channels */}
-          <div
-            data-testid="footer-main-row"
-            className="flex flex-col md:flex-row items-center justify-between gap-[16px] md:gap-[24px] pb-[16px] lg:pb-[20px] border-b border-[var(--comp-footer-border)]"
-          >
-            {/* Right: Official White Logo + Commercial Register */}
-            <div className="flex flex-col sm:flex-row items-center gap-[8px] sm:gap-[12px]">
+        <div className="nk-footer-inner">
+          {/* Main 2-Zone Architectural Row: Brand Identity & Direct Contact */}
+          <div data-testid="footer-main-row" className="nk-footer-grid">
+            {/* Right (RTL Start): Brand Identity & Official Commercial Registration */}
+            <div className="nk-footer-brand">
               <Link
                 to="/"
                 aria-label="نشكا للسياحة — الصفحة الرئيسية"
-                className="inline-flex items-center min-h-[44px] rounded-[6px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--comp-footer-accent)]"
+                className="nk-footer-logo-link"
               >
-                <NashkaLogo
-                  variant="dark"
-                  imgClassName="w-[104px] md:w-[112px] lg:w-[118px] h-auto"
-                />
+                <NashkaLogo variant="dark" imgClassName="h-[34px] lg:h-[38px] w-auto" />
               </Link>
 
-              <span
-                aria-hidden="true"
-                className="hidden sm:inline-block w-px h-[16px] bg-white/20"
-              />
-
-              <p className="m-0 font-cairo font-normal text-[13px] lg:text-[14px] leading-[1.4] text-[var(--royal-100)] whitespace-nowrap">
-                السجل التجاري:{' '}
-                <span
-                  dir="ltr"
-                  className="inline-block [unicode-bidi:isolate] font-nums font-semibold text-[var(--comp-footer-text)] tabular-nums"
-                >
+              <p className="nk-footer-cr">
+                <span>السجل التجاري:</span>{' '}
+                <span dir="ltr" className="nk-footer-cr-num">
                   {commercialRegisterNo}
                 </span>
               </p>
             </div>
 
-            {/* Left: Direct Phone + Unboxed Social/Contact Icons (44x44px hit targets) */}
-            <div className="flex flex-wrap items-center justify-center gap-[12px]">
-              <a
-                href={CONTACT_CONFIG.getPhoneHref()}
-                onClick={() =>
-                  trackPhoneClick({
-                    button_name: 'footer_phone_link',
-                    button_location: 'footer_contact_channels',
-                    section_name: 'footer',
-                    event_source: 'footer',
-                  })
-                }
-                dir="ltr"
-                className="inline-flex items-center min-h-[44px] px-[8px] [unicode-bidi:isolate] font-nums font-semibold text-[14px] leading-[1.4] text-[var(--comp-footer-text)] hover:text-[var(--comp-footer-accent)] tabular-nums whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--comp-footer-accent)] rounded-[6px]"
-              >
-                {CONTACT_CONFIG.companyPhoneIntlDisplay}
-              </a>
+            {/* Left (RTL End): Clickable Direct Contact Channels */}
+            <div className="nk-footer-contact-col">
+              <ul className="nk-footer-contact-list" aria-label="قنوات التواصل المباشر">
+                <li>
+                  <a
+                    href={CONTACT_CONFIG.getPhoneHref()}
+                    onClick={() =>
+                      trackPhoneClick({
+                        button_name: 'footer_phone_link',
+                        button_location: 'footer_contact_channels',
+                        section_name: 'footer',
+                        event_source: 'footer',
+                      })
+                    }
+                    className="nk-footer-contact-link"
+                  >
+                    <span className="nk-footer-contact-icon" aria-hidden="true">
+                      <NavPhoneDuotoneIcon className="w-[20px] h-[20px]" />
+                    </span>
+                    <span dir="ltr" className="nk-footer-contact-ltr">
+                      {CONTACT_CONFIG.companyPhoneIntlDisplay}
+                    </span>
+                  </a>
+                </li>
 
-              <div className="flex items-center gap-[8px]">
-                <a
-                  href={CONTACT_CONFIG.getPhoneHref()}
-                  aria-label="الاتصال الهاتفي"
-                  title="الهاتف"
-                  onClick={() =>
-                    trackPhoneClick({
-                      button_name: 'footer_phone_icon',
-                      button_location: 'footer_contact_icons',
-                      section_name: 'footer',
-                      event_source: 'footer',
-                    })
-                  }
-                  className="inline-flex items-center justify-center w-[44px] h-[44px] rounded-[10px] text-[var(--comp-footer-accent)] hover:text-[var(--color-gold-star)] hover:bg-white/8 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--comp-footer-accent)]"
-                >
-                  <Phone className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
-                </a>
+                <li>
+                  <a
+                    href={CONTACT_CONFIG.getWhatsappHref()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      trackWhatsAppClick({
+                        button_name: 'footer_whatsapp_icon',
+                        button_location: 'footer_contact_channels',
+                        section_name: 'footer',
+                        event_source: 'footer',
+                      })
+                    }
+                    className="nk-footer-contact-link"
+                  >
+                    <span className="nk-footer-contact-icon" aria-hidden="true">
+                      <NavWhatsappDuotoneIcon className="w-[20px] h-[20px]" />
+                    </span>
+                    <span>واتساب</span>
+                  </a>
+                </li>
 
-                <a
-                  href={CONTACT_CONFIG.getWhatsappHref()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="تواصل عبر واتساب"
-                  title="واتساب"
-                  onClick={() =>
-                    trackWhatsAppClick({
-                      button_name: 'footer_whatsapp_icon',
-                      button_location: 'footer_contact_icons',
-                      section_name: 'footer',
-                      event_source: 'footer',
-                    })
-                  }
-                  className="inline-flex items-center justify-center w-[44px] h-[44px] rounded-[10px] text-[var(--comp-footer-accent)] hover:text-[var(--color-gold-star)] hover:bg-white/8 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--comp-footer-accent)]"
-                >
-                  <MessageCircle className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
-                </a>
-
-                <a
-                  href={`mailto:${CONTACT_CONFIG.email}`}
-                  aria-label="إرسال بريد إلكتروني"
-                  title={CONTACT_CONFIG.email.toLowerCase()}
-                  onClick={() =>
-                    trackEmailClick({
-                      button_name: 'footer_email_icon',
-                      button_location: 'footer_contact_icons',
-                      section_name: 'footer',
-                      event_source: 'footer',
-                    })
-                  }
-                  className="inline-flex items-center justify-center w-[44px] h-[44px] rounded-[10px] text-[var(--comp-footer-accent)] hover:text-[var(--color-gold-star)] hover:bg-white/8 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--comp-footer-accent)]"
-                >
-                  <Mail className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
-                </a>
-              </div>
+                <li>
+                  <a
+                    href={`mailto:${CONTACT_CONFIG.email}`}
+                    onClick={() =>
+                      trackEmailClick({
+                        button_name: 'footer_email_icon',
+                        button_location: 'footer_contact_channels',
+                        section_name: 'footer',
+                        event_source: 'footer',
+                      })
+                    }
+                    className="nk-footer-contact-link"
+                  >
+                    <span className="nk-footer-contact-icon" aria-hidden="true">
+                      <NavMailDuotoneIcon className="w-[20px] h-[20px]" />
+                    </span>
+                    <span dir="ltr" className="nk-footer-contact-email">
+                      {CONTACT_CONFIG.email}
+                    </span>
+                  </a>
+                </li>
+              </ul>
             </div>
           </div>
 
-          {/* Row 2: Copyright + Essential Legal Controls (Legal above Copyright on Mobile) */}
-          <div className="pt-[16px] lg:pt-[20px] flex flex-col-reverse md:flex-row items-center justify-between gap-[8px] md:gap-[16px] text-center">
-            <p className="m-0 font-cairo font-normal text-[13px] leading-[1.5] text-[var(--royal-100)] tabular-nums">
+          {/* Bottom Copyright & Legal Bar (FAB-Safe Clearance) */}
+          <div className="nk-footer-bottom" data-testid="footer-bottom-row">
+            <p className="nk-footer-copyright">
               جميع الحقوق محفوظة ©{' '}
-              <span
-                dir="ltr"
-                className="inline-block [unicode-bidi:isolate] font-nums font-semibold text-[var(--comp-footer-text)]"
-              >
+              <span dir="ltr" className="nk-footer-year">
                 {currentYear}
               </span>{' '}
               {CONTACT_CONFIG.brandNameAr}
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-x-[8px] gap-y-[4px] max-w-full">
-              <Link
-                to="/faq#service-policy"
-                className="inline-flex items-center justify-center min-h-[44px] px-[8px] font-cairo font-semibold text-[13px] leading-[1.4] text-[var(--comp-footer-text)] hover:text-[var(--comp-footer-accent)] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--comp-footer-accent)] rounded-[6px]"
-              >
+            <div className="nk-footer-legal">
+              <Link to="/faq#service-policy" className="nk-footer-legal-link">
                 سياسة الخدمة
               </Link>
 
               {TRACKING_CONFIG.TRACKING_ENABLED && TRACKING_CONFIG.CONSENT_REQUIRED && (
                 <>
-                  <span aria-hidden="true" className="text-[var(--royal-300)]">
+                  <span aria-hidden="true" className="nk-footer-legal-sep">
                     ·
                   </span>
                   <button
                     type="button"
                     data-testid="footer-privacy-preferences-btn"
                     onClick={openConsentPreferences}
-                    className="inline-flex items-center justify-center min-h-[44px] px-[8px] bg-transparent border-0 font-cairo font-semibold text-[13px] leading-[1.4] text-[var(--comp-footer-text)] hover:text-[var(--comp-footer-accent)] cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--comp-footer-accent)] rounded-[6px]"
+                    className="nk-footer-legal-btn"
                   >
                     تفضيلات الخصوصية
                   </button>

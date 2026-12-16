@@ -1,6 +1,9 @@
 import React from 'react';
-import { AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from '../ui/Button';
+import {
+  DocInfoDuotoneIcon,
+  NavRefreshDuotoneIcon,
+} from '../ui/NashkaDuotoneIcons';
 import { NashkaIcon } from '../ui/NashkaIcon';
 
 interface FirestoreErrorBoundaryProps {
@@ -50,7 +53,7 @@ export class FirestoreErrorBoundary extends React.Component<
         >
           <div className="max-w-md w-full bg-[var(--color-surface-canvas)] rounded-[var(--comp-card-radius)] border border-[var(--color-error)]/35 p-[var(--comp-card-padding)] space-y-4 text-right shadow-[var(--shadow-card)]">
             <div className="flex items-center gap-3 text-[var(--color-error)]">
-              <NashkaIcon icon={AlertCircle} size="lg" tone="destructive" />
+              <NashkaIcon icon={DocInfoDuotoneIcon} size="lg" tone="destructive" />
               <h2 className="font-cairo text-base font-bold leading-[var(--line-height-h4)] text-[var(--color-text-primary)]">تنبيه من النظام</h2>
             </div>
             <p className="font-cairo text-sm text-[var(--color-text-secondary)] leading-[var(--line-height-body)]">
@@ -60,7 +63,7 @@ export class FirestoreErrorBoundary extends React.Component<
               type="button"
               variant="primary"
               size="md"
-              leadingIcon={RefreshCw}
+              leadingIcon={NavRefreshDuotoneIcon}
               onClick={() => this.setState({ hasError: false, errorMessage: '' })}
             >
               <span>إعادة المحاولة</span>

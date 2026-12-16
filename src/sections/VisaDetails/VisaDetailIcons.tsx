@@ -16,7 +16,7 @@ const SVG_BASE_PROPS = {
   viewBox: '0 0 24 24',
   fill: 'none',
   stroke: 'currentColor',
-  strokeWidth: 1.65,
+  strokeWidth: 2,
   strokeLinecap: 'round' as const,
   strokeLinejoin: 'round' as const,
   'aria-hidden': true as const,
@@ -26,8 +26,9 @@ const SVG_BASE_PROPS = {
 export function PassportDetailIcon({ className }: DetailIconProps) {
   return (
     <svg {...SVG_BASE_PROPS} className={className}>
-      <path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z" />
-      <path d="M13 3v7h7M8 14h8M8 17h5" />
+      <rect x="5" y="3" width="14" height="18" rx="2.75" fill="var(--nk-duotone-fill)" />
+      <circle cx="12" cy="10.25" r="3" stroke="var(--nk-duotone-accent)" />
+      <path d="M12 7.25v6M9 10.25h6M8.5 16.75h7" />
     </svg>
   );
 }
@@ -35,8 +36,9 @@ export function PassportDetailIcon({ className }: DetailIconProps) {
 export function CalendarClockDetailIcon({ className }: DetailIconProps) {
   return (
     <svg {...SVG_BASE_PROPS} className={className}>
-      <rect x="3" y="5" width="18" height="16" rx="3" />
-      <path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4" />
+      <rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="var(--nk-duotone-fill)" />
+      <path d="M8 3.25V6.5M16 3.25V6.5M3.5 9.75h17" />
+      <path d="M8.75 14.75 11 17l4.5-4.5" stroke="var(--nk-duotone-accent)" />
     </svg>
   );
 }
@@ -44,8 +46,9 @@ export function CalendarClockDetailIcon({ className }: DetailIconProps) {
 export function ClockDetailIcon({ className }: DetailIconProps) {
   return (
     <svg {...SVG_BASE_PROPS} className={className}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
+      <circle cx="12" cy="12" r="8.5" fill="var(--nk-duotone-fill)" />
+      <path d="M12 6.5A5.5 5.5 0 0 1 17.5 12" stroke="var(--nk-duotone-accent)" />
+      <path d="M12 8.25V12l2.75 1.75" />
     </svg>
   );
 }
@@ -53,7 +56,11 @@ export function ClockDetailIcon({ className }: DetailIconProps) {
 export function RepeatEntriesDetailIcon({ className }: DetailIconProps) {
   return (
     <svg {...SVG_BASE_PROPS} className={className}>
-      <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7M3 12h13m-5-5 5 5-5 5" />
+      <path
+        d="M12 3.75h5.5A2.5 2.5 0 0 1 20 6.25v11.5a2.5 2.5 0 0 1-2.5 2.5H12"
+        fill="var(--nk-duotone-fill)"
+      />
+      <path d="M4 12h11M11.25 8.25 15 12l-3.75 3.75" stroke="var(--nk-duotone-accent)" />
     </svg>
   );
 }
@@ -61,8 +68,9 @@ export function RepeatEntriesDetailIcon({ className }: DetailIconProps) {
 export function TimerDetailIcon({ className }: DetailIconProps) {
   return (
     <svg {...SVG_BASE_PROPS} className={className}>
-      <circle cx="12" cy="14" r="8" />
-      <path d="M9 2h6m-3 4V2m6 5 2-2m-8 5v4l3 2" />
+      <circle cx="12" cy="13.25" r="7.5" fill="var(--nk-duotone-fill)" />
+      <path d="M9.5 3h5M12 3v2.75M17.5 7.75 19 6.25" />
+      <path d="M12 9.25v4l2.75 1.75" stroke="var(--nk-duotone-accent)" />
     </svg>
   );
 }
@@ -70,7 +78,13 @@ export function TimerDetailIcon({ className }: DetailIconProps) {
 export function FingerprintDetailIcon({ className }: DetailIconProps) {
   return (
     <svg {...SVG_BASE_PROPS} className={className}>
-      <path d="M2.5 12a9.5 9.5 0 0 1 19 0v2M5.5 16v-4a6.5 6.5 0 0 1 13 0v4c0 1.5-.3 3-1 4.5M8.5 20c.5-1 .5-3 .5-5v-3a3 3 0 0 1 6 0v3.5c0 2.5-.5 5-1.5 6.5M12 12v4c0 2.2-.4 4.3-1.3 6" />
+      <circle cx="12" cy="12" r="8.5" fill="var(--nk-duotone-fill)" stroke="none" />
+      <path d="M4.5 12a7.5 7.5 0 0 1 15 0v1.75" />
+      <path d="M7.5 16.5V12a4.5 4.5 0 0 1 9 0v3.5c0 1.5-.4 2.9-1.1 4" />
+      <path
+        d="M10.25 19.75c.3-1 .4-2.25.4-3.75v-4a1.85 1.85 0 0 1 3.7 0v3.25c0 1.85-.35 3.55-1.1 5"
+        stroke="var(--nk-duotone-accent)"
+      />
     </svg>
   );
 }

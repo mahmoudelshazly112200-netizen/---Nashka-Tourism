@@ -32,7 +32,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number.parseInt(process.env.PORT || '3000', 10) || 3000;
-const PRICE_PER_PERSON_EGP = 9500;
+const PRICE_PER_PERSON_EGP = 7400;
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 const AUTHORIZED_SUPER_ADMIN_EMAIL = 'nashkatourism@gmail.com';
 const GOOGLE_SECURETOKEN_JWK_URL =

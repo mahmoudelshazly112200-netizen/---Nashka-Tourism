@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CheckCircle2, MessageCircle, ShieldAlert, X } from 'lucide-react';
 import { CONTACT_CONFIG } from '../../constants/brand';
 import {
   AgeBracket,
@@ -10,7 +9,15 @@ import {
   ResidencyStatus,
   SupportingPermitStatus,
 } from '../../utils/eligibility';
-import { NashkaIcon, NashkaIconBox } from '../ui/NashkaIcon';
+import { Button } from '../ui/Button';
+import {
+  DocInfoDuotoneIcon,
+  NavArrowRtlDuotoneIcon,
+  NavCloseDuotoneIcon,
+  NavWhatsappDuotoneIcon,
+  TrustVerifiedDuotoneIcon,
+} from '../ui/NashkaDuotoneIcons';
+import { NashkaIconBox } from '../ui/NashkaIcon';
 
 interface PreEligibilityModalProps {
   isOpen: boolean;
@@ -107,19 +114,19 @@ export function PreEligibilityModal({
             type="button"
             onClick={onClose}
             aria-label="إغلاق نافذة مراجعة الأهلية"
-            className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-[var(--comp-btn-radius)] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)] hover:border-[var(--color-gold)] flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+            className="nk-btn nk-btn--icon nk-btn--icon-circle w-[44px] h-[44px] min-w-[44px] min-h-[44px] shrink-0"
           >
-            <NashkaIcon icon={X} size="sm" tone="black" />
+            <NavCloseDuotoneIcon className="nk-btn__icon" aria-hidden="true" />
           </button>
         </div>
 
         {/* Interactive Form */}
         <div className="p-[var(--card-padding)] space-y-[var(--form-gap)]">
           {/* 1. Nationality */}
-          <fieldset className="space-y-[var(--form-label-gap)] border-0 p-0 m-0">
-            <legend className="type-label text-[var(--color-text-primary)]">
+          <div role="group" aria-labelledby="pre-q1-label" className="min-w-0">
+            <p id="pre-q1-label" className="m-0 type-label text-[var(--color-text-primary)] mb-[var(--form-label-gap)]">
               1. الجنسية في جواز السفر
-            </legend>
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-[var(--space-2)] md:gap-[var(--space-3)]">
               {[
                 { value: 'egyptian', label: 'مصري / مصرية' },
@@ -145,13 +152,13 @@ export function PreEligibilityModal({
                 );
               })}
             </div>
-          </fieldset>
+          </div>
 
           {/* 2. Age Bracket */}
-          <fieldset className="space-y-[var(--form-label-gap)] border-0 p-0 m-0">
-            <legend className="type-label text-[var(--color-text-primary)]">
+          <div role="group" aria-labelledby="pre-q2-label" className="min-w-0">
+            <p id="pre-q2-label" className="m-0 type-label text-[var(--color-text-primary)] mb-[var(--form-label-gap)]">
               2. الفئة العمرية للمتقدم
-            </legend>
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-[var(--space-2)] md:gap-[var(--space-3)]">
               {[
                 { value: 'adult_18_plus', label: '18 سنة فأكثر' },
@@ -177,13 +184,13 @@ export function PreEligibilityModal({
                 );
               })}
             </div>
-          </fieldset>
+          </div>
 
           {/* 3. Country of Residency */}
-          <fieldset className="space-y-[var(--form-label-gap)] border-0 p-0 m-0">
-            <legend className="type-label text-[var(--color-text-primary)]">
+          <div role="group" aria-labelledby="pre-q3-label" className="min-w-0">
+            <p id="pre-q3-label" className="m-0 type-label text-[var(--color-text-primary)] mb-[var(--form-label-gap)]">
               3. دولة الإقامة الحالية
-            </legend>
+            </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-2)] md:gap-[var(--space-3)]">
               {[
                 { value: 'egypt', label: 'مقيم في مصر' },
@@ -210,14 +217,18 @@ export function PreEligibilityModal({
                 );
               })}
             </div>
-          </fieldset>
+          </div>
 
           {/* 4. Conditional Supporting Visa Check */}
           {needsSupportingVisaQuestion && (
-            <fieldset className="space-y-[var(--form-label-gap)] pt-[var(--space-3)] border-t border-[var(--color-border-hairline)] border-x-0 border-b-0 p-0 m-0">
-              <legend className="type-label text-[var(--color-text-primary)]">
+            <div
+              role="group"
+              aria-labelledby="pre-q4-label"
+              className="pt-[var(--space-3)] border-t border-[var(--color-border-hairline)] min-w-0"
+            >
+              <p id="pre-q4-label" className="m-0 type-label text-[var(--color-text-primary)] mb-[var(--form-label-gap)]">
                 4. هل تمتلك تأشيرة سارية ومستخدمة مسبقًا لأمريكا أو بريطانيا أو شنغن؟
-              </legend>
+              </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-[var(--space-2)] md:gap-[var(--space-3)]">
                 {[
                   {
@@ -248,7 +259,7 @@ export function PreEligibilityModal({
                   );
                 })}
               </div>
-            </fieldset>
+            </div>
           )}
 
           {/* Live Result Summary */}
@@ -265,7 +276,7 @@ export function PreEligibilityModal({
             <div className="flex items-start gap-[var(--card-icon-title-gap)]">
               {result.isPotentiallyEligible ? (
                 <NashkaIconBox
-                  icon={CheckCircle2}
+                  icon={TrustVerifiedDuotoneIcon}
                   size="sm"
                   tone="goldRing"
                   shape="circle"
@@ -273,7 +284,7 @@ export function PreEligibilityModal({
                 />
               ) : (
                 <NashkaIconBox
-                  icon={ShieldAlert}
+                  icon={DocInfoDuotoneIcon}
                   size="sm"
                   tone="goldRing"
                   shape="circle"
@@ -296,29 +307,36 @@ export function PreEligibilityModal({
           </div>
 
           {/* Modal CTA Footer */}
-          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-between gap-[var(--space-3)] pt-[var(--space-4)] border-t border-[var(--color-border-hairline)]">
-            <a
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-[var(--space-3)] pt-[var(--space-4)] border-t border-[var(--color-border-hairline)]">
+            <Button
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-[8px] min-h-[var(--btn-h-md)] py-[12px] px-[24px] rounded-[var(--comp-btn-radius)] bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] text-[var(--comp-btn-gold-text)] type-btn text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+              variant="premium"
+              size="md"
+              leadingIcon={NavWhatsappDuotoneIcon}
+              mobileFullWidth
+              className="sm:!px-5"
             >
-              <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{result.nextActionLabel}</span>
-            </a>
+            </Button>
 
             {result.recommendedTrackId && onApplyRecommendedTrack && (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="md"
+                trailingIcon={NavArrowRtlDuotoneIcon}
+                animateTrailingArrow
+                mobileFullWidth
+                className="sm:!px-4"
                 onClick={() => {
                   onApplyRecommendedTrack(result.recommendedTrackId!);
                   onClose();
                 }}
-                className="inline-flex items-center justify-center gap-[8px] min-h-[var(--btn-h-md)] py-[12px] px-[16px] rounded-[var(--comp-btn-radius)] border border-[var(--comp-btn-outline-border)] bg-[var(--comp-btn-outline-bg)] hover:bg-[var(--color-surface-subtle)] hover:border-[var(--color-gold)] text-[var(--comp-btn-outline-text)] type-btn-sm text-center cursor-pointer transition-colors sm:whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
               >
                 <span>عرض شروط المسار بالصفحة</span>
-                <ArrowLeft className="w-4 h-4 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
-              </button>
+              </Button>
             )}
           </div>
         </div>

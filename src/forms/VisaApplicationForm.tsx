@@ -1,11 +1,7 @@
 import React from 'react';
 import {
   AlertCircle,
-  ArrowLeft,
-  ArrowRight,
   Check,
-  Send,
-  ShieldCheck,
 } from 'lucide-react';
 import {
   APPLICATION_FORM_CONFIG,
@@ -26,6 +22,11 @@ import {
 } from '../utils/formatters';
 import { getLocalTodayIso, validateVisaApplicationForm } from '../utils/validation';
 import { Button } from '../components/ui/Button';
+import {
+  NavArrowRtlDuotoneIcon,
+  NavChevronRightDuotoneIcon,
+  TrustShieldDuotoneIcon,
+} from '../components/ui/NashkaDuotoneIcons';
 import { NashkaIcon } from '../components/ui/NashkaIcon';
 import {
   ApplicantCounter,
@@ -441,7 +442,7 @@ export function VisaApplicationForm({ onOrderConfirmed }: VisaApplicationFormPro
                   />
                 </div>
 
-                {/* Package Cost Summary - displayed exclusively inside Step 2 */}
+                {/* Visa Cost Summary - displayed exclusively inside Step 2 */}
                 <div className="rounded-[var(--radius-lg)] bg-[var(--color-surface-subtle)] border border-[var(--color-border-hairline)] p-[var(--card-padding)] flex flex-col sm:flex-row sm:items-center justify-between gap-[var(--space-3)]">
                   <div className="space-y-0.5">
                     <p className="m-0 type-h4 text-[var(--color-primary)]">ملخص التكلفة</p>
@@ -663,7 +664,7 @@ export function VisaApplicationForm({ onOrderConfirmed }: VisaApplicationFormPro
                   </div>
 
                   <div className="flex items-center gap-[8px] type-caption text-[var(--color-text-secondary)]">
-                    <NashkaIcon icon={ShieldCheck} size="sm" tone="primary" />
+                    <NashkaIcon icon={TrustShieldDuotoneIcon} size="sm" tone="primary" />
                     <span>يتم رفع المستندات وحفظ الطلب مباشرة على خادم المنصة</span>
                   </div>
                 </div>
@@ -675,9 +676,9 @@ export function VisaApplicationForm({ onOrderConfirmed }: VisaApplicationFormPro
               {currentStep > 1 ? (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="lg"
-                  leadingIcon={ArrowRight}
+                  leadingIcon={NavChevronRightDuotoneIcon}
                   onClick={handlePreviousStep}
                   className="order-2 sm:order-1 w-full sm:w-auto sm:min-w-[150px]"
                 >
@@ -692,7 +693,8 @@ export function VisaApplicationForm({ onOrderConfirmed }: VisaApplicationFormPro
                   type="button"
                   variant="primary"
                   size="lg"
-                  trailingIcon={ArrowLeft}
+                  trailingIcon={NavArrowRtlDuotoneIcon}
+                  animateTrailingArrow
                   onClick={handleNextStep}
                   className="order-1 sm:order-2 w-full sm:w-auto sm:min-w-[190px]"
                 >
@@ -704,7 +706,8 @@ export function VisaApplicationForm({ onOrderConfirmed }: VisaApplicationFormPro
                   variant="primary"
                   size="lg"
                   isLoading={isSubmitting}
-                  leadingIcon={Send}
+                  trailingIcon={NavArrowRtlDuotoneIcon}
+                  animateTrailingArrow
                   className="order-1 sm:order-2 w-full sm:w-auto sm:min-w-[190px]"
                 >
                   <span>{isSubmitting ? 'جاري حفظ الطلب والمستندات...' : 'إرسال طلب التأشيرة'}</span>

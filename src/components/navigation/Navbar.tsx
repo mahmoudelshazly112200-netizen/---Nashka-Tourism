@@ -1,9 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, MessageCircle, X } from 'lucide-react';
 import { CONTACT_CONFIG } from '../../constants/brand';
 import { NAV_LINKS } from '../../constants/content';
 import { NashkaLogo } from '../ui/NashkaLogo';
+import {
+  NavCloseDuotoneIcon,
+  NavMenuDuotoneIcon,
+  NavWhatsappDuotoneIcon,
+} from '../ui/NashkaDuotoneIcons';
 import {
   trackCtaClick,
   trackWhatsAppClick,
@@ -188,10 +192,10 @@ export function Navbar({
   };
 
   const desktopCtaClass = [
-    'inline-flex items-center justify-center min-h-[var(--btn-h-sm)] h-[var(--btn-h-sm)] px-[24px] py-[8px] rounded-[var(--comp-btn-radius)] type-btn !font-semibold transition-colors duration-[var(--motion-duration-base)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2',
+    'nk-btn nk-btn--md px-[20px] lg:px-[24px] py-[6px]',
     isDarkNavbar
-      ? 'bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] text-[var(--comp-btn-gold-text)] focus-visible:outline-[var(--color-white)]'
-      : 'bg-[var(--comp-btn-primary-bg)] hover:bg-[var(--comp-btn-primary-bg-hover)] text-[var(--comp-btn-primary-text)] focus-visible:outline-[var(--color-primary)]',
+      ? 'nk-btn--premium focus-visible:outline-[var(--color-white)]'
+      : 'nk-btn--primary',
   ].join(' ');
 
   return (
@@ -200,7 +204,7 @@ export function Navbar({
         dir="rtl"
         className={[
           hasDarkHero || fixedHeader ? 'fixed top-0 inset-x-0' : 'sticky top-0',
-          'z-[var(--comp-header-z)] w-full min-h-[var(--comp-header-height)] font-cairo transition-[background-color,border-color,box-shadow] duration-[var(--motion-duration-base)]',
+          'z-[var(--comp-header-z)] w-full h-[var(--comp-header-height)] font-cairo transition-[background-color,border-color,box-shadow] duration-[var(--motion-duration-base)]',
           isHeroOverlay
             ? 'bg-transparent text-[var(--color-white)] border-b border-transparent'
             : [
@@ -209,7 +213,7 @@ export function Navbar({
               ].join(' '),
         ].join(' ')}
       >
-        <div className="nashka-container min-h-[var(--comp-header-height)] py-[8px] flex items-center justify-between gap-[8px] sm:gap-[12px] md:gap-[24px] lg:gap-[32px]">
+        <div className="nashka-container h-full py-[4px] flex items-center justify-between gap-[8px] sm:gap-[12px] md:gap-[20px] lg:gap-[28px]">
           {/* Zone 1 (Right in RTL): Official Brand Wordmark */}
           <Link
             to="/"
@@ -218,14 +222,14 @@ export function Navbar({
           >
             <NashkaLogo
               variant={isDarkNavbar ? 'dark' : 'light'}
-              imgClassName="w-[106px] min-[360px]:w-[120px] md:w-[124px] lg:w-[134px] h-auto"
+              imgClassName="h-[32px] md:h-[36px] lg:h-[42px] w-auto"
             />
           </Link>
 
           {/* Zone 2 (Center on Tablet & Desktop): Clean Single-Line Navigation */}
           <nav
             aria-label="التنقل الرئيسي"
-            className="hidden md:flex items-center justify-center gap-[16px] lg:gap-[24px] h-full"
+            className="hidden md:flex items-center justify-center gap-[18px] lg:gap-[32px] h-full"
           >
             {navLinks.map((item) => {
               const isHashLink = item.href.includes('#');
@@ -400,9 +404,9 @@ export function Navbar({
               ].join(' ')}
             >
               {mobileMenuOpen ? (
-                <X className="w-[20px] h-[20px]" strokeWidth={2} aria-hidden="true" />
+                <NavCloseDuotoneIcon className="w-[20px] h-[20px]" aria-hidden="true" />
               ) : (
-                <Menu className="w-[20px] h-[20px]" strokeWidth={2} aria-hidden="true" />
+                <NavMenuDuotoneIcon className="w-[20px] h-[20px]" aria-hidden="true" />
               )}
             </button>
           </div>
@@ -440,7 +444,7 @@ export function Navbar({
                   aria-label="إغلاق القائمة"
                   className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-[var(--radius-control)] border border-[var(--color-border-hairline)] text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)] flex items-center justify-center cursor-pointer transition-colors duration-[var(--motion-duration-base)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
                 >
-                  <X className="w-[20px] h-[20px]" strokeWidth={2} aria-hidden="true" />
+                  <NavCloseDuotoneIcon className="w-[20px] h-[20px]" aria-hidden="true" />
                 </button>
               </div>
 
@@ -543,7 +547,7 @@ export function Navbar({
                     setMobileMenuOpen(false);
                     onHeaderCtaClick();
                   }}
-                  className="w-full min-h-[46px] rounded-[var(--radius-control)] bg-[var(--comp-btn-primary-bg)] hover:bg-[var(--comp-btn-primary-bg-hover)] text-[var(--comp-btn-primary-text)] type-btn !font-semibold inline-flex items-center justify-center transition-colors duration-[var(--motion-duration-base)] cursor-pointer"
+                  className="w-full min-h-[48px] rounded-[var(--comp-btn-radius)] bg-[var(--comp-btn-primary-bg)] hover:bg-[var(--comp-btn-primary-bg-hover)] text-[var(--comp-btn-primary-text)] type-btn !font-bold inline-flex items-center justify-center transition-colors duration-[var(--motion-duration-base)] cursor-pointer"
                 >
                   {headerCtaLabel}
                 </button>
@@ -553,7 +557,7 @@ export function Navbar({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full min-h-[46px] rounded-[var(--radius-control)] bg-[var(--comp-btn-primary-bg)] hover:bg-[var(--comp-btn-primary-bg-hover)] text-[var(--comp-btn-primary-text)] type-btn !font-semibold inline-flex items-center justify-center transition-colors duration-[var(--motion-duration-base)]"
+                  className="w-full min-h-[48px] rounded-[var(--comp-btn-radius)] bg-[var(--comp-btn-primary-bg)] hover:bg-[var(--comp-btn-primary-bg-hover)] text-[var(--comp-btn-primary-text)] type-btn !font-bold inline-flex items-center justify-center transition-colors duration-[var(--motion-duration-base)]"
                 >
                   {headerCtaLabel}
                 </a>
@@ -570,7 +574,7 @@ export function Navbar({
                     });
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full min-h-[46px] rounded-[var(--radius-control)] bg-[var(--comp-btn-primary-bg)] hover:bg-[var(--comp-btn-primary-bg-hover)] text-[var(--comp-btn-primary-text)] type-btn !font-semibold inline-flex items-center justify-center transition-colors duration-[var(--motion-duration-base)]"
+                  className="w-full min-h-[48px] rounded-[var(--comp-btn-radius)] bg-[var(--comp-btn-primary-bg)] hover:bg-[var(--comp-btn-primary-bg-hover)] text-[var(--comp-btn-primary-text)] type-btn !font-bold inline-flex items-center justify-center transition-colors duration-[var(--motion-duration-base)]"
                 >
                   {headerCtaLabel}
                 </Link>
@@ -588,9 +592,9 @@ export function Navbar({
                     event_source: 'mobile_drawer',
                   })
                 }
-                className="w-full min-h-[var(--btn-h-sm)] rounded-[var(--radius-control)] border border-[var(--comp-btn-outline-border)] hover:border-[var(--color-primary)]/40 bg-[var(--comp-btn-outline-bg)] hover:bg-[var(--color-surface-subtle)] text-[var(--comp-btn-outline-text)] type-btn-sm !font-semibold inline-flex items-center justify-center gap-2 transition-colors duration-[var(--motion-duration-base)]"
+                className="nk-btn nk-btn--secondary nk-btn--md w-full !font-semibold"
               >
-                <MessageCircle className="w-[17px] h-[17px] text-[var(--color-gold)] shrink-0" aria-hidden="true" />
+                <NavWhatsappDuotoneIcon className="nk-btn__icon" aria-hidden="true" />
                 <span>واتساب</span>
               </a>
             </div>

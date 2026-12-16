@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Check, Copy, Loader2 } from 'lucide-react';
+import { AlertCircle, Check, Copy, Loader2 } from 'lucide-react';
+import { Button } from '../components/ui/Button';
+import { NavArrowRtlDuotoneIcon } from '../components/ui/NashkaDuotoneIcons';
 import { CONTACT_CONFIG, VISA_SERVICE_CONFIG } from '../constants/brand';
 import {
   BLUEPRINT_LIMITS,
@@ -206,13 +208,16 @@ export function OrderSuccessConfirmation({
         </p>
 
         <div className="mt-[24px]">
-          <Link
+          <Button
             to={isValidRefFormat ? `/track?ref=${encodeURIComponent(cleanRef)}` : '/track'}
-            className="w-full min-h-[48px] md:min-h-[50px] px-[24px] rounded-[var(--radius-md)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-text-inverse)] font-cairo font-bold text-[15px] md:text-[16px] leading-[1.4] inline-flex items-center justify-center gap-[8px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+            variant="primary"
+            size="lg"
+            fullWidth
+            trailingIcon={NavArrowRtlDuotoneIcon}
+            animateTrailingArrow
           >
             <span>تتبع طلبك الآن</span>
-            <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
-          </Link>
+          </Button>
         </div>
 
         <div className="mt-[16px] flex flex-wrap items-center justify-center gap-x-[24px] gap-y-[8px]">
@@ -364,9 +369,14 @@ export function OrderSuccessConfirmation({
 
       {/* 7. Primary Action */}
       <div className="mt-[24px]">
-        <Link
+        <Button
           to={trackPath}
           state={trackState}
+          variant="primary"
+          size="lg"
+          fullWidth
+          trailingIcon={NavArrowRtlDuotoneIcon}
+          animateTrailingArrow
           onClick={() =>
             trackCtaClick({
               button_name: 'post_submit_track_application',
@@ -376,11 +386,9 @@ export function OrderSuccessConfirmation({
               target_path: '/track',
             })
           }
-          className="w-full min-h-[48px] md:min-h-[50px] px-[24px] rounded-[var(--radius-md)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-text-inverse)] font-cairo font-bold text-[15px] md:text-[16px] leading-[1.4] inline-flex items-center justify-center gap-[8px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
         >
           <span>تتبع طلبك الآن</span>
-          <ArrowLeft className="w-[18px] h-[18px]" aria-hidden="true" />
-        </Link>
+        </Button>
       </div>
 
       {/* 8. Secondary Links */}

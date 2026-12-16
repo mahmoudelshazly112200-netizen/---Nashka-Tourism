@@ -5,14 +5,17 @@ import { NashkaIcon, NashkaIconComponent, NashkaIconSize } from './NashkaIcon';
 
 export type ButtonVariant =
   | 'primary'
-  | 'gold'
-  | 'darkGlass'
   | 'secondary'
+  | 'premium'
+  | 'gold'
   | 'ghost'
+  | 'floating'
+  | 'icon'
   | 'whatsapp'
   | 'destructive'
   | 'white'
-  | 'outline';
+  | 'outline'
+  | 'darkGlass';
 
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
@@ -20,13 +23,16 @@ interface BaseButtonProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
   fullWidth?: boolean;
+  mobileFullWidth?: boolean;
+  iconShape?: 'rounded' | 'circle';
   isLoading?: boolean;
   disabled?: boolean;
   leadingIcon?: NashkaIconComponent;
   trailingIcon?: NashkaIconComponent;
+  animateTrailingArrow?: boolean;
   leadingIconClassName?: string;
   trailingIconClassName?: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
   className?: string;
 }
 
@@ -38,6 +44,7 @@ type ActionButtonProps = BaseButtonProps &
 
 type RouterLinkButtonProps = BaseButtonProps & {
   to: string;
+  state?: unknown;
   href?: undefined;
   onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
 };
@@ -50,37 +57,31 @@ type ExternalLinkButtonProps = BaseButtonProps &
 
 export type ButtonProps = ActionButtonProps | RouterLinkButtonProps | ExternalLinkButtonProps;
 
-const variantStyles: Record<ButtonVariant, string> = {
-  primary:
-    'bg-[var(--comp-btn-primary-bg)] text-[var(--comp-btn-primary-text)] hover:bg-[var(--comp-btn-primary-bg-hover)] active:bg-[var(--comp-btn-primary-bg-active)] border border-transparent focus-visible:outline-[var(--color-primary)]',
-  gold:
-    'bg-[var(--comp-btn-gold-bg)] text-[var(--comp-btn-gold-text)] hover:bg-[var(--comp-btn-gold-bg-hover)] active:bg-[var(--color-gold-active)] border border-transparent focus-visible:outline-[var(--color-primary)]',
-  darkGlass:
-    'bg-white/[0.1] backdrop-blur-md text-[var(--color-white)] hover:bg-white/[0.18] active:bg-white/[0.24] border border-white/25 focus-visible:outline-[var(--color-gold)]',
-  secondary:
-    'bg-[var(--comp-btn-secondary-bg)] text-[var(--comp-btn-secondary-text)] hover:bg-[var(--comp-btn-secondary-bg-hover)] active:bg-[var(--royal-200)] border border-[var(--color-secondary)] focus-visible:outline-[var(--color-primary)]',
-  ghost:
-    'bg-transparent text-[var(--color-text-primary)] hover:text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)] active:bg-[var(--color-sky-surface)] border border-transparent focus-visible:outline-[var(--color-primary)]',
-  whatsapp:
-    'bg-[var(--comp-btn-primary-bg)] text-[var(--comp-btn-primary-text)] hover:bg-[var(--comp-btn-primary-bg-hover)] active:bg-[var(--comp-btn-primary-bg-active)] border border-[var(--color-gold)]/60 focus-visible:outline-[var(--color-gold)]',
-  destructive:
-    'bg-[var(--comp-btn-destructive-bg)] text-[var(--comp-btn-destructive-text)] hover:bg-[var(--color-error-hover)] hover:text-[var(--color-white)] active:bg-[var(--color-error-hover)] active:text-[var(--color-white)] border border-[var(--color-error-border)] focus-visible:outline-[var(--color-error-text)]',
-  white:
-    'bg-[var(--color-white)] text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)] active:bg-[var(--color-sky-surface)] border border-transparent font-bold focus-visible:outline-[var(--color-gold)]',
-  outline:
-    'bg-[var(--comp-btn-outline-bg)] text-[var(--comp-btn-outline-text)] border border-[var(--color-control-border)] hover:border-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)] active:bg-[var(--color-sky-surface)] focus-visible:outline-[var(--color-primary)]',
+const VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  primary: 'nk-btn--primary',
+  secondary: 'nk-btn--secondary',
+  premium: 'nk-btn--premium',
+  gold: 'nk-btn--gold',
+  ghost: 'nk-btn--ghost',
+  floating: 'nk-btn--floating',
+  icon: 'nk-btn--icon',
+  whatsapp: 'nk-btn--whatsapp',
+  destructive: 'nk-btn--destructive',
+  white: 'nk-btn--white',
+  outline: 'nk-btn--outline',
+  darkGlass: 'nk-btn--darkGlass',
 };
 
-const sizeStyles: Record<ButtonSize, string> = {
-  sm: 'min-h-[var(--btn-h-sm)] px-[var(--space-4)] py-[var(--space-2)] type-btn-sm rounded-[var(--comp-btn-radius)] gap-[var(--btn-gap)]',
-  md: 'min-h-[var(--btn-h-md)] px-[var(--space-6)] py-[var(--space-3)] type-btn rounded-[var(--comp-btn-radius)] gap-[var(--btn-gap)]',
-  lg: 'min-h-[var(--hero-btn-h)] px-[var(--space-6)] py-[var(--space-3)] type-btn-lg rounded-[var(--comp-btn-radius)] gap-[var(--btn-gap)]',
+const SIZE_CLASSES: Record<ButtonSize, string> = {
+  sm: 'nk-btn--sm',
+  md: 'nk-btn--md',
+  lg: 'nk-btn--lg',
 };
 
-const buttonIconSizes: Record<ButtonSize, NashkaIconSize> = {
+const BUTTON_ICON_SIZES: Record<ButtonSize, NashkaIconSize> = {
   sm: 'sm',
-  md: 'md',
-  lg: 'lg',
+  md: 'button',
+  lg: 'button',
 };
 
 export function Button(props: ButtonProps) {
@@ -88,10 +89,13 @@ export function Button(props: ButtonProps) {
     variant = 'primary',
     size = 'md',
     fullWidth = false,
+    mobileFullWidth = false,
+    iconShape = 'rounded',
     isLoading = false,
     disabled = false,
     leadingIcon: LeadingIcon,
     trailingIcon: TrailingIcon,
+    animateTrailingArrow = false,
     leadingIconClassName = '',
     trailingIconClassName = '',
     children,
@@ -99,18 +103,17 @@ export function Button(props: ButtonProps) {
   } = props;
 
   const isDisabled = disabled || isLoading;
-  const iconSize = buttonIconSizes[size];
+  const isIconOnly = variant === 'icon';
+  const iconSize: NashkaIconSize = isIconOnly ? 'md' : BUTTON_ICON_SIZES[size];
 
   const baseClass = [
-    'inline-flex items-center justify-center font-bold transition-colors duration-[var(--motion-duration-fast)] ease-[var(--motion-ease-out)]',
-    'whitespace-nowrap shrink-0 cursor-pointer select-none',
-    'focus-visible:outline-2 focus-visible:outline-offset-2',
-    'active:translate-y-[0.5px]',
-    isDisabled ? 'opacity-60 cursor-not-allowed pointer-events-none' : '',
-    'disabled:opacity-60 disabled:cursor-not-allowed',
-    variantStyles[variant],
-    sizeStyles[size],
-    fullWidth ? 'w-full' : '',
+    'nk-btn',
+    VARIANT_CLASSES[variant],
+    isIconOnly ? '' : SIZE_CLASSES[size],
+    isIconOnly && iconShape === 'circle' ? 'nk-btn--icon-circle' : '',
+    fullWidth ? 'nk-btn--full' : '',
+    mobileFullWidth ? 'nk-btn--mobile-full' : '',
+    isDisabled ? 'nk-btn--disabled' : '',
     className,
   ]
     .filter(Boolean)
@@ -120,10 +123,8 @@ export function Button(props: ButtonProps) {
     <>
       {isLoading ? (
         <Loader2
-          className={`animate-spin shrink-0 ${
-            size === 'sm' ? 'w-4 h-4' : size === 'lg' ? 'w-[22px] h-[22px]' : 'w-[18px] h-[18px]'
-          }`}
-          strokeWidth={1.85}
+          className="animate-spin shrink-0 nk-btn__icon"
+          strokeWidth={2}
           aria-hidden="true"
         />
       ) : (
@@ -132,7 +133,7 @@ export function Button(props: ButtonProps) {
             icon={LeadingIcon}
             size={iconSize}
             tone="inherit"
-            className={leadingIconClassName}
+            className={`nk-btn__icon ${leadingIconClassName}`.trim()}
           />
         )
       )}
@@ -142,7 +143,7 @@ export function Button(props: ButtonProps) {
           icon={TrailingIcon}
           size={iconSize}
           tone="inherit"
-          className={trailingIconClassName}
+          className={`${animateTrailingArrow ? 'nk-btn__arrow' : 'nk-btn__icon'} ${trailingIconClassName}`.trim()}
         />
       )}
     </>
@@ -152,6 +153,7 @@ export function Button(props: ButtonProps) {
     return (
       <Link
         to={props.to}
+        state={props.state}
         aria-disabled={isDisabled || undefined}
         aria-busy={isLoading || undefined}
         tabIndex={isDisabled ? -1 : undefined}
@@ -175,10 +177,13 @@ export function Button(props: ButtonProps) {
       variant: _v,
       size: _s,
       fullWidth: _fw,
+      mobileFullWidth: _mfw,
+      iconShape: _is,
       isLoading: _il,
       disabled: _d,
       leadingIcon: _li,
       trailingIcon: _ti,
+      animateTrailingArrow: _ata,
       leadingIconClassName: _lic,
       trailingIconClassName: _tic,
       children: _c,
@@ -211,10 +216,13 @@ export function Button(props: ButtonProps) {
     variant: _v,
     size: _s,
     fullWidth: _fw,
+    mobileFullWidth: _mfw,
+    iconShape: _is,
     isLoading: _il,
     disabled: _d,
     leadingIcon: _li,
     trailingIcon: _ti,
+    animateTrailingArrow: _ata,
     leadingIconClassName: _lic,
     trailingIconClassName: _tic,
     children: _c,
@@ -233,5 +241,32 @@ export function Button(props: ButtonProps) {
     >
       {content}
     </button>
+  );
+}
+
+export interface IconButtonProps
+  extends Omit<
+    ActionButtonProps,
+    'variant' | 'size' | 'fullWidth' | 'mobileFullWidth' | 'children'
+  > {
+  icon: NashkaIconComponent;
+  'aria-label': string;
+  shape?: 'rounded' | 'circle';
+}
+
+export function IconButton({
+  icon,
+  shape = 'circle',
+  className = '',
+  ...rest
+}: IconButtonProps) {
+  return (
+    <Button
+      variant="icon"
+      iconShape={shape}
+      leadingIcon={icon}
+      className={className}
+      {...rest}
+    />
   );
 }

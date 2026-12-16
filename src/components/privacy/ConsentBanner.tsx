@@ -1,7 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Shield, SlidersHorizontal, X } from 'lucide-react';
 import { TRACKING_CONFIG } from '../../tracking/config';
 import { Button } from '../ui/Button';
+import {
+  NavCloseDuotoneIcon,
+  NavSlidersDuotoneIcon,
+  TrustShieldDuotoneIcon,
+  TrustVerifiedDuotoneIcon,
+} from '../ui/NashkaDuotoneIcons';
 import { NashkaIcon, NashkaIconBox } from '../ui/NashkaIcon';
 import {
   acceptAllConsent,
@@ -103,7 +108,7 @@ export function ConsentBanner() {
           <div className="flex flex-row items-center justify-between gap-[8px] md:gap-[12px] lg:gap-[16px]">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <div className="hidden lg:flex shrink-0">
-                <NashkaIcon icon={Shield} size="md" tone="gold" />
+                <NashkaIcon icon={TrustShieldDuotoneIcon} size="md" tone="gold" />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="type-caption !font-semibold text-[var(--color-text-secondary)]">
@@ -131,7 +136,7 @@ export function ConsentBanner() {
                 size="sm"
                 data-testid="consent-accept-all"
                 onClick={handleAcceptAll}
-                leadingIcon={Check}
+                leadingIcon={TrustVerifiedDuotoneIcon}
                 leadingIconClassName="text-[var(--color-gold)] hidden sm:inline-block"
                 className="min-h-[44px] px-3 type-caption !font-bold"
               >
@@ -141,11 +146,11 @@ export function ConsentBanner() {
 
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 data-testid="consent-reject-optional"
                 onClick={handleRejectOptional}
-                className="min-h-[44px] px-2.5 sm:px-3 bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)] type-caption !font-bold"
+                className="min-h-[44px] px-2.5 sm:px-3 type-caption !font-bold"
               >
                 <span className="sm:hidden">رفض</span>
                 <span className="hidden sm:inline">رفض الاختيارية</span>
@@ -164,9 +169,9 @@ export function ConsentBanner() {
                 aria-label="تخصيص تفضيلات الخصوصية"
                 className="min-h-[44px] min-w-[44px] px-2 sm:px-3 text-[var(--color-primary)] type-caption !font-bold"
               >
-                <SlidersHorizontal className="w-4 h-4 shrink-0 sm:hidden" aria-hidden="true" />
+                <NavSlidersDuotoneIcon className="nk-btn__icon sm:hidden" aria-hidden="true" />
                 <span className="hidden sm:inline-flex items-center gap-1.5">
-                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <NavSlidersDuotoneIcon className="w-[16px] h-[16px] shrink-0" aria-hidden="true" />
                   <span>تخصيص</span>
                 </span>
               </Button>
@@ -192,7 +197,7 @@ export function ConsentBanner() {
           <div className="relative z-10 w-full max-w-lg nashka-modal-surface p-[var(--card-padding)] space-y-[var(--space-4)] text-right max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-[12px] pb-[12px] border-b border-[var(--comp-modal-border)]">
               <div className="flex items-center gap-[var(--space-3)]">
-                <NashkaIconBox icon={Shield} size="sm" tone="gold" iconTone="primary" />
+                <NashkaIconBox icon={TrustShieldDuotoneIcon} size="sm" tone="gold" iconTone="primary" />
                 <div>
                   <h2
                     id="nashka-consent-modal-title"
@@ -211,9 +216,9 @@ export function ConsentBanner() {
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="إغلاق نافذة التفضيلات"
-                className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-[var(--radius-control)] border border-[var(--color-border-hairline)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)] flex items-center justify-center cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+                className="nk-btn nk-btn--icon nk-btn--icon-circle w-11 h-11 min-w-[44px] min-h-[44px] shrink-0"
               >
-                <NashkaIcon icon={X} size="sm" tone="muted" />
+                <NavCloseDuotoneIcon className="nk-btn__icon" aria-hidden="true" />
               </button>
             </div>
 
@@ -282,10 +287,10 @@ export function ConsentBanner() {
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
                   onClick={handleRejectOptional}
-                  className="flex-1 sm:flex-none bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)]"
+                  className="flex-1 sm:flex-none"
                 >
                   رفض الاختيارية
                 </Button>

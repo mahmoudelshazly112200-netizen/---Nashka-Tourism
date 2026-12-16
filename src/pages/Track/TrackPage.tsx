@@ -1,12 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import {
-  AlertCircle,
-  Check,
-  FileCheck2,
-  MessageCircle,
-  Search,
-} from 'lucide-react';
+import { AlertCircle, Check } from 'lucide-react';
 import {
   BackToHomeLink,
   NashkaCard,
@@ -19,6 +13,11 @@ import {
 } from '../../components/layout';
 import { TextField } from '../../components/ui/FormControls';
 import { Button } from '../../components/ui/Button';
+import {
+  NavSearchDuotoneIcon,
+  NavWhatsappDuotoneIcon,
+  ProcessIssuedDuotoneIcon,
+} from '../../components/ui/NashkaDuotoneIcons';
 import { NashkaIcon, NashkaIconBox } from '../../components/ui/NashkaIcon';
 import {
   ApplicationStatusBadge,
@@ -212,9 +211,9 @@ export function TrackPage() {
                   type="submit"
                   variant="primary"
                   size="lg"
+                  mobileFullWidth
                   isLoading={isLoading}
-                  leadingIcon={Search}
-                  className="w-full sm:w-auto"
+                  leadingIcon={NavSearchDuotoneIcon}
                 >
                   <span>{isLoading ? 'جاري البحث...' : 'استعلام عن حالة الطلب'}</span>
                 </Button>
@@ -330,7 +329,7 @@ export function TrackPage() {
                   </span>
                 </div>
                 <div className="p-[16px]">
-                  <span className="type-caption text-[var(--color-text-secondary)] block">الأفراد وإجمالي الباقة</span>
+                  <span className="type-caption text-[var(--color-text-secondary)] block">الأفراد وإجمالي الطلب</span>
                   <span className="font-bold text-[var(--color-primary)] tabular-nums block mt-[4px]">
                     {formatApplicantsLabel(trackingResult.applicantsCount)} ·{' '}
                     <span dir="ltr" className="type-bidi-ltr">
@@ -343,7 +342,7 @@ export function TrackPage() {
 
               <div>
                 <h3 className="m-0 type-label text-[var(--color-text-primary)] mb-[12px] flex items-center gap-[10px]">
-                  <NashkaIconBox icon={FileCheck2} size="sm" tone="goldRing" shape="circle" />
+                  <NashkaIconBox icon={ProcessIssuedDuotoneIcon} size="sm" tone="goldRing" shape="circle" interactive />
                   <span>حالة فحص المستندات المرفوعة</span>
                 </h3>
                 <ResponsiveGrid cols={{ base: 1, sm: 2 }} gap="compact">
@@ -378,9 +377,9 @@ export function TrackPage() {
                   rel="noopener noreferrer"
                   variant="whatsapp"
                   size="md"
-                  leadingIcon={MessageCircle}
-                  leadingIconClassName="text-[var(--color-gold)]"
-                  className="w-full sm:w-auto shrink-0"
+                  mobileFullWidth
+                  leadingIcon={NavWhatsappDuotoneIcon}
+                  className="shrink-0"
                   onClick={() =>
                     trackWhatsAppClick({
                       button_name: 'track_result_whatsapp_support',

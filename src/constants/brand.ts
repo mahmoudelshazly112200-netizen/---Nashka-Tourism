@@ -24,7 +24,7 @@ export const BRAND_TOKENS = {
 export const VISA_SERVICE_CONFIG = {
   serviceNameAr: 'التأشيرة السياحية السعودية',
   serviceNameEn: 'Saudi Tourist Visa',
-  pricePerPersonEgp: 9500,
+  pricePerPersonEgp: 7400,
   umrahBarcodeFeeEgp: 4500,
   currencyCode: 'EGP',
   currencyLabelAr: 'ج.م',

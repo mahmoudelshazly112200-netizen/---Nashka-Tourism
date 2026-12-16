@@ -13,6 +13,7 @@ import {
   RolePermissionMatrix,
 } from '../types/admin';
 
+import heroKingdomGatewayImg from '../assets/images/hero_featured_kingdom_gateway_1797256520213.jpg';
 import heroRiyadhPortraitImg from '../assets/images/hero_riyadh_kingdom_portrait_1794662637800.jpg';
 import umrahCourtyardImg from '../assets/images/umrah_custom_user.jpg';
 import makkahHaramImg from '../assets/images/makkah_haram_kaaba_1794659155936.jpg';
@@ -25,8 +26,13 @@ import jeddahEventsImg from '../assets/images/dest_jeddah_redsea_1794656707699.j
 import diriyahHeritageImg from '../assets/images/dest_diriyah_heritage_1794656709969.jpg';
 import familyHospitalityImg from '../assets/images/saudi_family_hospitality_1794682805497.jpg';
 import riyadhSeasonFestivalImg from '../assets/images/riyadh_season_festival_1794682805164.jpg';
+import egyptianPassportCoverImg from '../assets/images/egyptian_passport_cover_1797354831667.jpg';
+import personalPhoto4x6Img from '../assets/images/personal_photo_4x6_1797354832218.jpg';
+import bankStatementSampleImg from '../assets/images/bank_statement_sample_1797354832646.jpg';
 
 export const GENERATED_IMAGES = {
+  heroAmbassadorVisa: '/assets/aistudio/c7e5c66b-2560-48a5-9fa8-c7b6760cf820_9063390b.webp',
+  heroKingdomGateway: heroKingdomGatewayImg,
   heroRiyadhPortrait: heroRiyadhPortraitImg,
   umrahCourtyard: umrahCourtyardImg,
   makkahHaram: makkahHaramImg,
@@ -39,6 +45,9 @@ export const GENERATED_IMAGES = {
   diriyahHeritage: diriyahHeritageImg,
   familyHospitality: familyHospitalityImg,
   riyadhSeasonFestival: riyadhSeasonFestivalImg,
+  egyptianPassportCover: egyptianPassportCoverImg,
+  personalPhoto4x6: personalPhoto4x6Img,
+  bankStatementSample: bankStatementSampleImg,
 } as const;
 
 export const NAV_LINKS = [
@@ -56,8 +65,9 @@ export const HERO_SECTION_CONTENT = {
   eyebrow: 'المملكة العربية السعودية',
   title: 'تأشيرة السياحة',
   subheadline: 'رحلتك تبدأ مع نشكا',
-  description: 'نتولى إجراءات تأشيرتك باحترافية',
-  ctaLabel: 'قدّم طلبك الآن',
+  description:
+    'نتولى تجهيز مستنداتك وإجراءات تأشيرتك ونتابع طلبك حتى صدورها بكل احترافية',
+  ctaLabel: 'قدم طلبك الآن',
 } as const;
 
 export const VISA_BENEFITS_HEADER = {
@@ -118,7 +128,6 @@ export const VISA_BENEFIT_CARDS: VisaBenefitCardItem[] = [
 
 export const VISA_DETAILS_HEADER = {
   title: 'تفاصيل التأشيرة',
-  note: 'مدة الإجراءات تقديرية بعد اكتمال المتطلبات وإجراء البصمة.',
 } as const;
 
 export const VISA_DETAIL_ITEMS = [
@@ -154,7 +163,7 @@ export const VISA_DETAIL_ITEMS = [
     number: '05',
     label: 'مدة الإجراءات المتوقعة',
     numericValue: '3',
-    unitText: 'أيام عمل',
+    unitText: 'أيام',
   },
   {
     id: 'biometric',
@@ -173,60 +182,43 @@ export const BIOMETRIC_REQUIREMENT_CALLOUT = {
 
 export const PRICING_SECTION_CONTENT = {
   title: 'سعر التأشيرة',
-  packageEyebrow: 'باقة التقديم الشاملة',
-  currencyLabel: 'جنيه',
-  priceNote: 'للفرد — تكلفة باقة خدمات نشكا (منفصلة عن الرسوم الحكومية)',
-  ctaLabel: 'قدّم طلبك الآن',
+  currencyUnitLabel: 'جنيه مصري للفرد',
+  priceNote: 'شامل الرسوم الحكومية وخدمات التقديم',
+  ctaLabel: 'قدّم الآن',
   inclusionsTitle: 'السعر يشمل',
-  separateFeeLabel: 'رسوم منفصلة',
-  umrahBarcodeTitle: 'باركود العمرة',
-  umrahBarcodeNote: 'منفصل عن سعر التأشيرة',
   services: [
     {
-      id: 'file-prep',
-      title: 'تجهيز الملف',
-      iconKey: 'fileCheck',
+      id: 'visa-form',
+      title: 'تعبئة طلب التأشيرة',
+      iconKey: 'fileText',
     },
     {
-      id: 'enjaz-request',
-      title: 'طلب إنجاز',
-      iconKey: 'clipboardList',
+      id: 'enjaz-fees',
+      title: 'سداد رسوم إنجاز',
+      iconKey: 'badgeCheck',
     },
     {
       id: 'fingerprint-appointment',
-      title: 'موعد البصمة',
+      title: 'حجز موعد البصمة',
       iconKey: 'fingerprint',
     },
     {
       id: 'bookings',
-      title: 'الحجوزات',
+      title: 'تجهيز الحجوزات المطلوبة',
       iconKey: 'plane',
     },
     {
       id: 'medical-insurance',
-      title: 'التأمين الطبي',
+      title: 'توفير التأمين الطبي المعتمد',
       iconKey: 'shieldCheck',
     },
     {
       id: 'application-followup',
-      title: 'متابعة الطلب',
+      title: 'متابعة الطلب حتى صدور التأشيرة',
       iconKey: 'clock',
     },
   ],
 } as const;
-
-/**
- * Mandatory Constraint from Section 06:
- * Exact 6 approved inclusions without adding or deleting any item.
- */
-export const PACKAGE_INCLUSIONS = [
-  'حجز موعد البصمة عبر تساهيل',
-  'إصدار وثيقة التأمين الطبي المعتمدة',
-  'حجز مبدئي لتذاكر الطيران الدولية',
-  'حجز مبدئي للإقامة بأحد الفنادق',
-  'مراجعة شاملة لكافة مستندات طلبك',
-  'متابعة مستمرة حتى صدور التأشيرة',
-] as const;
 
 export const JOURNEY_SECTION_CONTENT = {
   title: 'اكتشف المملكة',
@@ -345,7 +337,7 @@ export const APPLICATION_STEPS: StepItem[] = [
   },
   {
     stepNumber: '05',
-    title: 'صدور التأشيرة',
+    title: 'استلام التأشيرة',
     description: 'نتابع صدور التأشيرة واستلام الجواز',
   },
 ];
@@ -403,7 +395,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: 'cost_fees',
     question: 'كم سعر التأشيرة؟',
     answer:
-      '9,500 جنيه للفرد لباقة خدمات نشكا، وتشمل تجهيز الملف وطلب إنجاز وموعد البصمة عبر تساهيل والحجوزات المبدئية والتأمين الطبي ومتابعة الطلب. لا تشمل الرسوم الحكومية أو تذاكر السفر أو الإقامة الفعلية أو باركود العمرة (4,500 جنيه منفصل).',
+      '7,400 جنيه مصري للفرد، شامل الرسوم الحكومية وخدمات التقديم: تعبئة طلب التأشيرة، وسداد رسوم إنجاز، وحجز موعد البصمة، وتجهيز الحجوزات المطلوبة، وتوفير التأمين الطبي المعتمد، ومتابعة الطلب حتى صدور التأشيرة.',
   },
   {
     id: 'faq-2',
@@ -452,7 +444,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: 'cost_fees',
     question: 'هل توجد رسوم إضافية؟',
     answer:
-      'السعر المعلن يشمل خدمات التأشيرة المذكورة، ولا يشمل تذاكر السفر أو الإقامة الفعلية أو باركود العمرة (4,500 جنيه) أو أي رسوم حكومية إضافية.',
+      'السعر المعلن (7,400 جنيه مصري للفرد) شامل الرسوم الحكومية وخدمات التقديم المذكورة، ولا يشمل تذاكر السفر الفعلية أو الإقامة الفعلية أو الخدمات الإضافية الاختيارية مثل باركود العمرة (4,500 جنيه).',
   },
   {
     id: 'faq-9',

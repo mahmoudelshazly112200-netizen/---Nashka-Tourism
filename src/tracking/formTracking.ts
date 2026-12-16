@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useEffect, useRef } from 'react';
+import { VISA_SERVICE_CONFIG } from '../constants/brand';
 import { SubmissionOutcome, SubmissionOutcomeStatus } from '../types/visa';
 import {
   trackConfirmedConversion,
@@ -102,7 +103,9 @@ export function useVisaFormTracking(params: {
       trackConfirmedConversion({
         referenceId: refId,
         applicantsCount: params.applicantsCount,
-        totalAmountEgp: params.outcome.calculatedTotalEgp ?? params.applicantsCount * 9500,
+        totalAmountEgp:
+          params.outcome.calculatedTotalEgp ??
+          params.applicantsCount * VISA_SERVICE_CONFIG.pricePerPersonEgp,
       });
     }
   }, [

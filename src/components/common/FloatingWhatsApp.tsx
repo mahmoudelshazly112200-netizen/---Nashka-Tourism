@@ -1,7 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { HelpCircle, MessageCircle, X } from 'lucide-react';
 import { CONTACT_CONFIG } from '../../constants/brand';
+import {
+  NavCloseDuotoneIcon,
+  NavHelpDuotoneIcon,
+  NavWhatsappDuotoneIcon,
+} from '../ui/NashkaDuotoneIcons';
 import { trackWhatsAppClick } from '../../tracking/trackingManager';
 
 /**
@@ -351,7 +355,7 @@ export function FloatingWhatsApp() {
             className="group flex items-center gap-3 w-full min-h-[var(--btn-h-md)] px-3 py-2.5 rounded-[var(--radius-control)] text-right bg-transparent hover:bg-[var(--color-surface-subtle)] active:bg-[var(--color-sky-surface)] transition-[background-color,transform] duration-[var(--motion-duration-fast)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] cursor-pointer"
           >
             <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[var(--color-gold-soft)] border-[1.5px] border-[var(--color-gold)] text-[var(--color-primary)] shadow-[var(--shadow-gold-emblem)] shrink-0 transition-transform duration-[var(--motion-duration-fast)] group-hover:scale-105">
-              <HelpCircle className="w-[18px] h-[18px]" strokeWidth={1.9} aria-hidden="true" />
+              <NavHelpDuotoneIcon className="w-[20px] h-[20px]" aria-hidden="true" />
             </span>
             <span className="type-btn text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] whitespace-nowrap transition-colors duration-[var(--motion-duration-fast)]">
               الأسئلة الشائعة
@@ -372,31 +376,24 @@ export function FloatingWhatsApp() {
           aria-label={isOpen ? 'إغلاق قائمة التواصل' : 'فتح قائمة التواصل السريع'}
           title={isOpen ? 'إغلاق قائمة التواصل' : 'تواصل معنا'}
           className={[
-            'relative inline-flex items-center justify-center w-12 h-12 min-w-[48px] min-h-[48px] rounded-full cursor-pointer select-none',
+            'nk-btn nk-btn--floating relative w-12 h-12 min-w-[48px] min-h-[48px] !rounded-full p-0',
             hidden ? 'pointer-events-none' : 'pointer-events-auto',
-            'bg-[var(--comp-floating-wa-bg)] text-[var(--color-white)] border-[1.5px] border-[var(--comp-floating-wa-border)]',
-            'shadow-[var(--shadow-floating-cta)]',
-            'hover:bg-[var(--color-primary-hover)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-elevated)]',
-            'active:translate-y-0 active:scale-95',
-            'transition-[transform,background-color,border-color,box-shadow] duration-[var(--motion-duration-base)] ease-[var(--motion-ease-out)] motion-reduce:transition-none',
             'focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--color-primary)]',
           ].join(' ')}
         >
-          <MessageCircle
+          <NavWhatsappDuotoneIcon
             aria-hidden="true"
             className={[
-              'w-[22px] h-[22px] text-[var(--color-gold)] transition-[opacity,transform] duration-[var(--motion-duration-base)] motion-reduce:transition-none',
+              'w-[22px] h-[22px] text-[var(--color-gold)] [--nk-duotone-stroke:currentColor] [--nk-duotone-accent:currentColor] [--nk-duotone-fill:rgba(201,161,59,0.18)] transition-[opacity,transform] duration-[var(--motion-duration-base)] motion-reduce:transition-none',
               isOpen ? 'opacity-0 scale-75 rotate-45 absolute' : 'opacity-100 scale-100 rotate-0',
             ].join(' ')}
-            strokeWidth={2}
           />
-          <X
+          <NavCloseDuotoneIcon
             aria-hidden="true"
             className={[
-              'w-[18px] h-[18px] sm:w-5 sm:h-5 text-[var(--color-white)] transition-[opacity,transform] duration-[var(--motion-duration-base)] motion-reduce:transition-none',
+              'w-[20px] h-[20px] text-[var(--color-white)] transition-[opacity,transform] duration-[var(--motion-duration-base)] motion-reduce:transition-none',
               isOpen ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-75 -rotate-45 absolute',
             ].join(' ')}
-            strokeWidth={2.2}
           />
         </button>
       </div>

@@ -211,7 +211,7 @@ service cloud.firestore {
         && data.currentProfession is string && data.currentProfession.size() >= 2 && data.currentProfession.size() <= 120
         && data.expectedTravelDate is string && data.expectedTravelDate.size() == 10 && data.expectedTravelDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && data.applicantsCount is int && data.applicantsCount >= 1 && data.applicantsCount <= 20
-        && data.totalAmountEgp is int && (data.totalAmountEgp == data.applicantsCount * 9500 || data.totalAmountEgp == data.applicantsCount * 7900)
+        && data.totalAmountEgp is int && (data.totalAmountEgp == data.applicantsCount * 7400 || data.totalAmountEgp == data.applicantsCount * 9500 || data.totalAmountEgp == data.applicantsCount * 7900)
         && data.bankStatementStatus in ['available_if_requested', 'not_available_currently', 'need_consultation']
         && data.explanatoryNotes is string && data.explanatoryNotes.size() <= 2000
         && data.dataUsageConsent == true
@@ -364,7 +364,7 @@ service cloud.firestore {
         && data.applicantsCount >= 1
         && data.applicantsCount <= 20
         && data.totalAmountEgp is int
-        && (data.totalAmountEgp == data.applicantsCount * 9500 || data.totalAmountEgp == data.applicantsCount * 7900)
+        && (data.totalAmountEgp == data.applicantsCount * 7400 || data.totalAmountEgp == data.applicantsCount * 9500 || data.totalAmountEgp == data.applicantsCount * 7900)
         && data.expectedTravelDate is string
         && data.expectedTravelDate.size() == 10
         && data.expectedTravelDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
@@ -620,7 +620,7 @@ service cloud.firestore {
       allow create: if isValidId(applicationId)
         && isValidVisaApplication(incoming())
         && incoming().id == applicationId
-        && incoming().totalAmountEgp == incoming().applicantsCount * 9500
+        && incoming().totalAmountEgp == incoming().applicantsCount * 7400
         && incoming().status == 'new_submission'
         && incoming().passportDoc.verificationStatus == 'pending'
         && incoming().photoDoc.verificationStatus == 'pending'
@@ -679,7 +679,7 @@ service cloud.firestore {
       allow create: if isValidTrackingKey(trackingKey)
         && isValidApplicationTracking(incoming())
         && incoming().trackingKey == trackingKey
-        && incoming().totalAmountEgp == incoming().applicantsCount * 9500
+        && incoming().totalAmountEgp == incoming().applicantsCount * 7400
         && incoming().status == 'new_submission'
         && incoming().passportVerificationStatus == 'pending'
         && incoming().photoVerificationStatus == 'pending'

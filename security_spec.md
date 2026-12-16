@@ -10,7 +10,7 @@
 4. **Atomic Dual-Write & Anti-Collision Guards (`writeBatch` + `!exists`):**
    - Creating `/applications/{applicationId}` and `/applicationTracking/{trackingKey}` executes inside an atomic client `writeBatch`, guarded by cross-collection `!exists(...)` checks preventing duplicate overwrite or split collision.
    - Initial status MUST be `'new_submission'` and both `passportDoc.verificationStatus` and `photoDoc.verificationStatus` MUST be `'pending'`.
-   - `totalAmountEgp` MUST mathematically equal `applicantsCount * 7900` (`1 <= applicantsCount <= 20`).
+   - `totalAmountEgp` MUST mathematically equal `applicantsCount * 7400` (`1 <= applicantsCount <= 20`).
 5. **Temporal & Immutability Invariant:**
    - `createdAt == request.time` and `updatedAt == request.time` on `create`.
    - `updatedAt == request.time` and `createdAt == existing().createdAt` on `update`.
@@ -29,7 +29,7 @@
 4. **Payload 4 — Tracking Collection Scraping (`list`):** Unauthenticated or authenticated user attempting `getDocs(collection(db, 'applicationTracking'))`. -> `PERMISSION_DENIED` (`allow list: if false`).
 5. **Payload 5 — Orphaned Application Create (Atomicity Bypass):** Creating `/applications/app_orphan_01` without simultaneously writing `/applicationTracking/{trackingKey}` in the same batch. -> `PERMISSION_DENIED` (`existsAfter` gate).
 6. **Payload 6 — Initial Status Shortcutting:** Creating `/applications/app_shortcut_01` with `status: "visa_issued"` instead of `"new_submission"`. -> `PERMISSION_DENIED`.
-7. **Payload 7 — Commercial Price Tampering:** Creating `/applications/app_tamper_01` with `applicantsCount: 3` and `totalAmountEgp: 7900` (bypassing `3 * 7900 = 23700`). -> `PERMISSION_DENIED`.
+7. **Payload 7 — Commercial Price Tampering:** Creating `/applications/app_tamper_01` with `applicantsCount: 3` and `totalAmountEgp: 7400` (bypassing `3 * 7400 = 22200`). -> `PERMISSION_DENIED`.
 8. **Payload 8 — Denial-of-Wallet ID Poisoning:** Creating `/applications/{200-char-junk-id}` or `/applicationTracking/invalid_key`. -> `PERMISSION_DENIED` (`isValidId` / `isValidTrackingKey`).
 9. **Payload 9 — Client Timestamp Forgery:** Creating `/applications/app_time_001` with a past/future `Timestamp` instead of `serverTimestamp()` (`request.time`). -> `PERMISSION_DENIED`.
 10. **Payload 10 — Self-Assigned Admin Privilege Escalation:** Verified user `attacker@gmail.com` attempting `setDoc(doc(db, 'admins', attackerUid), { role: 'super_admin', ... })`. -> `PERMISSION_DENIED`.

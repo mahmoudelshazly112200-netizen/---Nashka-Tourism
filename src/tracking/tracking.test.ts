@@ -78,7 +78,7 @@ test('piiGuard strips all sensitive applicant fields and detects email/phone/ref
 
   const sanitized = sanitizeTrackingParams({
     content_name: 'Saudi Tourist Visa Application',
-    value: 9500,
+    value: 7400,
     currency: 'EGP',
     num_items: 1,
     button_name: 'hero_start_visa_application',
@@ -95,7 +95,7 @@ test('piiGuard strips all sensitive applicant fields and detects email/phone/ref
   });
 
   assert.equal(sanitized.content_name, 'Saudi Tourist Visa Application');
-  assert.equal(sanitized.value, 9500);
+  assert.equal(sanitized.value, 7400);
   assert.equal(sanitized.currency, 'EGP');
   assert.equal(sanitized.utm_campaign, 'visa_cairo_2026');
   assert.equal('fullName' in sanitized, false);
@@ -186,13 +186,13 @@ test('server metaCapi builds compliant Meta payload with SHA-256 user_data, test
   assert.ok(leadId.startsWith('lead_'));
 
   const sanitized = sanitizeServerCustomData({
-    value: 19000,
+    value: 14800,
     currency: 'EGP',
     num_items: 2,
     fullName: 'Secret Name',
     utm_source: 'facebook',
   });
-  assert.equal(sanitized.value, 19000);
+  assert.equal(sanitized.value, 14800);
   assert.equal('fullName' in sanitized, false);
 
   const body = buildMetaCapiRequestBody(
@@ -283,7 +283,7 @@ test('analyticsService respects analytics consent, strips PII, and prevents dupl
       eventName: 'Lead',
       eventId: 'lead_2',
       customData: {
-        value: 9500,
+        value: 7400,
         currency: 'EGP',
         num_items: 1,
         fullName: 'PII Should Be Stripped',
@@ -295,7 +295,7 @@ test('analyticsService respects analytics consent, strips PII, and prevents dupl
     const leadEntry = dataLayer.find((entry) => entry && entry.event === 'generate_lead');
     assert.ok(leadEntry);
     assert.equal(leadEntry.event_id, 'lead_2');
-    assert.equal(leadEntry.value, 9500);
+    assert.equal(leadEntry.value, 7400);
     assert.equal('fullName' in leadEntry, false);
     assert.equal('phoneNumber' in leadEntry, false);
 
@@ -304,7 +304,7 @@ test('analyticsService respects analytics consent, strips PII, and prevents dupl
       trackAnalyticsEvent({
         eventName: 'Lead',
         eventId: 'lead_2',
-        customData: { value: 9500 },
+        customData: { value: 7400 },
       }),
       false
     );

@@ -40,7 +40,7 @@ This document is the final consolidated visual, UX, and component governance sta
 - **Touch Targets:** Minimum `44×44px` on all interactive buttons, drawer controls, modal controls, pagination controls, and inline form action buttons (including `"تعديل البيانات"` in `VisaApplicationForm.tsx`).
 - **Form & Modal Accessibility:** All inputs, selects, and textareas (`TextField`, `SelectField`, `TextAreaField`) wire both `errorId` and `hintId` to `aria-describedby`. All interactive buttons and modal controls expose visible `focus-visible` outlines.
 - **Reduced Motion:** All entrance transitions (`NashkaReveal`) and hover transforms honor `prefers-reduced-motion: reduce`.
-- **Approved Commercial Reference:** Saudi Tourist Visa service fee `9,500 جنيه للفرد` (Umrah barcode fee `4,500 جنيه` separate when requested).
+- **Approved Commercial Reference:** Saudi Tourist Visa fee `7,400 جنيه مصري للفرد` (including government fees and application services).
 
 ### 07 — Documented Exceptions
 - `src/sections/FAQ/FaqSection.tsx` retains `sm:pr-[38px]` on expanded answer panels to align answer text cleanly beneath the two-digit RTL question index.

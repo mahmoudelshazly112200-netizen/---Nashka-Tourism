@@ -80,7 +80,7 @@
         },
         "totalAmountEgp": {
           "type": "integer",
-          "description": "Total approved visa package price in EGP (applicantsCount * 9500)."
+          "description": "Total approved visa price in EGP (applicantsCount * 7400)."
         },
         "bankStatementStatus": {
           "type": "string",
@@ -301,7 +301,7 @@
         },
         "totalAmountEgp": {
           "type": "integer",
-          "description": "Approved package total in EGP."
+          "description": "Approved visa total in EGP."
         },
         "expectedTravelDate": {
           "type": "string",

@@ -1,5 +1,4 @@
 import React from 'react';
-import { ArrowLeft, MessageCircle, Phone } from 'lucide-react';
 import {
   BackToHomeLink,
   NashkaCard,
@@ -11,6 +10,11 @@ import {
 } from '../../components/layout';
 import { FaqAccordion } from '../../components/faq/FaqAccordion';
 import { Button } from '../../components/ui/Button';
+import {
+  NavArrowRtlDuotoneIcon,
+  NavPhoneDuotoneIcon,
+  NavWhatsappDuotoneIcon,
+} from '../../components/ui/NashkaDuotoneIcons';
 import { CONTACT_CONFIG } from '../../constants/brand';
 import { FAQ_ITEMS } from '../../constants/content';
 import { usePageMeta } from '../../hooks/usePageMeta';
@@ -24,7 +28,7 @@ export function FaqPage() {
   usePageMeta({
     title: 'الأسئلة الشائعة حول التأشيرة السياحية السعودية | نشكا للسياحة',
     description:
-      'إجابات تفاعلية كاملة عن تكلفة التأشيرة السياحية السعودية (9,500 جنيه)، المستندات المطلوبة، موعد البصمة، وخطوات التقديم مع نشكا للسياحة',
+      'إجابات تفاعلية كاملة عن تكلفة التأشيرة السياحية السعودية (7,400 جنيه)، المستندات المطلوبة، موعد البصمة، وخطوات التقديم مع نشكا للسياحة',
     robots: 'index, follow',
     canonicalPath: '/faq',
   });
@@ -49,7 +53,7 @@ export function FaqPage() {
         className="pt-[var(--section-related-gap)] pb-[var(--last-section-footer-gap)]"
       >
         <SectionContent spacing="default">
-          <FaqAccordion items={FAQ_ITEMS} enableFiltering columns={1} />
+          <FaqAccordion items={FAQ_ITEMS} enableFiltering columns={2} />
 
           <NashkaCard
             as="div"
@@ -91,7 +95,9 @@ export function FaqPage() {
                 to="/apply"
                 variant="primary"
                 size="md"
-                trailingIcon={ArrowLeft}
+                mobileFullWidth
+                trailingIcon={NavArrowRtlDuotoneIcon}
+                animateTrailingArrow
                 onClick={() =>
                   trackCtaClick({
                     button_name: 'faq_page_start_application',
@@ -118,8 +124,8 @@ export function FaqPage() {
                 }
                 variant="whatsapp"
                 size="md"
-                leadingIcon={MessageCircle}
-                leadingIconClassName="text-[var(--color-gold)]"
+                mobileFullWidth
+                leadingIcon={NavWhatsappDuotoneIcon}
               >
                 <span>تواصل واتساب</span>
               </Button>
@@ -133,9 +139,10 @@ export function FaqPage() {
                     event_source: 'faq_page',
                   })
                 }
-                variant="outline"
+                variant="secondary"
                 size="md"
-                leadingIcon={Phone}
+                mobileFullWidth
+                leadingIcon={NavPhoneDuotoneIcon}
               >
                 <span className="font-nums tabular-nums [unicode-bidi:isolate]" dir="ltr">
                   {CONTACT_CONFIG.companyPhoneDisplay}

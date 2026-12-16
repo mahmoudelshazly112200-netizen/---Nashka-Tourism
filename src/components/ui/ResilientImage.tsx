@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Compass } from 'lucide-react';
+import { TravelCompassDuotoneIcon } from './NashkaDuotoneIcons';
 import { NashkaIcon } from './NashkaIcon';
 
 interface ResilientImageProps {
@@ -75,7 +75,7 @@ export function ResilientImage({
           aria-label={alt}
           className="w-full h-full min-h-[160px] flex flex-col items-center justify-center p-[var(--space-6)] text-center bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary-dark)] text-[var(--color-white)]"
         >
-          <NashkaIcon icon={Compass} size="lg" tone="gold" className="mb-2.5" />
+          <NashkaIcon icon={TravelCompassDuotoneIcon} size="lg" tone="gold" className="mb-2.5" />
           <span className="text-sm font-semibold text-[var(--color-secondary)] leading-[var(--line-height-short)]">
             {fallbackLabel || alt}
           </span>

@@ -47,7 +47,7 @@ const PADDING_CLASSES: Record<CardPadding, string> = {
   none: 'p-0',
   compact: 'p-[var(--space-4)]',
   standard: 'p-[var(--card-padding)]',
-  spacious: 'p-[var(--space-6)] lg:p-[var(--space-8)]',
+  spacious: 'p-[var(--card-padding)] lg:p-8',
 };
 
 const DIRECTION_CLASSES: Record<CardDirection, string> = {

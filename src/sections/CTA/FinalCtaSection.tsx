@@ -1,14 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
 import { FINAL_CTA_CONTENT } from '../../constants/content';
-import {
-  FeaturedCard,
-  SectionActions,
-  SectionWrapper,
-} from '../../components/layout';
+import { SectionWrapper } from '../../components/layout';
 import { NashkaReveal } from '../../components/ui/NashkaReveal';
+import {
+  NavArrowRtlDuotoneIcon,
+  NavSearchDuotoneIcon,
+} from '../../components/ui/NashkaDuotoneIcons';
 import { trackCtaClick } from '../../tracking/trackingManager';
+import { SignatureFlightArcBackdrop } from '../../components/ui/NashkaSignatureShapes';
 
 export function FinalCtaSection() {
   return (
@@ -18,30 +18,29 @@ export function FinalCtaSection() {
       surface="subtle"
       layoutPattern="centered"
       divider={false}
+      className="nashka-final-cta"
       ariaLabelledBy="final-cta-heading"
     >
       <NashkaReveal>
-        <FeaturedCard
-          as="div"
-          testId="final-cta-card"
-          padding="none"
-          equalHeight={false}
-          className="items-center justify-center text-center py-[32px] px-[20px] md:py-[36px] md:px-[28px] lg:py-[44px] lg:px-[36px]"
-        >
-          <h2
-            id="final-cta-heading"
-            className="m-0 type-section-h2 text-center font-cairo font-bold text-[24px] md:text-[28px] lg:text-[32px] leading-[1.3] text-[var(--color-text-inverse)]"
-          >
-            {FINAL_CTA_CONTENT.title}
-          </h2>
+        <div data-testid="final-cta-card" className="nk-final-cta-card">
+          <div className="nk-final-cta-glow" aria-hidden="true">
+            <SignatureFlightArcBackdrop variant="cta" />
+          </div>
 
-          <p className="m-0 mt-[12px] w-full max-w-[62ch] text-center font-cairo font-normal text-[14px] md:text-[15px] lg:text-[16px] leading-[1.6] text-[var(--royal-100)]">
-            {FINAL_CTA_CONTENT.description}
-          </p>
+          <div className="nk-final-cta-copy">
+            <span className="nk-final-cta-rule" aria-hidden="true" />
 
-          <SectionActions align="center" spacing="md" stackOnMobile={false}>
+            <h2 id="final-cta-heading" className="type-section-h2 nk-final-cta-title">
+              {FINAL_CTA_CONTENT.title}
+            </h2>
+
+            <p className="nk-final-cta-desc">{FINAL_CTA_CONTENT.description}</p>
+          </div>
+
+          <div className="nk-final-cta-actions">
             <Link
               to="/apply"
+              data-testid="final-cta-primary-btn"
               onClick={() =>
                 trackCtaClick({
                   button_name: 'final_cta_apply',
@@ -51,17 +50,34 @@ export function FinalCtaSection() {
                   target_path: '/apply',
                 })
               }
-              className="group inline-flex items-center justify-center gap-[8px] w-full sm:w-[200px] lg:w-[220px] min-h-[48px] px-[24px] rounded-[12px] bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] active:bg-[var(--comp-btn-gold-bg-active)] text-[var(--comp-btn-gold-text)] font-cairo font-semibold text-[14px] md:text-[15px] lg:text-[16px] leading-[1.4] whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-white)]"
+              className="nk-btn nk-btn--premium nk-btn--lg nk-btn--mobile-full nk-final-cta-btn nk-final-cta-btn--primary"
             >
               <span>{FINAL_CTA_CONTENT.primaryCtaLabel}</span>
-              <ArrowLeft
-                className="w-[18px] h-[18px] transition-transform duration-150 group-hover:-translate-x-0.5 shrink-0"
-                strokeWidth={2}
+              <NavArrowRtlDuotoneIcon
+                className="nk-btn__arrow nk-final-cta-arrow"
                 aria-hidden="true"
               />
             </Link>
-          </SectionActions>
-        </FeaturedCard>
+
+            <Link
+              to="/track"
+              data-testid="final-cta-secondary-btn"
+              onClick={() =>
+                trackCtaClick({
+                  button_name: 'final_cta_track',
+                  button_location: 'final_cta_actions',
+                  section_name: 'final_cta',
+                  event_source: 'final_cta_section',
+                  target_path: '/track',
+                })
+              }
+              className="nk-btn nk-btn--lg nk-btn--mobile-full nk-final-cta-btn nk-final-cta-btn--secondary"
+            >
+              <NavSearchDuotoneIcon className="nk-btn__icon" aria-hidden="true" />
+              <span>{FINAL_CTA_CONTENT.secondaryCtaLabel}</span>
+            </Link>
+          </div>
+        </div>
       </NashkaReveal>
     </SectionWrapper>
   );

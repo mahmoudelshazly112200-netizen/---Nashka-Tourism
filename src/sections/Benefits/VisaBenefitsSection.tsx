@@ -5,6 +5,9 @@ import { NashkaReveal } from '../../components/ui/NashkaReveal';
 import { BENEFIT_ICON_MAP } from './BenefitIcons';
 
 export function VisaBenefitsSection() {
+  const [anchorCard, ...matrixCards] = VISA_BENEFIT_CARDS;
+  const AnchorIcon = BENEFIT_ICON_MAP[anchorCard.iconKey];
+
   return (
     <SectionWrapper
       id="benefits"
@@ -27,24 +30,64 @@ export function VisaBenefitsSection() {
         <div
           dir="rtl"
           data-testid="visa-benefits-grid"
-          className="benefits-bento-grid"
+          className="benefits-mosaic"
         >
-          {VISA_BENEFIT_CARDS.map((card) => {
-            const IconComponent = BENEFIT_ICON_MAP[card.iconKey];
+          {/* Signature Architectural Anchor: Kingdom-Wide Freedom */}
+          <article className="benefit-horizon">
+            <svg
+              className="benefit-horizon__backdrop"
+              viewBox="0 0 360 360"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="96" cy="96" r="120" stroke="currentColor" strokeWidth="1.2" strokeDasharray="4 6" />
+              <circle cx="96" cy="96" r="190" stroke="currentColor" strokeWidth="1" />
+              <circle cx="96" cy="96" r="260" stroke="currentColor" strokeWidth="1" strokeDasharray="3 7" />
+              <path
+                d="M28 242C102 184 196 156 306 178"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeDasharray="5 5"
+              />
+              <circle cx="176" cy="180" r="3.5" fill="currentColor" />
+              <circle cx="294" cy="176" r="2.5" fill="currentColor" />
+            </svg>
 
-            return (
-              <article key={card.id} className="group benefit-bento-card">
-                <span className="benefit-bento-card__medallion" aria-hidden="true">
-                  <IconComponent aria-hidden="true" className="benefit-bento-card__svg" />
-                </span>
+            <span className="benefit-horizon__stage" aria-hidden="true">
+              <AnchorIcon className="benefit-horizon__svg" />
+            </span>
 
-                <div className="benefit-bento-card__body">
-                  <span className="benefit-bento-card__rule" aria-hidden="true" />
-                  <h3 className="benefit-bento-card__title">{card.title}</h3>
-                </div>
-              </article>
-            );
-          })}
+            <div className="benefit-horizon__copy">
+              <span className="benefit-horizon__rule" aria-hidden="true" />
+              <h3 className="benefit-horizon__title">{anchorCard.title}</h3>
+            </div>
+          </article>
+
+          {/* 6-Chamber Open Architectural Matrix */}
+          <div className="benefits-matrix">
+            {matrixCards.map((card, idx) => {
+              const IconComponent = BENEFIT_ICON_MAP[card.iconKey];
+              const isTinted = idx === 1 || idx === 3;
+              const isGoldFocus = idx === 4;
+              const tileClass = [
+                'benefit-tile',
+                isTinted ? 'benefit-tile--tinted' : '',
+                isGoldFocus ? 'benefit-tile--gold' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+
+              return (
+                <article key={card.id} className={tileClass}>
+                  <span className="benefit-tile__icon" aria-hidden="true">
+                    <IconComponent className="benefit-tile__svg" />
+                  </span>
+                  <h3 className="benefit-tile__title">{card.title}</h3>
+                  <span className="benefit-tile__accent" aria-hidden="true" />
+                </article>
+              );
+            })}
+          </div>
         </div>
       </NashkaReveal>
     </SectionWrapper>

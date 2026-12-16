@@ -6,6 +6,7 @@ import {
   LicensedTrustIcon,
   RefundTrustIcon,
 } from './HeroIcons';
+import { SignatureWaypointDivider } from '../../components/ui/NashkaSignatureShapes';
 
 const TRUST_RAIL_ICONS = {
   shieldCheck: LicensedTrustIcon,
@@ -23,6 +24,7 @@ export function TrustSection() {
       className="nk-trust nashka-scroll-target"
     >
       <div className="nk-container">
+        <SignatureWaypointDivider tone="light" className="nk-trust-bridge" />
         <ul data-testid="hero-trust-rail" className="nk-trust-grid" role="list">
           {HERO_TRUST_RAIL.map((pillar) => {
             const IconComponent = TRUST_RAIL_ICONS[pillar.iconKey];
@@ -32,10 +34,16 @@ export function TrustSection() {
 
             return (
               <li key={pillar.id} className={cardClass}>
-                <span className="nk-trust-icon">
-                  <IconComponent />
-                </span>
+                <div className="nk-trust-meta" aria-hidden="true">
+                  <span className="nk-trust-index font-nums">{pillar.num}</span>
+                  <span className="nk-trust-rule" />
+                </div>
+
                 <span className="nk-trust-title">{pillar.title}</span>
+
+                <span className="nk-trust-icon" aria-hidden="true">
+                  <IconComponent className="nk-trust-svg" />
+                </span>
               </li>
             );
           })}

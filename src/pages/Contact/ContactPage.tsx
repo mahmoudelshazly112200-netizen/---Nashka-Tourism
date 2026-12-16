@@ -1,17 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   AlertCircle,
-  ArrowLeft,
   Building2,
   CheckCircle2,
-  FileSearch,
-  HelpCircle,
-  Mail,
-  MessageCircle,
-  Phone,
-  Send,
-  ShieldCheck,
 } from 'lucide-react';
 import {
   BackToHomeLink,
@@ -26,6 +17,15 @@ import {
 } from '../../components/layout';
 import { Button } from '../../components/ui/Button';
 import { SelectField, TextAreaField, TextField } from '../../components/ui/FormControls';
+import {
+  NavArrowRtlDuotoneIcon,
+  NavHelpDuotoneIcon,
+  NavMailDuotoneIcon,
+  NavPhoneDuotoneIcon,
+  NavSearchDuotoneIcon,
+  NavWhatsappDuotoneIcon,
+  TrustShieldDuotoneIcon,
+} from '../../components/ui/NashkaDuotoneIcons';
 import { NashkaIconBox } from '../../components/ui/NashkaIcon';
 import { CONTACT_CONFIG, VISA_SERVICE_CONFIG } from '../../constants/brand';
 import { usePageMeta } from '../../hooks/usePageMeta';
@@ -147,7 +147,7 @@ export function ContactPage() {
             {/* WhatsApp Channel */}
             <NashkaCard interactive padding="standard" className="justify-between gap-[var(--card-content-gap)]">
               <div>
-                <NashkaIconBox icon={MessageCircle} size="lg" tone="goldRing" shape="circle" />
+                <NashkaIconBox icon={NavWhatsappDuotoneIcon} size="lg" tone="goldRing" shape="circle" interactive />
                 <h2 className="mt-[var(--card-icon-title-gap)] type-h3 text-[var(--color-primary)]">
                   واتساب المباشر
                 </h2>
@@ -169,8 +169,7 @@ export function ContactPage() {
                 variant="whatsapp"
                 size="md"
                 fullWidth
-                leadingIcon={MessageCircle}
-                leadingIconClassName="text-[var(--color-gold)]"
+                leadingIcon={NavWhatsappDuotoneIcon}
                 onClick={() =>
                   trackWhatsAppClick({
                     button_name: 'contact_page_whatsapp_card',
@@ -187,7 +186,7 @@ export function ContactPage() {
             {/* Phone Channel */}
             <NashkaCard interactive padding="standard" className="justify-between gap-[var(--card-content-gap)]">
               <div>
-                <NashkaIconBox icon={Phone} size="lg" tone="soft" shape="circle" />
+                <NashkaIconBox icon={NavPhoneDuotoneIcon} size="lg" tone="soft" shape="circle" interactive />
                 <h2 className="mt-[var(--card-icon-title-gap)] type-h3 text-[var(--color-primary)]">
                   الاتصال الهاتفي
                 </h2>
@@ -207,8 +206,7 @@ export function ContactPage() {
                 variant="primary"
                 size="md"
                 fullWidth
-                leadingIcon={Phone}
-                leadingIconClassName="text-[var(--color-gold)]"
+                leadingIcon={NavPhoneDuotoneIcon}
                 onClick={() =>
                   trackPhoneClick({
                     button_name: 'contact_page_phone_card',
@@ -225,7 +223,7 @@ export function ContactPage() {
             {/* Email Channel */}
             <NashkaCard interactive padding="standard" className="justify-between gap-[var(--card-content-gap)]">
               <div>
-                <NashkaIconBox icon={Mail} size="lg" tone="soft" shape="circle" />
+                <NashkaIconBox icon={NavMailDuotoneIcon} size="lg" tone="soft" shape="circle" interactive />
                 <h2 className="mt-[var(--card-icon-title-gap)] type-h3 text-[var(--color-primary)]">
                   البريد الإلكتروني الرسمي
                 </h2>
@@ -242,10 +240,10 @@ export function ContactPage() {
 
               <Button
                 href={`mailto:${CONTACT_CONFIG.email}`}
-                variant="outline"
+                variant="secondary"
                 size="md"
                 fullWidth
-                leadingIcon={Mail}
+                leadingIcon={NavMailDuotoneIcon}
                 onClick={() =>
                   trackEmailClick({
                     button_name: 'contact_page_email_card',
@@ -344,8 +342,9 @@ export function ContactPage() {
                     type="submit"
                     variant="primary"
                     size="lg"
-                    trailingIcon={Send}
-                    trailingIconClassName="text-[var(--color-gold)]"
+                    mobileFullWidth
+                    trailingIcon={NavArrowRtlDuotoneIcon}
+                    animateTrailingArrow
                   >
                     <span>تجهيز الاستفسار عبر واتساب</span>
                   </Button>
@@ -374,8 +373,7 @@ export function ContactPage() {
                       rel="noopener noreferrer"
                       variant="whatsapp"
                       size="sm"
-                      leadingIcon={MessageCircle}
-                      leadingIconClassName="text-[var(--color-gold)]"
+                      leadingIcon={NavWhatsappDuotoneIcon}
                     >
                       <span>فتح واتساب</span>
                     </Button>
@@ -437,7 +435,7 @@ export function ContactPage() {
                 </ul>
 
                 <div className="pt-[12px] border-t border-[var(--color-border-hairline)] flex items-start gap-[10px]">
-                  <ShieldCheck className="w-4 h-4 text-[var(--color-gold-accessible)] shrink-0 mt-0.5" aria-hidden="true" />
+                  <TrustShieldDuotoneIcon className="w-5 h-5 text-[var(--color-primary)] shrink-0 mt-0.5" aria-hidden="true" />
                   <p className="m-0 type-caption text-[var(--color-text-secondary)]">
                     مراجعة مستنداتك مبدئيًا مجانية بالكامل قبل بدء الإجراءات، مع متابعة مستمرة
                     لموعد تساهيل حتى استلام التأشيرة
@@ -451,8 +449,14 @@ export function ContactPage() {
                   خدمات سريعة قد تهمك
                 </h2>
                 <div className="grid grid-cols-1 gap-[12px]">
-                  <Link
+                  <Button
                     to="/apply"
+                    variant="primary"
+                    size="md"
+                    fullWidth
+                    trailingIcon={NavArrowRtlDuotoneIcon}
+                    animateTrailingArrow
+                    className="justify-between px-[18px]"
                     onClick={() =>
                       trackCtaClick({
                         button_name: 'contact_page_go_apply',
@@ -462,33 +466,35 @@ export function ContactPage() {
                         target_path: '/apply',
                       })
                     }
-                    className="flex items-center justify-between gap-[12px] min-h-[48px] px-[16px] py-[12px] rounded-[var(--radius-md)] bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-text-inverse)] type-btn transition-colors"
                   >
                     <span>قدّم طلبك الآن</span>
-                    <ArrowLeft className="w-4 h-4 text-[var(--color-gold)] shrink-0" aria-hidden="true" />
-                  </Link>
+                  </Button>
 
-                  <Link
+                  <Button
                     to="/track"
-                    className="flex items-center justify-between gap-[12px] min-h-[48px] px-[16px] py-[12px] rounded-[var(--radius-md)] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] hover:border-[var(--color-gold)] text-[var(--color-primary)] type-btn transition-colors"
+                    variant="secondary"
+                    size="md"
+                    fullWidth
+                    leadingIcon={NavSearchDuotoneIcon}
+                    trailingIcon={NavArrowRtlDuotoneIcon}
+                    animateTrailingArrow
+                    className="justify-between px-[18px]"
                   >
-                    <span className="inline-flex items-center gap-[8px]">
-                      <FileSearch className="w-4 h-4 text-[var(--color-gold-accessible)] shrink-0" aria-hidden="true" />
-                      <span>تتبع طلبك</span>
-                    </span>
-                    <ArrowLeft className="w-4 h-4 text-[var(--color-gold-accessible)] shrink-0" aria-hidden="true" />
-                  </Link>
+                    <span className="flex-1 text-right">تتبع طلبك</span>
+                  </Button>
 
-                  <Link
+                  <Button
                     to="/faq"
-                    className="flex items-center justify-between gap-[12px] min-h-[48px] px-[16px] py-[12px] rounded-[var(--radius-md)] border border-[var(--color-border-hairline)] bg-[var(--color-surface-subtle)] hover:border-[var(--color-gold)] text-[var(--color-primary)] type-btn transition-colors"
+                    variant="secondary"
+                    size="md"
+                    fullWidth
+                    leadingIcon={NavHelpDuotoneIcon}
+                    trailingIcon={NavArrowRtlDuotoneIcon}
+                    animateTrailingArrow
+                    className="justify-between px-[18px]"
                   >
-                    <span className="inline-flex items-center gap-[8px]">
-                      <HelpCircle className="w-4 h-4 text-[var(--color-gold-accessible)] shrink-0" aria-hidden="true" />
-                      <span>تصفح الأسئلة الشائعة</span>
-                    </span>
-                    <ArrowLeft className="w-4 h-4 text-[var(--color-gold-accessible)] shrink-0" aria-hidden="true" />
-                  </Link>
+                    <span className="flex-1 text-right">تصفح الأسئلة الشائعة</span>
+                  </Button>
                 </div>
               </NashkaCard>
             </aside>

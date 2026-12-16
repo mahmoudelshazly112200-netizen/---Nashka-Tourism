@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { NavChevronRightDuotoneIcon } from '../ui/NashkaDuotoneIcons';
 import { NashkaIcon } from '../ui/NashkaIcon';
 import { SectionLayoutPattern } from '../../styles/layoutSystem';
 
@@ -212,20 +212,20 @@ const GRID_PRESET_CLASSES: Record<SectionGridPreset, string> = {
   'cards-2-to-3': 'grid grid-cols-2 md:grid-cols-3',
   'cards-3': 'grid grid-cols-1 md:grid-cols-3',
   'cards-4': 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
-  'steps-5': 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5',
+  'steps-5': 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 lg:grid-cols-5',
   'steps-7': 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7',
   'bento-journey':
-    'grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-12 md:grid-rows-[210px_210px] lg:grid-rows-[252px_252px] xl:grid-rows-[268px_268px]',
+    'grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-12 md:grid-rows-[190px_190px] lg:grid-rows-[212px_212px] xl:grid-rows-[224px_224px]',
   'accordion-2': 'grid grid-cols-1 md:grid-cols-2',
 };
 
 const GRID_GAP_CLASSES: Record<SectionGridGap, string> = {
   none: 'gap-0',
   hairline: 'gap-px bg-[var(--color-border-subtle)]',
-  tight: 'gap-[12px] md:gap-[var(--grid-gap)]',
-  compact: 'gap-[var(--grid-gap-compact)]',
+  tight: 'gap-[var(--grid-gap)]',
+  compact: 'gap-[var(--grid-gap)]',
   default: 'gap-[var(--grid-gap)]',
-  relaxed: 'gap-[var(--space-6)] lg:gap-[var(--space-8)]',
+  relaxed: 'gap-[var(--grid-gap-split)]',
 };
 
 const GRID_ALIGN_CLASSES: Record<NonNullable<SectionGridProps['align']>, string> = {
@@ -454,7 +454,7 @@ export function BackToHomeLink({
         .filter(Boolean)
         .join(' ')}
     >
-      <NashkaIcon icon={ArrowRight} size="sm" tone="gold" />
+      <NashkaIcon icon={NavChevronRightDuotoneIcon} size="sm" tone="gold" />
       <span>{label}</span>
     </Link>
   );

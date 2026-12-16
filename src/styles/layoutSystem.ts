@@ -75,7 +75,7 @@ export const GridSystem = {
     tablet: NASHKA_DESIGN_TOKENS.grid.tablet.gutterPx,
     desktop: NASHKA_DESIGN_TOKENS.grid.desktop.gutterPx,
   },
-  auditViewports: [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920, 2560] as const,
+  auditViewports: [320, 360, 375, 390, 414, 430, 600, 768, 820, 1024, 1280, 1366, 1440, 1536, 1920, 2560] as const,
 } as const;
 
 export type SectionLayoutPattern =

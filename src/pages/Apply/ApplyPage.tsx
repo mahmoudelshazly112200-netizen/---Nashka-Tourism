@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Fingerprint, Info } from 'lucide-react';
 import {
   BackToHomeLink,
   NashkaCard,
@@ -10,6 +9,10 @@ import {
   SectionHeader,
   SectionWrapper,
 } from '../../components/layout';
+import {
+  DocInfoDuotoneIcon,
+  VisaFingerprintDuotoneIcon,
+} from '../../components/ui/NashkaDuotoneIcons';
 import { NashkaIconBox } from '../../components/ui/NashkaIcon';
 import { APPLICATION_FORM_CONFIG } from '../../constants/brand';
 import { BIOMETRIC_REQUIREMENT_CALLOUT } from '../../constants/content';
@@ -122,7 +125,7 @@ export function ApplyPage() {
                   className="md:divide-x md:divide-x-reverse md:divide-[var(--color-border-hairline)]"
                 >
                   <div className="flex items-start gap-[12px]">
-                    <NashkaIconBox icon={Info} size="md" tone="goldRing" shape="circle" />
+                    <NashkaIconBox icon={DocInfoDuotoneIcon} size="md" tone="goldRing" shape="circle" />
                     <ul className="m-0 p-0 list-none flex-1 min-w-0 space-y-[var(--list-item-gap)] type-desc text-[var(--color-text-secondary)]">
                       <li className="text-[var(--color-text-primary)] font-semibold">
                         لبدء الإجراءات، أرفق{' '}
@@ -144,7 +147,7 @@ export function ApplyPage() {
                   </div>
 
                   <div className="pt-[12px] border-t border-[var(--color-border-hairline)] md:pt-0 md:border-t-0 md:pr-[24px] flex items-center sm:items-start gap-[12px]">
-                    <NashkaIconBox icon={Fingerprint} size="md" tone="soft" shape="circle" />
+                    <NashkaIconBox icon={VisaFingerprintDuotoneIcon} size="md" tone="soft" shape="circle" />
                     <p className="m-0 flex-1 min-w-0 type-desc text-[var(--color-text-primary)]">
                       <span className="sm:hidden font-bold text-[var(--color-primary)]">
                         الحضور الشخصي مطلوب لتسجيل البصمة

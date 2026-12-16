@@ -8,7 +8,16 @@ export type NashkaIconComponent = React.ComponentType<{
   'aria-hidden'?: boolean | 'true' | 'false';
 }>;
 
-export type NashkaIconSize = 'sm' | 'md' | 'lg' | 'compact' | 'standard' | 'detailed';
+export type NashkaIconSize =
+  | 'sm'
+  | 'button'
+  | 'md'
+  | 'lg'
+  | 'section'
+  | 'compact'
+  | 'standard'
+  | 'detailed';
+
 export type NashkaIconTone =
   | 'primary'
   | 'gold'
@@ -28,12 +37,15 @@ interface NashkaIconProps {
 }
 
 const ICON_SIZE_CLASSES: Record<NashkaIconSize, string> = {
-  sm: 'w-4 h-4',
-  md: 'w-[var(--icon-size-sm)] h-[var(--icon-size-sm)]',
-  lg: 'w-[22px] h-[22px]',
-  compact: 'w-[var(--icon-size-sm)] h-[var(--icon-size-sm)] sm:w-[var(--icon-size-md)] sm:h-[var(--icon-size-md)]',
-  standard: 'w-[var(--icon-size-md)] h-[var(--icon-size-md)] sm:w-[22px] sm:h-[22px] lg:w-[var(--icon-size-lg)] lg:h-[var(--icon-size-lg)]',
-  detailed: 'w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10',
+  sm: 'w-[var(--icon-size-sm)] h-[var(--icon-size-sm)]',
+  button: 'w-[var(--nk-btn-icon-size)] h-[var(--nk-btn-icon-size)]',
+  md: 'w-[var(--nk-icon-std)] h-[var(--nk-icon-std)]',
+  lg: 'w-[var(--nk-icon-std)] h-[var(--nk-icon-std)]',
+  section: 'w-[var(--nk-icon-section)] h-[var(--nk-icon-section)]',
+  compact:
+    'w-[var(--icon-size-sm)] h-[var(--icon-size-sm)] md:w-[var(--nk-icon-std)] md:h-[var(--nk-icon-std)]',
+  standard: 'w-[var(--nk-icon-std)] h-[var(--nk-icon-std)]',
+  detailed: 'w-[var(--nk-icon-section)] h-[var(--nk-icon-section)]',
 };
 
 const ICON_TONE_CLASSES: Record<NashkaIconTone, string> = {
@@ -48,14 +60,14 @@ const ICON_TONE_CLASSES: Record<NashkaIconTone, string> = {
 
 /**
  * NashkaIcon
- * Unified Lucide outline icon wrapper enforcing consistent sizes,
- * uniform stroke weight, brand palette tokens, and accessibility attributes.
+ * Unified NASHKA Soft Duotone / SVG icon wrapper enforcing 24px standard grid,
+ * uniform 2px round strokes, CSS token colors, and accessibility attributes.
  */
 export function NashkaIcon({
   icon: IconComponent,
   size = 'md',
   tone = 'primary',
-  strokeWidth = 1.85,
+  strokeWidth = 2,
   label,
   className = '',
 }: NashkaIconProps) {
@@ -65,7 +77,7 @@ export function NashkaIcon({
 
   return (
     <IconComponent
-      className={`shrink-0 ${ICON_TONE_CLASSES[tone]} ${ICON_SIZE_CLASSES[size]} ${className}`}
+      className={`shrink-0 ${ICON_TONE_CLASSES[tone]} ${ICON_SIZE_CLASSES[size]} ${className}`.trim()}
       strokeWidth={strokeWidth}
       {...a11yProps}
     />
@@ -73,7 +85,7 @@ export function NashkaIcon({
 }
 
 export type NashkaIconBoxSize = 'sm' | 'md' | 'lg' | 'emblem';
-export type NashkaIconBoxTone = 'soft' | 'gold' | 'goldRing' | 'primary';
+export type NashkaIconBoxTone = 'soft' | 'transparent' | 'gold' | 'goldRing' | 'primary';
 export type NashkaIconBoxShape = 'circle' | 'rounded';
 
 interface NashkaIconBoxProps {
@@ -83,36 +95,37 @@ interface NashkaIconBoxProps {
   iconTone?: NashkaIconTone;
   tone?: NashkaIconBoxTone;
   shape?: NashkaIconBoxShape;
+  interactive?: boolean;
   label?: string;
   className?: string;
 }
 
 const BOX_SIZE_CLASSES: Record<NashkaIconBoxSize, string> = {
-  sm: 'w-9 h-9',
-  md: 'w-[var(--icon-box-sm)] h-[var(--icon-box-sm)]',
-  lg: 'w-[var(--icon-box-md)] h-[var(--icon-box-md)]',
-  emblem: 'w-[52px] h-[52px] sm:w-[56px] sm:h-[56px]',
+  sm: 'nk-icon-box--sm',
+  md: 'nk-icon-box--md',
+  lg: 'nk-icon-box--lg',
+  emblem: 'nk-icon-box--emblem',
 };
 
 const BOX_TONE_CLASSES: Record<NashkaIconBoxTone, string> = {
-  soft: 'bg-[var(--comp-icon-box-bg)] border border-[var(--color-border-hairline)]',
-  gold: 'bg-[var(--comp-icon-box-gold-bg)] border border-[var(--comp-icon-box-gold-border)]',
-  goldRing:
-    'bg-[var(--color-surface-canvas)] border-[1.5px] border-[var(--color-gold)] shadow-[var(--shadow-gold-emblem)]',
-  primary: 'bg-[var(--color-primary)] border border-[var(--color-primary)]',
+  soft: 'nk-icon-box--soft',
+  transparent: 'nk-icon-box--transparent',
+  gold: 'nk-icon-box--gold',
+  goldRing: 'nk-icon-box--goldRing',
+  primary: 'nk-icon-box--primary',
 };
 
 const DEFAULT_BOX_ICON_SIZE: Record<NashkaIconBoxSize, NashkaIconSize> = {
-  sm: 'sm',
+  sm: 'md',
   md: 'md',
-  lg: 'lg',
-  emblem: 'lg',
+  lg: 'section',
+  emblem: 'section',
 };
 
 /**
  * NashkaIconBox
- * Unified icon container bound to Component Tokens (--comp-icon-box-*).
- * Supports circular gold-ringed Nashka emblem (goldRing) and rounded containers.
+ * Unified 48px-64px Soft Duotone icon container bound to centralized CSS tokens.
+ * Supports light-purple (.nk-icon-box--soft), transparent, goldRing, and hover illumination.
  */
 export function NashkaIconBox({
   icon,
@@ -121,6 +134,7 @@ export function NashkaIconBox({
   iconTone,
   tone = 'soft',
   shape,
+  interactive = false,
   label,
   className = '',
 }: NashkaIconBoxProps) {
@@ -128,14 +142,19 @@ export function NashkaIconBox({
     iconTone ?? (tone === 'primary' ? 'white' : 'primary');
   const resolvedShape: NashkaIconBoxShape =
     shape ?? (tone === 'goldRing' || size === 'emblem' ? 'circle' : 'rounded');
-  const radiusClass =
-    resolvedShape === 'circle'
-      ? 'rounded-full'
-      : 'rounded-[var(--comp-icon-box-radius)]';
 
   return (
     <span
-      className={`inline-flex items-center justify-center ${radiusClass} shrink-0 select-none ${BOX_SIZE_CLASSES[size]} ${BOX_TONE_CLASSES[tone]} ${className}`}
+      className={[
+        'nk-icon-box',
+        BOX_SIZE_CLASSES[size],
+        BOX_TONE_CLASSES[tone],
+        resolvedShape === 'circle' ? 'nk-icon-box--circle' : '',
+        interactive ? 'nk-icon-box--interactive' : '',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       aria-hidden={label ? undefined : 'true'}
     >
       <NashkaIcon

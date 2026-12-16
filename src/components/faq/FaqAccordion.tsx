@@ -1,9 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronsDownUp, MessageCircle, Search, X } from 'lucide-react';
+import { ChevronDown, ChevronsDownUp } from 'lucide-react';
 import { CONTACT_CONFIG } from '../../constants/brand';
 import { FAQ_CATEGORIES, FAQ_ITEMS } from '../../constants/content';
 import { FaqCategory, FaqItem } from '../../types/visa';
 import { Button } from '../ui/Button';
+import {
+  NavCloseDuotoneIcon,
+  NavSearchDuotoneIcon,
+  NavWhatsappDuotoneIcon,
+} from '../ui/NashkaDuotoneIcons';
 import { NashkaIcon } from '../ui/NashkaIcon';
 import { trackWhatsAppClick } from '../../tracking/trackingManager';
 
@@ -129,11 +134,11 @@ export function FaqAccordion({
             aria-expanded={isOpen}
             aria-controls={panelId}
             onClick={() => toggleItem(item.id)}
-            className={`w-full min-h-[56px] sm:min-h-[64px] px-[var(--card-padding)] py-[12px] sm:py-[16px] text-right flex items-center justify-between gap-[12px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-primary)] ${
+            className={`w-full min-h-[56px] sm:min-h-[64px] px-5 py-4 text-right flex items-center justify-between gap-3 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--color-primary)] ${
               isOpen ? 'bg-[var(--comp-accordion-open-bg)]/55' : 'hover:bg-[var(--color-surface-subtle)]'
             }`}
           >
-            <span className="flex items-center gap-[12px] min-w-0 flex-1 text-right">
+            <span className="flex items-center gap-3 min-w-0 flex-1 text-right">
               <span
                 className={`inline-flex items-center justify-center type-badge font-nums shrink-0 select-none transition-colors w-8 h-8 rounded-full border [unicode-bidi:isolate] ${
                   isOpen
@@ -179,7 +184,7 @@ export function FaqAccordion({
           }`}
         >
           <div className={`overflow-hidden ${isOpen ? 'visible' : 'invisible'}`}>
-            <div className="px-[var(--card-padding)] pb-[var(--card-padding)] pt-[var(--card-content-gap)] border-t border-[var(--comp-accordion-border)] bg-[var(--comp-accordion-bg)]">
+            <div className="px-5 pb-5 pt-4 border-t border-[var(--comp-accordion-border)] bg-[var(--comp-accordion-bg)]">
               <FormattedFaqAnswer answer={item.answer} />
             </div>
           </div>
@@ -199,9 +204,9 @@ export function FaqAccordion({
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-[12px]">
             <div className="relative flex-1">
               <NashkaIcon
-                icon={Search}
+                icon={NavSearchDuotoneIcon}
                 size="sm"
-                tone="muted"
+                tone="primary"
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               />
               <input
@@ -222,14 +227,14 @@ export function FaqAccordion({
                   aria-label="مسح البحث"
                   className="w-11 h-11 min-w-[var(--btn-h-sm)] min-h-[var(--btn-h-sm)] rounded-[var(--radius-sm)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] flex items-center justify-center absolute left-0.5 top-1/2 -translate-y-1/2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
                 >
-                  <NashkaIcon icon={X} size="sm" tone="muted" />
+                  <NashkaIcon icon={NavCloseDuotoneIcon} size="sm" tone="muted" />
                 </button>
               )}
             </div>
 
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="md"
               onClick={handleToggleAll}
               disabled={filteredItems.length === 0}
@@ -296,14 +301,13 @@ export function FaqAccordion({
               }
               variant="whatsapp"
               size="md"
-              leadingIcon={MessageCircle}
-              leadingIconClassName="text-[var(--color-gold)]"
+              leadingIcon={NavWhatsappDuotoneIcon}
             >
               <span>اسأل فريق نشكا عبر واتساب</span>
             </Button>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               size="md"
               onClick={() => {
                 setSearchQuery('');
@@ -315,11 +319,11 @@ export function FaqAccordion({
           </div>
         </div>
       ) : columns === 2 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-[var(--grid-gap-faq)] md:gap-[var(--grid-gap)] items-start">
-          <div className="flex flex-col gap-[var(--grid-gap-faq)] items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 items-start">
+          <div className="flex flex-col gap-3 items-stretch">
             {firstColumnItems.map(renderFaqCard)}
           </div>
-          <div className="flex flex-col gap-[var(--grid-gap-faq)] items-stretch">
+          <div className="flex flex-col gap-3 items-stretch">
             {secondColumnItems.map((item, idx) => renderFaqCard(item, midpoint + idx))}
           </div>
         </div>
