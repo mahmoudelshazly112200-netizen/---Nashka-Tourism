@@ -1,19 +1,19 @@
 /**
  * Visa Application Form Lifecycle Tracking Hook — NASHKA TOURISM
  *
- * Implements the 6-stage form lifecycle without sending any PII or form values:
- * 1. FormView
+ * Implements the 5-stage client form lifecycle without sending any PII or form values:
+ * 1. FormView (deduplicated per form session)
  * 2. FormStart (once on first field/file interaction)
  * 3. FormError (validation, file validation, or server errors — field names only)
  * 4. FormSubmitAttempt (immediately prior to network submit after validation passes)
  * 5. Lead (ONLY after server & database confirmation with confirmedReferenceId)
- * 6. SubmitApplication (ONLY after server & database confirmation with confirmedReferenceId)
  */
 
 import { useCallback, useEffect, useRef } from 'react';
 import { VISA_SERVICE_CONFIG } from '../constants/brand';
 import { SubmissionOutcome, SubmissionOutcomeStatus } from '../types/visa';
 import {
+  resetFormViewTracking,
   trackConfirmedConversion,
   trackFormError,
   trackFormStart,
@@ -75,7 +75,7 @@ export function useVisaFormTracking(params: {
     trackFormSubmitAttempt(params.applicantsCount);
   }, [params.applicantsCount]);
 
-  // 3b & 5 & 6. Observe server outcome -> FormError on ERROR; Lead + SubmitApplication ONLY on SUBMITTED_CONFIRMED
+  // 3b & 5. Observe server outcome -> FormError on ERROR; Lead ONLY on SUBMITTED_CONFIRMED
   useEffect(() => {
     if (params.outcome.status === SubmissionOutcomeStatus.ERROR) {
       const errTs = params.outcome.timestamp || 'error';
@@ -122,6 +122,7 @@ export function useVisaFormTracking(params: {
     hasStartedFormRef.current = false;
     trackedServerErrorTimestampRef.current = null;
     confirmedRefHandledRef.current = null;
+    resetFormViewTracking();
   }, []);
 
   return {

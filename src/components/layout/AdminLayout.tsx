@@ -4,21 +4,18 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  ClipboardList,
-  Database,
   FileCheck2,
   FolderKanban,
   LayoutDashboard,
   LogOut,
   Menu,
   MessageSquareQuote,
-  ShieldCheck,
+  Settings,
   Users,
   X,
 } from 'lucide-react';
 import { NashkaLogo } from '../ui/NashkaLogo';
-import { NashkaIcon, NashkaIconComponent } from '../ui/NashkaIcon';
-import { Button } from '../ui/Button';
+import { AdminButton } from '../admin';
 
 export type AdminTabKey =
   | 'overview'
@@ -26,45 +23,51 @@ export type AdminTabKey =
   | 'customers'
   | 'documents'
   | 'testimonials'
-  | 'roles'
+  | 'settings';
+
+export type AdminSettingsSubTab =
+  | 'team'
+  | 'permissions'
   | 'integrations'
-  | 'audit';
+  | 'audit'
+  | 'diagnostics'
+  | 'trash';
+
+export const ADMIN_PRIMARY_NAV_ITEMS: readonly {
+  key: AdminTabKey;
+  labelAr: string;
+  Icon: React.ComponentType<{ size?: number; className?: string }>;
+}[] = [
+  { key: 'overview', labelAr: 'نظرة عامة', Icon: LayoutDashboard },
+  { key: 'applications', labelAr: 'الطلبات', Icon: FolderKanban },
+  { key: 'customers', labelAr: 'العملاء', Icon: Users },
+  { key: 'documents', labelAr: 'المستندات', Icon: FileCheck2 },
+  { key: 'testimonials', labelAr: 'التقييمات', Icon: MessageSquareQuote },
+  { key: 'settings', labelAr: 'الإعدادات', Icon: Settings },
+] as const;
 
 interface AdminLayoutProps {
   activeTab: AdminTabKey;
   onSelectTab: (tab: AdminTabKey) => void;
-  sessionCount: number;
+  newSubmissionsCount?: number;
   pendingDocsCount?: number;
   adminEmail?: string;
   adminRoleLabelAr?: string;
+  settingsSectionLabelAr?: string;
   onSignOut?: () => void;
   children: React.ReactNode;
 }
-
-const ADMIN_NAV_ITEMS: {
-  key: AdminTabKey;
-  labelAr: string;
-  Icon: NashkaIconComponent;
-}[] = [
-  { key: 'overview', labelAr: 'نظرة عامة', Icon: LayoutDashboard },
-  { key: 'applications', labelAr: 'إدارة طلبات التأشيرة', Icon: FolderKanban },
-  { key: 'customers', labelAr: 'إدارة العملاء', Icon: Users },
-  { key: 'documents', labelAr: 'مركز مراجعة المستندات', Icon: FileCheck2 },
-  { key: 'testimonials', labelAr: 'آراء العملاء', Icon: MessageSquareQuote },
-  { key: 'roles', labelAr: 'فريق العمل والصلاحيات', Icon: ShieldCheck },
-  { key: 'integrations', labelAr: 'الخدمات والتكاملات', Icon: Database },
-  { key: 'audit', labelAr: 'سجل النشاط والفحص', Icon: ClipboardList },
-];
 
 const SIDEBAR_COLLAPSE_KEY = 'nashka_admin_sidebar_collapsed_v1';
 
 export function AdminLayout({
   activeTab,
   onSelectTab,
-  sessionCount,
+  newSubmissionsCount = 0,
   pendingDocsCount = 0,
   adminEmail,
   adminRoleLabelAr,
+  settingsSectionLabelAr,
   onSignOut,
   children,
 }: AdminLayoutProps) {
@@ -94,58 +97,58 @@ export function AdminLayout({
     setSidebarOpen(false);
   };
 
+  const activeNavLabel =
+    ADMIN_PRIMARY_NAV_ITEMS.find((item) => item.key === activeTab)?.labelAr || 'نظرة عامة';
+
   return (
     <div
-      className="min-h-screen bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)] flex flex-col lg:flex-row"
+      className="nashka-admin-root min-h-screen flex flex-col lg:flex-row"
       dir="rtl"
     >
-      {/* Desktop Collapsible Sidebar */}
+      {/* Desktop Collapsible Sidebar (240px Open / 72px Collapsed per V1.0 §05) */}
       <aside
         className={[
-          'hidden lg:flex shrink-0 flex-col bg-[var(--color-midnight-navy)] text-[var(--color-white)] border-l border-[var(--color-border-hairline)]/15 transition-all duration-200',
-          collapsed ? 'lg:w-[78px]' : 'lg:w-[252px]',
+          'hidden lg:flex shrink-0 flex-col bg-[var(--admin-primary-dark)] text-white border-l border-white/10 admin-transition sticky top-0 h-screen',
+          collapsed ? 'lg:w-[72px]' : 'lg:w-[240px]',
         ].join(' ')}
       >
-        <div className="px-4 py-4 flex flex-col gap-2 border-b border-white/10">
-          <div className="flex items-center justify-between gap-2">
-            {!collapsed && <NashkaLogo variant="dark" size="sm" />}
-            <button
-              type="button"
-              onClick={handleToggleCollapse}
-              aria-label={collapsed ? 'توسيع القائمة الجانبية' : 'طي القائمة الجانبية'}
-              title={collapsed ? 'توسيع القائمة' : 'طي القائمة'}
-              className="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 text-[var(--color-gold)] flex items-center justify-center shrink-0 cursor-pointer transition-colors mx-auto lg:mx-0"
-            >
-              <NashkaIcon
-                icon={collapsed ? ChevronLeft : ChevronRight}
-                size="sm"
-                tone="gold"
-              />
-            </button>
-          </div>
-          {!collapsed && adminEmail && (
-            <div className="pt-1.5 border-t border-white/10">
-              <p
-                className="text-[12px] font-semibold text-[var(--color-secondary)] truncate font-nums"
-                dir="ltr"
-              >
-                {adminEmail}
-              </p>
-              {adminRoleLabelAr && (
-                <p className="text-[12px] text-[var(--color-gold)] font-semibold mt-0.5">
-                  {adminRoleLabelAr}
-                </p>
-              )}
-            </div>
-          )}
+        <div className="h-[64px] px-3.5 flex items-center justify-between gap-2 border-b border-white/10 shrink-0">
+          {!collapsed && <NashkaLogo variant="dark" size="sm" />}
+          <button
+            type="button"
+            onClick={handleToggleCollapse}
+            aria-label={collapsed ? 'توسيع القائمة الجانبية' : 'طي القائمة الجانبية'}
+            title={collapsed ? 'توسيع القائمة' : 'طي القائمة'}
+            className="w-9 h-9 rounded-[var(--admin-radius-btn)] bg-white/10 hover:bg-white/20 text-[var(--admin-gold)] flex items-center justify-center shrink-0 cursor-pointer admin-transition mx-auto lg:mx-0"
+          >
+            {collapsed ? (
+              <ChevronLeft size={18} aria-hidden="true" />
+            ) : (
+              <ChevronRight size={18} aria-hidden="true" />
+            )}
+          </button>
         </div>
 
-        <nav aria-label="قائمة لوحة الإدارة" className="flex-1 p-3 space-y-1">
-          {ADMIN_NAV_ITEMS.map(({ key, labelAr, Icon }) => {
+        {!collapsed && adminEmail && (
+          <div className="px-4 py-3 border-b border-white/10">
+            <p className="text-[12px] font-semibold text-white/90 truncate font-en" dir="ltr">
+              {adminEmail}
+            </p>
+            {adminRoleLabelAr && (
+              <p className="text-[12px] text-[var(--admin-gold)] font-semibold mt-0.5 truncate">
+                {adminRoleLabelAr}
+              </p>
+            )}
+          </div>
+        )}
+
+        <nav aria-label="القائمة الرئيسية للوحة الإدارة" className="flex-1 p-2.5 space-y-1 overflow-y-auto">
+          {ADMIN_PRIMARY_NAV_ITEMS.map(({ key, labelAr, Icon }) => {
             const isActive = activeTab === key;
+            // §06: Show badges ONLY when items require genuine operational action
             const badgeCount =
               key === 'applications'
-                ? sessionCount
+                ? newSubmissionsCount
                 : key === 'documents'
                 ? pendingDocsCount
                 : 0;
@@ -155,11 +158,12 @@ export function AdminLayout({
                 type="button"
                 onClick={() => handleTabChange(key)}
                 title={collapsed ? labelAr : undefined}
+                aria-current={isActive ? 'page' : undefined}
                 className={[
-                  'w-full min-h-[44px] px-3 py-2 rounded-xl flex items-center justify-between text-[13px] font-semibold transition-colors cursor-pointer relative',
+                  'w-full min-h-[44px] px-3 py-2 rounded-[var(--admin-radius-btn)] flex items-center justify-between text-[14px] font-semibold admin-transition cursor-pointer relative',
                   isActive
-                    ? 'bg-[var(--color-primary)] text-[var(--color-white)] border border-[var(--color-gold)]/60'
-                    : 'text-[var(--color-secondary)]/85 hover:bg-white/10 hover:text-[var(--color-white)]',
+                    ? 'bg-[var(--admin-primary)] text-white border border-[var(--admin-gold)]/60'
+                    : 'text-white/80 hover:bg-white/10 hover:text-white border border-transparent',
                 ].join(' ')}
               >
                 <span
@@ -168,17 +172,19 @@ export function AdminLayout({
                     collapsed ? 'mx-auto' : '',
                   ].join(' ')}
                 >
-                  <NashkaIcon icon={Icon} size="sm" tone="gold" />
+                  <Icon
+                    size={20}
+                    className={
+                      isActive ? 'text-[var(--admin-gold)] shrink-0' : 'text-[var(--admin-gold)]/90 shrink-0'
+                    }
+                    aria-hidden="true"
+                  />
                   {!collapsed && <span className="truncate">{labelAr}</span>}
                 </span>
                 {!collapsed && badgeCount > 0 && (
                   <span
-                    className={[
-                      'text-[12px] font-bold font-nums px-1.5 py-0.5 rounded-md',
-                      key === 'documents'
-                        ? 'bg-[#C9A13B]/20 text-[#F2C96B]'
-                        : 'text-[var(--color-gold)]',
-                    ].join(' ')}
+                    className="text-[12px] font-bold font-nums px-1.5 py-0.5 rounded bg-white/15 text-[var(--admin-gold)] shrink-0"
+                    title="عناصر بانتظار إجراء"
                   >
                     {badgeCount}
                   </span>
@@ -188,123 +194,133 @@ export function AdminLayout({
           })}
         </nav>
 
-        <div className="p-3 border-t border-white/10 space-y-2">
+        <div className="p-2.5 border-t border-white/10 space-y-2 shrink-0">
           {onSignOut && (
             <button
               type="button"
               onClick={onSignOut}
               title="تسجيل الخروج"
-              className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-white/10 hover:bg-[var(--color-error)] border border-white/20 hover:border-[var(--color-error)] text-xs font-bold text-[var(--color-white)] flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-gold)]"
+              className="w-full min-h-[40px] px-3 py-2 rounded-[var(--admin-radius-btn)] bg-white/10 hover:bg-[var(--admin-danger)] border border-white/15 text-[13px] font-semibold text-white flex items-center justify-center gap-2 admin-transition cursor-pointer"
             >
-              <NashkaIcon icon={LogOut} size="sm" tone="inherit" />
+              <LogOut size={16} aria-hidden="true" />
               {!collapsed && <span>تسجيل الخروج</span>}
             </button>
           )}
           {!collapsed && (
-            <Button
+            <Link
               to="/"
-              variant="ghost"
-              size="md"
-              fullWidth
-              leadingIcon={ArrowRight}
-              className="bg-white/10 hover:bg-white/15 text-xs font-semibold text-white hover:text-white"
+              className="w-full min-h-[38px] px-3 py-1.5 rounded-[var(--admin-radius-btn)] bg-white/5 hover:bg-white/15 text-[12px] font-semibold text-white/90 flex items-center justify-center gap-2 admin-transition"
             >
-              <span>العودة لواجهة العملاء</span>
-            </Button>
+              <ArrowRight size={15} aria-hidden="true" />
+              <span>واجهة العملاء</span>
+            </Link>
           )}
         </div>
       </aside>
 
-      {/* Main Content Workspace */}
+      {/* Main Content Workspace (Full-Width Flex) */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-[var(--color-surface-canvas)] border-b border-[var(--color-border-hairline)] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-[var(--z-sticky-nav)]">
+        <header className="h-[64px] bg-[var(--admin-surface)] border-b border-[var(--admin-border)] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen((prev) => !prev)}
               aria-label={sidebarOpen ? 'إغلاق قائمة الإدارة' : 'فتح قائمة الإدارة'}
               aria-expanded={sidebarOpen}
-              className="lg:hidden w-11 h-11 rounded-[var(--radius-btn)] border border-[var(--color-border-hairline)] text-[var(--color-primary)] flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+              title={sidebarOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+              className="lg:hidden w-10 h-10 rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] text-[var(--admin-primary)] flex items-center justify-center shrink-0 cursor-pointer"
             >
-              <NashkaIcon icon={sidebarOpen ? X : Menu} size="md" tone="primary" />
+              {sidebarOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
             </button>
+
             <nav
               aria-label="مسار التنقل"
-              className="text-sm font-semibold text-[var(--color-text-secondary)] truncate"
+              className="text-[14px] font-semibold text-[var(--admin-text-secondary)] truncate flex items-center gap-2"
             >
               <button
                 type="button"
                 onClick={() => handleTabChange('overview')}
-                className="text-[var(--color-primary)] font-bold hover:underline cursor-pointer"
+                className="text-[var(--admin-primary)] font-bold hover:underline cursor-pointer"
               >
-                مركز العمليات
+                إدارة نشكا
               </button>
-              <span className="mx-2 text-[var(--color-text-secondary)]/60" aria-hidden="true">
-                /
+              <span aria-hidden="true">/</span>
+              <span className="text-[var(--admin-text-primary)] font-bold truncate">
+                {activeNavLabel}
               </span>
-              <span className="text-[var(--color-text-primary)]">
-                {ADMIN_NAV_ITEMS.find((item) => item.key === activeTab)?.labelAr}
-              </span>
+              {activeTab === 'settings' && settingsSectionLabelAr && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <span className="text-[var(--admin-text-secondary)] truncate">
+                    {settingsSectionLabelAr}
+                  </span>
+                </>
+              )}
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <Button
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
               to="/apply"
-              variant="secondary"
-              size="sm"
-              className="min-h-[44px] md:min-h-[40px]"
+              className="hidden sm:inline-flex items-center justify-center min-h-[36px] px-3 py-1.5 rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-muted)] text-[13px] font-semibold text-[var(--admin-text-primary)] admin-transition"
             >
-              معاينة نموذج التقديم
-            </Button>
+              معاينة التقديم
+            </Link>
             {onSignOut && (
-              <Button
-                type="button"
-                variant="outline"
+              <AdminButton
+                variant="secondary"
                 size="sm"
                 leadingIcon={LogOut}
                 onClick={onSignOut}
-                aria-label="تسجيل الخروج من الإدارة"
-                className="lg:hidden min-h-[44px] md:min-h-[40px] text-[var(--color-text-primary)]"
+                aria-label="تسجيل الخروج"
+                className="lg:hidden"
               >
                 <span className="hidden sm:inline">خروج</span>
-              </Button>
+              </AdminButton>
             )}
           </div>
         </header>
 
         {/* Mobile Drawer */}
         {sidebarOpen && (
-          <div className="lg:hidden bg-[var(--color-midnight-navy)] text-[var(--color-white)] border-b border-white/10 px-4 py-4 space-y-1.5">
+          <div className="lg:hidden bg-[var(--admin-primary-dark)] text-white border-b border-white/10 px-4 py-4 space-y-1.5">
             <div className="pb-3 mb-2 border-b border-white/10 flex items-center justify-between gap-2">
               <NashkaLogo variant="dark" size="sm" />
               {adminEmail && (
-                <span
-                  className="text-xs text-[var(--color-secondary)] truncate font-nums"
-                  dir="ltr"
-                >
+                <span className="text-[12px] text-white/80 truncate font-en" dir="ltr">
                   {adminEmail}
                 </span>
               )}
             </div>
-            {ADMIN_NAV_ITEMS.map(({ key, labelAr, Icon }) => {
+            {ADMIN_PRIMARY_NAV_ITEMS.map(({ key, labelAr, Icon }) => {
               const isActive = activeTab === key;
+              const badgeCount =
+                key === 'applications'
+                  ? newSubmissionsCount
+                  : key === 'documents'
+                  ? pendingDocsCount
+                  : 0;
               return (
                 <button
                   key={key}
                   type="button"
                   onClick={() => handleTabChange(key)}
                   className={[
-                    'w-full min-h-[46px] px-3.5 py-2.5 rounded-xl flex items-center justify-between text-sm font-semibold cursor-pointer',
+                    'w-full min-h-[44px] px-3.5 py-2 rounded-[var(--admin-radius-btn)] flex items-center justify-between text-[14px] font-semibold cursor-pointer',
                     isActive
-                      ? 'bg-[var(--color-primary)] text-[var(--color-white)] border border-[var(--color-gold)]/55'
-                      : 'text-[var(--color-secondary)] hover:bg-white/10',
+                      ? 'bg-[var(--admin-primary)] text-white border border-[var(--admin-gold)]/55'
+                      : 'text-white/85 hover:bg-white/10',
                   ].join(' ')}
                 >
                   <span className="flex items-center gap-2.5">
-                    <NashkaIcon icon={Icon} size="sm" tone="gold" />
+                    <Icon size={20} className="text-[var(--admin-gold)]" aria-hidden="true" />
                     <span>{labelAr}</span>
                   </span>
+                  {badgeCount > 0 && (
+                    <span className="text-[12px] font-bold font-nums px-1.5 py-0.5 rounded bg-white/15 text-[var(--admin-gold)]">
+                      {badgeCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -313,26 +329,25 @@ export function AdminLayout({
                 <button
                   type="button"
                   onClick={onSignOut}
-                  className="w-full flex items-center gap-2 min-h-[44px] px-3.5 text-sm text-[var(--color-error-border)] hover:text-white cursor-pointer"
+                  className="w-full flex items-center gap-2 min-h-[42px] px-3.5 text-[13px] font-semibold text-white/90 hover:text-white cursor-pointer"
                 >
-                  <NashkaIcon icon={LogOut} size="sm" tone="inherit" />
+                  <LogOut size={16} aria-hidden="true" />
                   <span>تسجيل الخروج</span>
                 </button>
               )}
               <Link
                 to="/"
-                className="flex items-center gap-2 min-h-[44px] px-3.5 text-sm text-[var(--color-secondary)] hover:text-white"
+                className="flex items-center gap-2 min-h-[42px] px-3.5 text-[13px] text-white/80 hover:text-white"
               >
-                <NashkaIcon icon={ArrowRight} size="sm" tone="inherit" />
+                <ArrowRight size={16} aria-hidden="true" />
                 <span>العودة لواجهة العملاء</span>
               </Link>
             </div>
           </div>
         )}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 w-full">
-          {children}
-        </main>
+        {/* §04: Workspace Padding 16px Mobile, 24px Desktop */}
+        <main className="flex-1 p-4 lg:p-6 w-full min-w-0">{children}</main>
       </div>
     </div>
   );

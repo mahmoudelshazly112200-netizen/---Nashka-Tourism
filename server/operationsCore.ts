@@ -113,6 +113,176 @@ export function generateAtomicUniqueReferenceId(
   throw new Error('تعذر توليد رقم مرجعي فريد للطلب في الوقت الحالي');
 }
 
+export type ServerStaffRole =
+  | 'super_admin'
+  | 'visa_operations_manager'
+  | 'document_reviewer'
+  | 'customer_support';
+
+export type ServerPermissionKey =
+  | 'viewApplications'
+  | 'updateApplicationStatus'
+  | 'reviewDocuments'
+  | 'manageCustomers'
+  | 'managePayments'
+  | 'manageUsersAndRoles'
+  | 'softDeleteRecords'
+  | 'restoreTrash'
+  | 'permanentPurge'
+  | 'exportData'
+  | 'manageIntegrations'
+  | 'viewAuditLogs';
+
+export const SERVER_ROLE_PERMISSIONS_MATRIX: Record<
+  ServerStaffRole,
+  Record<ServerPermissionKey, boolean>
+> = {
+  super_admin: {
+    viewApplications: true,
+    updateApplicationStatus: true,
+    reviewDocuments: true,
+    manageCustomers: true,
+    managePayments: true,
+    manageUsersAndRoles: true,
+    softDeleteRecords: true,
+    restoreTrash: true,
+    permanentPurge: true,
+    exportData: true,
+    manageIntegrations: true,
+    viewAuditLogs: true,
+  },
+  visa_operations_manager: {
+    viewApplications: true,
+    updateApplicationStatus: true,
+    reviewDocuments: true,
+    manageCustomers: true,
+    managePayments: true,
+    manageUsersAndRoles: false,
+    softDeleteRecords: true,
+    restoreTrash: true,
+    permanentPurge: false,
+    exportData: true,
+    manageIntegrations: false,
+    viewAuditLogs: true,
+  },
+  document_reviewer: {
+    viewApplications: true,
+    updateApplicationStatus: false,
+    reviewDocuments: true,
+    manageCustomers: false,
+    managePayments: false,
+    manageUsersAndRoles: false,
+    softDeleteRecords: false,
+    restoreTrash: false,
+    permanentPurge: false,
+    exportData: false,
+    manageIntegrations: false,
+    viewAuditLogs: false,
+  },
+  customer_support: {
+    viewApplications: true,
+    updateApplicationStatus: false,
+    reviewDocuments: false,
+    manageCustomers: true,
+    managePayments: false,
+    manageUsersAndRoles: false,
+    softDeleteRecords: false,
+    restoreTrash: false,
+    permanentPurge: false,
+    exportData: false,
+    manageIntegrations: false,
+    viewAuditLogs: false,
+  },
+};
+
+export interface SoftDeleteRecordMeta {
+  deletedAtIso: string;
+  deletedByEmail: string;
+  deletedByRole: string;
+  deleteReason: string;
+  originalStatus?: string;
+}
+
+export interface CustomerDeleteGuardInput {
+  phoneNumber: string;
+  fullName: string;
+  applications: Array<{
+    id: string;
+    referenceId: string;
+    fullName: string;
+    phoneNumber: string;
+    status: string;
+    payment?: { status?: string };
+    softDelete?: SoftDeleteRecordMeta;
+  }>;
+}
+
+export function evaluateCustomerSoftDeleteGuard(input: CustomerDeleteGuardInput): {
+  allowed: boolean;
+  reasonAr?: string;
+  blockingReferenceIds: string[];
+} {
+  const targetPhoneKey = normalizeDigitsOnly(input.phoneNumber).slice(-9);
+  const targetNameKey = normalizePersonNameForCompare(input.fullName);
+
+  const matchingApps = input.applications.filter((app) => {
+    if (app.softDelete) return false;
+    const appPhoneKey = normalizeDigitsOnly(app.phoneNumber).slice(-9);
+    const appNameKey = normalizePersonNameForCompare(app.fullName);
+    return appPhoneKey === targetPhoneKey && appNameKey === targetNameKey;
+  });
+
+  const activeOrPaid = matchingApps.filter(
+    (app) =>
+      app.payment?.status === 'confirmed' ||
+      (app.status !== 'visa_issued' && app.status !== 'rejected')
+  );
+
+  if (activeOrPaid.length > 0) {
+    return {
+      allowed: false,
+      blockingReferenceIds: activeOrPaid.map((a) => a.referenceId),
+      reasonAr: `لا يمكن حذف ملف العميل لارتباطه بـ ${activeOrPaid.length} طلب نشط أو مدفوع (${activeOrPaid
+        .map((a) => a.referenceId)
+        .join('، ')}).`,
+    };
+  }
+
+  return { allowed: true, blockingReferenceIds: [] };
+}
+
+export function evaluateApplicationPurgeGuard(app: {
+  referenceId: string;
+  status: string;
+  payment?: { status?: string };
+  softDelete?: SoftDeleteRecordMeta;
+}): {
+  canPurge: boolean;
+  blockedReasonAr?: string;
+} {
+  if (!app.softDelete) {
+    return {
+      canPurge: false,
+      blockedReasonAr: 'يجب نقل السجل إلى سلة المحذوفات أولاً قبل الحذف النهائي.',
+    };
+  }
+  if (app.payment?.status === 'confirmed') {
+    return {
+      canPurge: false,
+      blockedReasonAr:
+        'لا يُسمح بالحذف النهائي لطلب يحمل سداداً مؤكداً حفاظاً على سلامة السجلات المالية.',
+    };
+  }
+  if (app.status === 'visa_issued') {
+    return {
+      canPurge: false,
+      blockedReasonAr:
+        'لا يُسمح بالحذف النهائي لطلب صدرت تأشيرته حفاظاً على الأرشيف التشغيلي.',
+    };
+  }
+  return { canPurge: true };
+}
+
 export interface AuditLogStoredEntry {
   id: string;
   timestampIso: string;
@@ -129,8 +299,13 @@ export interface AuditLogStoredEntry {
     | 'document_viewed'
     | 'csv_exported'
     | 'staff_role_change'
+    | 'staff_revoked'
     | 'testimonial_change'
-    | 'diagnostics_run';
+    | 'diagnostics_run'
+    | 'soft_delete'
+    | 'restore_record'
+    | 'permanent_purge'
+    | 'bulk_action';
   targetType: 'application' | 'document' | 'customer' | 'staff' | 'testimonial' | 'system';
   targetId: string;
   referenceId?: string;
@@ -199,13 +374,21 @@ export interface DiagnosticApplicationInput {
   referenceId: string;
   fullName: string;
   phoneNumber: string;
+  nationality?: string;
+  currentProfession?: string;
   expectedTravelDate: string;
   applicantsCount: number;
+  totalAmountEgp?: number;
+  status?: string;
+  payment?: { status?: string };
+  softDelete?: SoftDeleteRecordMeta;
   createdAt: string;
   documents?: Array<{
     id: string;
     type: string;
     storedFileName?: string;
+    verificationStatus?: string;
+    softDelete?: SoftDeleteRecordMeta;
   }>;
 }
 
@@ -216,7 +399,11 @@ export interface DiagnosticReportIssue {
     | 'near_duplicate_submission'
     | 'shared_phone_multiple_names'
     | 'invalid_phone_format'
-    | 'missing_uploaded_file';
+    | 'missing_uploaded_file'
+    | 'incomplete_application'
+    | 'status_inconsistency'
+    | 'arithmetic_mismatch'
+    | 'test_data_contamination';
   severity: 'critical' | 'warning' | 'info';
   titleAr: string;
   detailAr: string;
@@ -231,6 +418,8 @@ export interface DiagnosticReportResult {
   criticalCount: number;
   warningCount: number;
   infoCount: number;
+  scanStatus: 'clean_within_scope' | 'findings';
+  emptyScope: boolean;
   issues: DiagnosticReportIssue[];
 }
 
@@ -239,10 +428,11 @@ export interface DiagnosticReportResult {
  * Never auto-deletes or auto-merges customer/order records.
  */
 export function buildNonDestructiveDataQualityReport(
-  records: DiagnosticApplicationInput[],
+  rawRecords: DiagnosticApplicationInput[],
   leadsCount: number,
   uploadsDir: string
 ): DiagnosticReportResult {
+  const records = rawRecords.filter((rec) => !rec.softDelete);
   const issues: DiagnosticReportIssue[] = [];
 
   // 1. Duplicate reference IDs
@@ -305,7 +495,7 @@ export function buildNonDestructiveDataQualityReport(
     }
   }
 
-  // 3. Shared phone number across distinct names (never auto-merge — flag for review)
+  // 3. Shared phone number across distinct names + phone format validation
   const phoneBuckets = new Map<
     string,
     { names: Set<string>; ids: string[]; refs: string[] }
@@ -352,9 +542,22 @@ export function buildNonDestructiveDataQualityReport(
     }
   }
 
-  // 4. Missing stored document files on disk
+  // 4. Missing stored document files on disk & incomplete doc slots
   for (const rec of records) {
-    for (const docItem of rec.documents || []) {
+    const activeDocs = (rec.documents || []).filter((d) => !d.softDelete);
+    if ((rec.documents || []).length > 0 && activeDocs.length < 2) {
+      issues.push({
+        id: `incomplete-docs-${rec.id}`,
+        code: 'incomplete_application',
+        severity: 'warning',
+        titleAr: `نقص في مستندات الطلب (${rec.referenceId})`,
+        detailAr: `عدد المستندات الفعالة للطلب أقل من المطلوب (جواز السفر + الصورة الشخصية).`,
+        affectedIds: [rec.id],
+        referenceIds: [rec.referenceId],
+      });
+    }
+
+    for (const docItem of activeDocs) {
       if (!docItem.storedFileName) continue;
       const safeName = path.basename(docItem.storedFileName);
       const targetPath = path.join(uploadsDir, safeName);
@@ -372,6 +575,100 @@ export function buildNonDestructiveDataQualityReport(
     }
   }
 
+  // 5. Incomplete application core fields
+  for (const rec of records) {
+    if (
+      !rec.fullName?.trim() ||
+      !rec.expectedTravelDate?.trim() ||
+      !Number.isInteger(rec.applicantsCount) ||
+      rec.applicantsCount < 1
+    ) {
+      issues.push({
+        id: `incomplete-fields-${rec.id}`,
+        code: 'incomplete_application',
+        severity: 'warning',
+        titleAr: `بيانات طلب غير مكتملة (${rec.referenceId})`,
+        detailAr: `الطلب يفتقر إلى بيانات أساسية مطلوبة (الاسم، تاريخ السفر، أو عدد الأفراد).`,
+        affectedIds: [rec.id],
+        referenceIds: [rec.referenceId],
+      });
+    }
+  }
+
+  // 6. Status inconsistency (e.g., ready/issued with rejected docs or payment on rejected order)
+  for (const rec of records) {
+    const activeDocs = (rec.documents || []).filter((d) => !d.softDelete);
+    const hasBlockedDocs = activeDocs.some((d) => d.verificationStatus === 'replacement_required');
+    if (
+      (rec.status === 'ready_for_processing' || rec.status === 'visa_issued') &&
+      hasBlockedDocs
+    ) {
+      issues.push({
+        id: `status-inconsistent-doc-${rec.id}`,
+        code: 'status_inconsistency',
+        severity: 'critical',
+        titleAr: `تعارض حالة الطلب مع حالة المستند (${rec.referenceId})`,
+        detailAr: `حالة الطلب متقدمة بينما يوجد مستند مطلوب استبداله ولم يُعتمد بعد.`,
+        affectedIds: [rec.id],
+        referenceIds: [rec.referenceId],
+      });
+    }
+    if (rec.status === 'rejected' && rec.payment?.status === 'confirmed') {
+      issues.push({
+        id: `status-inconsistent-pay-${rec.id}`,
+        code: 'status_inconsistency',
+        severity: 'critical',
+        titleAr: `طلب مرفوض بسداد مؤكد (${rec.referenceId})`,
+        detailAr: `الطلب مسجل بحالة «مرفوض / مغلق» رغم وجود سداد مؤكد — يتطلب مراجعة مالية.`,
+        affectedIds: [rec.id],
+        referenceIds: [rec.referenceId],
+      });
+    }
+  }
+
+  // 7. Arithmetic mismatch (totalAmountEgp vs applicantsCount * 7400)
+  for (const rec of records) {
+    if (
+      typeof rec.totalAmountEgp === 'number' &&
+      Number.isInteger(rec.applicantsCount) &&
+      rec.applicantsCount >= 1 &&
+      rec.totalAmountEgp !== rec.applicantsCount * 7400 &&
+      rec.totalAmountEgp !== rec.applicantsCount * 7900 &&
+      rec.totalAmountEgp !== rec.applicantsCount * 9500
+    ) {
+      issues.push({
+        id: `arith-mismatch-${rec.id}`,
+        code: 'arithmetic_mismatch',
+        severity: 'warning',
+        titleAr: `فرق حسابي في إجمالي الطلب (${rec.referenceId})`,
+        detailAr: `الإجمالي المسجل (${rec.totalAmountEgp}) لا يطابق حاصل ضرب عدد الأفراد (${rec.applicantsCount}) في السعر المعتمد.`,
+        affectedIds: [rec.id],
+        referenceIds: [rec.referenceId],
+      });
+    }
+  }
+
+  // 8. Test-data contamination heuristic
+  for (const rec of records) {
+    const lowerName = normalizePersonNameForCompare(rec.fullName);
+    const digits = normalizeDigitsOnly(rec.phoneNumber);
+    const isSuspectedTest =
+      /\b(test|qa|dummy|sandbox)\b/.test(lowerName) ||
+      /تجرب|تيست|اختبار/.test(lowerName) ||
+      /^(01000000000|01111111111|01222222222|123456789)/.test(digits);
+    if (isSuspectedTest) {
+      issues.push({
+        id: `test-data-${rec.id}`,
+        code: 'test_data_contamination',
+        severity: 'info',
+        titleAr: `بيانات اختبار محتملة (${rec.referenceId})`,
+        detailAr: `السجل «${rec.fullName}» يحمل مؤشرات بيانات تجريبية ويمكن مراجعته أو نقله لسلة المحذوفات.`,
+        affectedIds: [rec.id],
+        referenceIds: [rec.referenceId],
+      });
+    }
+  }
+
   const criticalCount = issues.filter((i) => i.severity === 'critical').length;
   const warningCount = issues.filter((i) => i.severity === 'warning').length;
   const infoCount = issues.filter((i) => i.severity === 'info').length;
@@ -383,6 +680,8 @@ export function buildNonDestructiveDataQualityReport(
     criticalCount,
     warningCount,
     infoCount,
+    scanStatus: issues.length > 0 ? 'findings' : 'clean_within_scope',
+    emptyScope: records.length === 0 && leadsCount === 0,
     issues,
   };
 }

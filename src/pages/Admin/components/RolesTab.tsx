@@ -1,11 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertCircle,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Search,
   Shield,
   Trash2,
   UserPlus,
@@ -23,11 +20,21 @@ import {
   AssignableStaffRole,
   StaffDirectoryEntry,
 } from '../../../types/admin';
-import { Button } from '../../../components/ui/Button';
-import { NashkaIcon, NashkaIconBox } from '../../../components/ui/NashkaIcon';
+import { NashkaIcon } from '../../../components/ui/NashkaIcon';
+import {
+  ActionMenu,
+  AdminBadge,
+  AdminButton,
+  ConfirmDialog,
+  InlineAlert,
+  SearchBar,
+  SectionCard,
+  useNotificationCenter,
+} from '../../../components/admin';
 import { AdminSlideOverDrawer } from './AdminSlideOverDrawer';
 
 interface RolesTabProps {
+  mode?: 'team' | 'permissions' | 'both';
   canManageUsers: boolean;
   staffEntries: StaffDirectoryEntry[];
   staffEmailInput: string;
@@ -43,32 +50,32 @@ interface RolesTabProps {
   onRemoveStaffMember: (entry: StaffDirectoryEntry) => Promise<void>;
 }
 
-const PERMISSION_LABELS_AR: { key: keyof AdminPermissions; labelAr: string }[] = [
+export const PERMISSION_LABELS_AR: { key: keyof AdminPermissions; labelAr: string }[] = [
   { key: 'viewApplications', labelAr: 'عرض الطلبات' },
   { key: 'updateApplicationStatus', labelAr: 'تحديث الحالة' },
   { key: 'reviewDocuments', labelAr: 'مراجعة المستندات' },
   { key: 'manageCustomers', labelAr: 'إدارة العملاء' },
   { key: 'managePayments', labelAr: 'المدفوعات' },
   { key: 'manageUsersAndRoles', labelAr: 'إدارة الصلاحيات' },
+  { key: 'softDeleteRecords', labelAr: 'نقل للمحذوفات' },
+  { key: 'restoreTrash', labelAr: 'استعادة المحذوفات' },
+  { key: 'permanentPurge', labelAr: 'حذف نهائي دائم' },
+  { key: 'exportData', labelAr: 'تصدير البيانات' },
+  { key: 'manageIntegrations', labelAr: 'إدارة التكاملات' },
+  { key: 'viewAuditLogs', labelAr: 'سجل النشاط' },
 ];
 
 function PermissionCellBadge({ allowed }: { allowed: boolean }) {
   if (allowed) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#E9F8F0] border border-[#16A36A]/30 text-xs font-bold text-[#15803D] whitespace-nowrap">
-        <Check className="w-3.5 h-3.5" aria-hidden="true" />
-        <span>مسموح</span>
-      </span>
+      <AdminBadge tone="success" label="مسموح" icon={Check} />
     );
   }
-  return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#FEF2F2] border border-[#FECACA] text-xs font-bold text-[#991B1B] whitespace-nowrap">
-      غير مصرح
-    </span>
-  );
+  return <AdminBadge tone="neutral" label="غير مصرح" />;
 }
 
 export function RolesTab({
+  mode = 'both',
   canManageUsers,
   staffEntries,
   staffEmailInput,
@@ -83,9 +90,11 @@ export function RolesTab({
   onUpdateStaffRole,
   onRemoveStaffMember,
 }: RolesTabProps) {
+  const { notify } = useNotificationCenter();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [confirmRemoveKey, setConfirmRemoveKey] = useState<string | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<StaffDirectoryEntry | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
   const [expandedRoleCards, setExpandedRoleCards] = useState<Record<string, boolean>>({
     [AdminRole.SUPER_ADMIN]: true,
   });
@@ -112,241 +121,244 @@ export function RolesTab({
     const saved = await onSaveStaffMember(e);
     if (saved) {
       setDrawerOpen(false);
+      notify({
+        type: 'success',
+        title: 'تم حفظ بيانات العضو في دليل الفريق',
+      });
     }
   };
 
+  const handleConfirmRemove = async () => {
+    if (!removeTarget) return;
+    setIsRemoving(true);
+    try {
+      await onRemoveStaffMember(removeTarget);
+      notify({
+        type: 'success',
+        title: `تم سحب صلاحية ${removeTarget.displayName}`,
+        message: 'تم إيقاف وصول الحساب مع الإبقاء على سجلات التدقيق التاريخية.',
+      });
+      setRemoveTarget(null);
+    } finally {
+      setIsRemoving(false);
+    }
+  };
+
+  const showTeamSection = mode === 'team' || mode === 'both';
+  const showPermissionsSection = mode === 'permissions' || mode === 'both';
+
   return (
     <div className="space-y-6">
-      {/* Section 1: Team Management */}
-      <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] overflow-hidden">
-        <div className="p-4 sm:p-6 border-b border-[#DFE5EC] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <NashkaIconBox icon={Users} size="md" tone="goldRing" shape="circle" className="mt-0.5 shrink-0" />
-            <div>
-              <h1 className="text-lg sm:text-xl font-bold text-[#1B1C54]">
-                فريق العمل والصلاحيات
-              </h1>
-              <p className="text-xs sm:text-sm text-[#4B5565] mt-0.5">
-                إدارة أعضاء الفريق المصرح لهم وتعيين الأدوار الوظيفية بدقة عبر حسابات Google المعتمدة.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <span className="px-3 py-1.5 rounded-xl bg-[#F7F8FB] border border-[#DFE5EC] text-xs font-bold text-[#2E2F7F] font-nums">
-              أعضاء الفريق: {staffEntries.length + 1}
-            </span>
-            {canManageUsers && (
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                leadingIcon={UserPlus}
-                onClick={() => setDrawerOpen(true)}
-                className="min-h-[40px]"
-              >
-                <span>إضافة عضو جديد</span>
-              </Button>
-            )}
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-6 space-y-4">
-          {!canManageUsers && (
-            <div className="rounded-xl bg-[#F7F8FB] border border-[#DFE5EC] p-3.5 text-xs sm:text-sm font-semibold text-[#4B5565]">
-              تقتصر صلاحية إضافة الأعضاء وتعديل أو إزالة أدوار فريق العمل على حساب المدير العام المعتمد فقط.
-            </div>
-          )}
-
-          {staffFeedback && !drawerOpen && (
-            <div
-              role="status"
-              className={[
-                'rounded-xl border p-3.5 text-xs sm:text-sm font-semibold flex items-center gap-2',
-                staffFeedback.type === 'ok'
-                  ? 'bg-[#E9F8F0] border-[#16A36A]/30 text-[#15803D]'
-                  : 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]',
-              ].join(' ')}
-            >
-              {staffFeedback.type === 'ok' ? (
-                <NashkaIcon icon={CheckCircle2} size="sm" tone="inherit" />
-              ) : (
-                <NashkaIcon icon={AlertCircle} size="sm" tone="inherit" />
+      {showTeamSection && (
+        <SectionCard
+          title="فريق العمل"
+          subtitle="إدارة أعضاء الفريق المصرح لهم وتعيين الأدوار الوظيفية بدقة عبر حسابات Google المعتمدة."
+          icon={Users}
+          actions={
+            <div className="flex items-center gap-2">
+              <AdminBadge
+                tone="primary"
+                label={`أعضاء الفريق: ${staffEntries.length + 1}`}
+              />
+              {canManageUsers && (
+                <AdminButton
+                  variant="primary"
+                  size="sm"
+                  leadingIcon={UserPlus}
+                  onClick={() => setDrawerOpen(true)}
+                >
+                  <span>إضافة عضو جديد</span>
+                </AdminButton>
               )}
-              <span>{staffFeedback.text}</span>
             </div>
-          )}
+          }
+        >
+          <div className="space-y-4">
+            {!canManageUsers && (
+              <InlineAlert
+                type="info"
+                title="صلاحية عرض فقط"
+                message="تقتصر صلاحية إضافة الأعضاء وتعديل أو إزالة أدوار فريق العمل على حساب المدير العام المعتمد فقط."
+              />
+            )}
 
-          {/* Team Search Filter */}
-          <div className="relative max-w-md">
-            <Search
-              className="w-4 h-4 text-[#4B5565] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث بالاسم أو البريد الإلكتروني أو الدور..."
-              className="w-full min-h-[40px] pr-9 pl-3 py-1.5 rounded-xl border border-[#DFE5EC] bg-[#F7F8FB] focus:bg-white text-xs sm:text-sm text-[#161616] focus:outline-none focus:border-[#2E2F7F]"
-            />
-          </div>
+            {staffFeedback && !drawerOpen && (
+              <InlineAlert
+                type={staffFeedback.type === 'ok' ? 'success' : 'error'}
+                title={staffFeedback.text}
+              />
+            )}
 
-          {/* Desktop Team Table (Protected Super Admin + Staff Directory) */}
-          <div className="hidden md:block overflow-x-auto border border-[#DFE5EC] rounded-xl">
-            <table className="w-full text-right text-sm">
-              <thead className="bg-[#F7F8FB] border-b border-[#DFE5EC] text-xs font-bold text-[#4B5565]">
-                <tr>
-                  <th className="py-3 px-4">الاسم</th>
-                  <th className="py-3 px-4">البريد الإلكتروني</th>
-                  <th className="py-3 px-4">الدور</th>
-                  <th className="py-3 px-4">الإجراء / الحالة</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#EDF1F6]">
-                {/* Explicitly Protected Super Admin Row */}
-                <tr className="bg-[#F7F8FB]/75">
-                  <td className="py-3.5 px-4 font-bold text-[#1B1C54]">
-                    الحساب الرئيسي للنظام
-                  </td>
-                  <td className="py-3.5 px-4 font-nums text-[#161616] text-right" dir="ltr">
-                    {BOOTSTRAPPED_SUPER_ADMIN_EMAIL}
-                  </td>
-                  <td className="py-3.5 px-4 font-bold text-[#161616]">
-                    {ADMIN_ROLE_LABELS_AR[AdminRole.SUPER_ADMIN]}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EEF1FA] border border-[#DFE5EC] text-xs font-bold text-[#2E2F7F]">
-                      <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>محمي · لا يمكن إزالته أو خفض صلاحيته</span>
-                    </span>
-                  </td>
-                </tr>
+            <div className="max-w-md">
+              <SearchBar
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder="ابحث بالاسم أو البريد الإلكتروني أو الدور..."
+                ariaLabel="البحث في أعضاء فريق العمل"
+              />
+            </div>
 
-                {filteredStaff.length === 0 ? (
+            {/* Desktop Team Table */}
+            <div className="hidden md:block overflow-x-auto border border-[var(--admin-border)] rounded-[var(--admin-radius-card)]">
+              <table className="w-full text-right text-[13px]">
+                <thead className="bg-[var(--admin-surface-muted)] border-b border-[var(--admin-border)] text-[12px] font-semibold text-[var(--admin-text-secondary)]">
                   <tr>
-                    <td colSpan={4} className="py-6 px-4 text-center text-xs text-[#4B5565]">
-                      {staffEntries.length === 0
-                        ? 'لم يتم إضافة موظفين آخرين بعد. استخدم زر «إضافة عضو جديد» لتفويض صلاحيات الفريق.'
-                        : 'لا توجد نتائج مطابقة لبحثك في قائمة الفريق.'}
+                    <th className="py-3 px-4">الاسم</th>
+                    <th className="py-3 px-4">البريد الإلكتروني</th>
+                    <th className="py-3 px-4">الدور</th>
+                    <th className="py-3 px-4 w-[130px]">الإجراء / الحالة</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--admin-border)]">
+                  <tr className="bg-[var(--admin-surface-muted)]/60">
+                    <td className="py-3 px-4 font-bold text-[var(--admin-primary-dark)]">
+                      الحساب الرئيسي للنظام
+                    </td>
+                    <td className="py-3 px-4 font-nums text-[var(--admin-text-primary)] text-right" dir="ltr">
+                      {BOOTSTRAPPED_SUPER_ADMIN_EMAIL}
+                    </td>
+                    <td className="py-3 px-4 font-semibold text-[var(--admin-text-primary)]">
+                      {ADMIN_ROLE_LABELS_AR[AdminRole.SUPER_ADMIN]}
+                    </td>
+                    <td className="py-3 px-4">
+                      <AdminBadge tone="primary" label="حساب محمي" icon={Shield} />
                     </td>
                   </tr>
-                ) : (
-                  filteredStaff.map((entry) => (
-                    <tr key={entry.staffKey} className="hover:bg-[#F7F8FB] transition-colors">
-                      <td className="py-3 px-4 font-bold text-[#161616]">{entry.displayName}</td>
-                      <td className="py-3 px-4 font-nums text-[#4B5565] text-right" dir="ltr">
-                        {entry.email}
-                      </td>
-                      <td className="py-3 px-4">
-                        {canManageUsers ? (
-                          <select
-                            aria-label={`تغيير دور ${entry.displayName}`}
-                            value={entry.role}
-                            onChange={(e) =>
-                              void onUpdateStaffRole(entry, e.target.value as AssignableStaffRole)
-                            }
-                            className="min-h-[38px] px-3 py-1 rounded-lg border border-[#DFE5EC] bg-white text-xs font-bold text-[#161616] focus:outline-none focus:border-[#2E2F7F]"
-                          >
-                            {ASSIGNABLE_ROLE_OPTIONS.map((opt) => (
-                              <option key={opt.value} value={opt.value}>
-                                {opt.labelAr}
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <span className="font-semibold text-[#4B5565]">
-                            {ADMIN_ROLE_LABELS_AR[entry.role]}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4">
-                        {canManageUsers ? (
-                          confirmRemoveKey === entry.staffKey ? (
-                            <div className="inline-flex items-center gap-1.5">
-                              <Button
-                                type="button"
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => {
-                                  void onRemoveStaffMember(entry).finally(() =>
-                                    setConfirmRemoveKey(null)
-                                  );
-                                }}
-                              >
-                                <span>تأكيد الإزالة</span>
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setConfirmRemoveKey(null)}
-                              >
-                                <span>إلغاء</span>
-                              </Button>
-                            </div>
-                          ) : (
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              leadingIcon={Trash2}
-                              onClick={() => setConfirmRemoveKey(entry.staffKey)}
-                            >
-                              <span>إزالة</span>
-                            </Button>
-                          )
-                        ) : (
-                          <span className="text-xs text-[#4B5565]">للعرض فقط</span>
-                        )}
+
+                  {filteredStaff.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={4}
+                        className="py-8 px-4 text-center text-[13px] text-[var(--admin-text-secondary)]"
+                      >
+                        {staffEntries.length === 0
+                          ? 'لم يتم إضافة موظفين آخرين بعد. استخدم زر «إضافة عضو جديد» لتفويض صلاحيات الفريق.'
+                          : 'لا توجد نتائج مطابقة لبحثك في قائمة الفريق.'}
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile Team Cards */}
-          <div className="md:hidden space-y-3">
-            <div className="p-4 rounded-xl bg-[#F7F8FB] border border-[#DFE5EC] space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-sm font-bold text-[#1B1C54]">الحساب الرئيسي للنظام</p>
-                  <p className="text-xs text-[#4B5565] font-nums text-right mt-0.5" dir="ltr">
-                    {BOOTSTRAPPED_SUPER_ADMIN_EMAIL}
-                  </p>
-                </div>
-                <span className="text-xs font-bold text-[#161616]">
-                  {ADMIN_ROLE_LABELS_AR[AdminRole.SUPER_ADMIN]}
-                </span>
-              </div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-[#DFE5EC] text-[12px] font-bold text-[#2E2F7F]">
-                <Shield className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>محمي · لا يمكن إزالته أو خفض صلاحيته</span>
-              </span>
+                  ) : (
+                    filteredStaff.map((entry) => (
+                      <tr key={entry.staffKey} className="hover:bg-[var(--admin-surface-muted)] admin-transition">
+                        <td className="py-3 px-4 font-semibold text-[var(--admin-text-primary)]">
+                          {entry.displayName}
+                        </td>
+                        <td
+                          className="py-3 px-4 font-nums text-[var(--admin-text-secondary)] text-right"
+                          dir="ltr"
+                        >
+                          {entry.email}
+                        </td>
+                        <td className="py-3 px-4">
+                          {canManageUsers ? (
+                            <select
+                              aria-label={`تغيير دور ${entry.displayName}`}
+                              value={entry.role}
+                              onChange={(e) =>
+                                void onUpdateStaffRole(entry, e.target.value as AssignableStaffRole)
+                              }
+                              className="admin-field h-9 px-3 text-[13px] font-semibold"
+                            >
+                              {ASSIGNABLE_ROLE_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.labelAr}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className="font-semibold text-[var(--admin-text-secondary)]">
+                              {ADMIN_ROLE_LABELS_AR[entry.role]}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          {canManageUsers ? (
+                            <ActionMenu
+                              label={`إجراءات ${entry.displayName}`}
+                              items={[
+                                {
+                                  id: 'revoke',
+                                  label: 'إزالة الصلاحية',
+                                  icon: Trash2,
+                                  destructive: true,
+                                  onSelect: () => setRemoveTarget(entry),
+                                },
+                              ]}
+                            />
+                          ) : (
+                            <span className="text-[12px] text-[var(--admin-text-secondary)]">
+                              للعرض فقط
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
 
-            {filteredStaff.map((entry) => (
-              <div
-                key={entry.staffKey}
-                className="p-4 rounded-xl border border-[#DFE5EC] hover:border-[#C9A13B] shadow-[var(--shadow-card)] bg-white space-y-3 transition-colors"
-              >
-                <div>
-                  <p className="text-sm font-bold text-[#161616]">{entry.displayName}</p>
-                  <p className="text-xs text-[#4B5565] font-nums text-right mt-0.5" dir="ltr">
-                    {entry.email}
-                  </p>
+            {/* Mobile Team Cards */}
+            <div className="md:hidden space-y-3">
+              <div className="p-4 rounded-[var(--admin-radius-card)] bg-[var(--admin-surface-muted)] border border-[var(--admin-border)] space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[14px] font-bold text-[var(--admin-primary-dark)]">
+                      الحساب الرئيسي للنظام
+                    </p>
+                    <p
+                      className="text-[12px] text-[var(--admin-text-secondary)] font-nums text-right mt-0.5"
+                      dir="ltr"
+                    >
+                      {BOOTSTRAPPED_SUPER_ADMIN_EMAIL}
+                    </p>
+                  </div>
+                  <span className="text-[12px] font-bold text-[var(--admin-text-primary)]">
+                    {ADMIN_ROLE_LABELS_AR[AdminRole.SUPER_ADMIN]}
+                  </span>
                 </div>
-                {canManageUsers ? (
-                  <div className="space-y-2">
+                <AdminBadge tone="primary" label="حساب محمي" icon={Shield} />
+              </div>
+
+              {filteredStaff.map((entry) => (
+                <div
+                  key={entry.staffKey}
+                  className="admin-card p-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="text-[14px] font-bold text-[var(--admin-text-primary)]">
+                        {entry.displayName}
+                      </p>
+                      <p
+                        className="text-[12px] text-[var(--admin-text-secondary)] font-nums text-right mt-0.5"
+                        dir="ltr"
+                      >
+                        {entry.email}
+                      </p>
+                    </div>
+                    {canManageUsers && (
+                      <ActionMenu
+                        label={`إجراءات ${entry.displayName}`}
+                        items={[
+                          {
+                            id: 'revoke',
+                            label: 'إزالة الصلاحية',
+                            icon: Trash2,
+                            destructive: true,
+                            onSelect: () => setRemoveTarget(entry),
+                          },
+                        ]}
+                      />
+                    )}
+                  </div>
+                  {canManageUsers ? (
                     <select
                       aria-label={`تغيير دور ${entry.displayName}`}
                       value={entry.role}
                       onChange={(e) =>
                         void onUpdateStaffRole(entry, e.target.value as AssignableStaffRole)
                       }
-                      className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#DFE5EC] bg-white text-sm font-bold text-[#161616]"
+                      className="admin-field w-full h-10 px-3 text-[13px] font-semibold"
                     >
                       {ASSIGNABLE_ROLE_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -354,141 +366,114 @@ export function RolesTab({
                         </option>
                       ))}
                     </select>
-                    {confirmRemoveKey === entry.staffKey ? (
-                      <div className="flex items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="md"
-                          fullWidth
-                          onClick={() => {
-                            void onRemoveStaffMember(entry).finally(() =>
-                              setConfirmRemoveKey(null)
-                            );
-                          }}
-                          className="min-h-[44px]"
-                        >
-                          <span>تأكيد إزالة العضو</span>
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="md"
-                          onClick={() => setConfirmRemoveKey(null)}
-                          className="min-h-[44px]"
-                        >
-                          <span>إلغاء</span>
-                        </Button>
-                      </div>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="md"
-                        fullWidth
-                        leadingIcon={Trash2}
-                        onClick={() => setConfirmRemoveKey(entry.staffKey)}
-                        className="min-h-[44px]"
-                      >
-                        <span>إزالة العضو</span>
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-xs font-bold text-[#2E2F7F]">
-                    الدور: {ADMIN_ROLE_LABELS_AR[entry.role]}
-                  </p>
-                )}
-              </div>
-            ))}
+                  ) : (
+                    <p className="text-[12px] font-bold text-[var(--admin-primary)]">
+                      الدور: {ADMIN_ROLE_LABELS_AR[entry.role]}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </div>
+        </SectionCard>
+      )}
 
-      {/* Section 2: Permissions Matrix */}
-      <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] overflow-hidden">
-        <div className="p-4 sm:p-6 border-b border-[#DFE5EC] flex items-start gap-3">
-          <NashkaIconBox icon={Shield} size="md" tone="goldRing" shape="circle" className="mt-0.5 shrink-0" />
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-[#1B1C54]">مصفوفة الصلاحيات</h2>
-            <p className="text-xs sm:text-sm text-[#4B5565] mt-0.5">
-              توزيع الصلاحيات المعتمد لكل دور وظيفي داخل مركز العمليات والخادم.
-            </p>
-          </div>
-        </div>
-
-        {/* Desktop Matrix Table */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-right text-sm">
-            <thead className="bg-[#F7F8FB] border-b border-[#DFE5EC] text-xs font-bold text-[#4B5565]">
-              <tr>
-                <th className="py-3.5 px-4">الدور الوظيفي</th>
-                {PERMISSION_LABELS_AR.map((perm) => (
-                  <th key={perm.key} className="py-3.5 px-4">
-                    {perm.labelAr}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#EDF1F6]">
-              {ADMIN_ROLES_MATRIX.map((item) => (
-                <tr key={item.role}>
-                  <td className="py-4 px-4">
-                    <p className="font-bold text-[#161616]">{item.titleAr}</p>
-                    <p className="text-xs text-[#4B5565] mt-0.5">{item.descriptionAr}</p>
-                  </td>
+      {showPermissionsSection && (
+        <SectionCard
+          title="الأدوار والصلاحيات"
+          subtitle="مصفوفة الصلاحيات الموحدة (12 صلاحية) المطبقة على واجهة الإدارة والخادم وقواعد الأمان."
+          icon={Shield}
+          noPadding
+        >
+          {/* Desktop Matrix Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-right text-[13px]">
+              <thead className="bg-[var(--admin-surface-muted)] border-b border-[var(--admin-border)] text-[12px] font-semibold text-[var(--admin-text-secondary)]">
+                <tr>
+                  <th className="py-3.5 px-4 min-w-[200px]">الدور الوظيفي</th>
                   {PERMISSION_LABELS_AR.map((perm) => (
-                    <td key={perm.key} className="py-4 px-4">
-                      <PermissionCellBadge allowed={item.permissions[perm.key]} />
-                    </td>
+                    <th key={perm.key} className="py-3.5 px-3 whitespace-nowrap">
+                      {perm.labelAr}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Mobile Collapsible Accordions per Role */}
-        <div className="md:hidden divide-y divide-[#EDF1F6]">
-          {ADMIN_ROLES_MATRIX.map((item) => {
-            const isExpanded = Boolean(expandedRoleCards[item.role]);
-            return (
-              <div key={item.role} className="p-4">
-                <button
-                  type="button"
-                  onClick={() => toggleRoleAccordion(item.role)}
-                  aria-expanded={isExpanded}
-                  className="w-full min-h-[44px] flex items-center justify-between gap-3 text-right cursor-pointer"
-                >
-                  <div>
-                    <p className="text-sm font-bold text-[#161616]">{item.titleAr}</p>
-                    <p className="text-xs text-[#4B5565] mt-0.5">{item.descriptionAr}</p>
-                  </div>
-                  {isExpanded ? (
-                    <ChevronUp className="w-5 h-5 text-[#2E2F7F] shrink-0" aria-hidden="true" />
-                  ) : (
-                    <ChevronDown className="w-5 h-5 text-[#4B5565] shrink-0" aria-hidden="true" />
-                  )}
-                </button>
-
-                {isExpanded && (
-                  <div className="mt-3 pt-3 border-t border-[#DFE5EC] space-y-2.5">
+              </thead>
+              <tbody className="divide-y divide-[var(--admin-border)]">
+                {ADMIN_ROLES_MATRIX.map((item) => (
+                  <tr key={item.role} className="hover:bg-[var(--admin-surface-muted)] admin-transition">
+                    <td className="py-4 px-4">
+                      <p className="font-bold text-[var(--admin-text-primary)]">{item.titleAr}</p>
+                      <p className="text-[12px] text-[var(--admin-text-secondary)] mt-0.5">
+                        {item.descriptionAr}
+                      </p>
+                    </td>
                     {PERMISSION_LABELS_AR.map((perm) => (
-                      <div
-                        key={perm.key}
-                        className="flex items-center justify-between gap-2 text-xs"
-                      >
-                        <span className="font-bold text-[#4B5565]">{perm.labelAr}</span>
+                      <td key={perm.key} className="py-4 px-3">
                         <PermissionCellBadge allowed={item.permissions[perm.key]} />
-                      </div>
+                      </td>
                     ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Collapsible Accordions per Role */}
+          <div className="md:hidden divide-y divide-[var(--admin-border)]">
+            {ADMIN_ROLES_MATRIX.map((item) => {
+              const isExpanded = Boolean(expandedRoleCards[item.role]);
+              return (
+                <div key={item.role} className="p-4">
+                  <button
+                    type="button"
+                    onClick={() => toggleRoleAccordion(item.role)}
+                    aria-expanded={isExpanded}
+                    className="w-full min-h-[44px] flex items-center justify-between gap-3 text-right cursor-pointer"
+                  >
+                    <div>
+                      <p className="text-[14px] font-bold text-[var(--admin-text-primary)]">
+                        {item.titleAr}
+                      </p>
+                      <p className="text-[12px] text-[var(--admin-text-secondary)] mt-0.5">
+                        {item.descriptionAr}
+                      </p>
+                    </div>
+                    {isExpanded ? (
+                      <ChevronUp
+                        size={18}
+                        className="text-[var(--admin-primary)] shrink-0"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <ChevronDown
+                        size={18}
+                        className="text-[var(--admin-text-secondary)] shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+
+                  {isExpanded && (
+                    <div className="mt-3 pt-3 border-t border-[var(--admin-border)] space-y-2.5">
+                      {PERMISSION_LABELS_AR.map((perm) => (
+                        <div
+                          key={perm.key}
+                          className="flex items-center justify-between gap-2 text-[12px]"
+                        >
+                          <span className="font-semibold text-[var(--admin-text-secondary)]">
+                            {perm.labelAr}
+                          </span>
+                          <PermissionCellBadge allowed={item.permissions[perm.key]} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </SectionCard>
+      )}
 
       {/* Add Staff Slide-Over Drawer */}
       <AdminSlideOverDrawer
@@ -500,28 +485,16 @@ export function RolesTab({
       >
         <form onSubmit={(e) => void handleSubmitStaff(e)} className="space-y-4">
           {staffFeedback && (
-            <div
-              role="status"
-              className={[
-                'rounded-xl border p-3.5 text-xs sm:text-sm font-semibold flex items-center gap-2',
-                staffFeedback.type === 'ok'
-                  ? 'bg-[#E9F8F0] border-[#16A36A]/30 text-[#15803D]'
-                  : 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]',
-              ].join(' ')}
-            >
-              {staffFeedback.type === 'ok' ? (
-                <NashkaIcon icon={CheckCircle2} size="sm" tone="inherit" />
-              ) : (
-                <NashkaIcon icon={AlertCircle} size="sm" tone="inherit" />
-              )}
-              <span>{staffFeedback.text}</span>
-            </div>
+            <InlineAlert
+              type={staffFeedback.type === 'ok' ? 'success' : 'error'}
+              title={staffFeedback.text}
+            />
           )}
 
           <div>
             <label
               htmlFor="staff-name-input"
-              className="block text-xs font-bold text-[#1B1C54] mb-1.5"
+              className="block text-[13px] font-semibold text-[var(--admin-text-primary)] mb-1.5"
             >
               الاسم الكامل للعضو
             </label>
@@ -532,14 +505,14 @@ export function RolesTab({
               value={staffNameInput}
               onChange={(e) => onStaffNameChange(e.target.value)}
               placeholder="مثال: أحمد مصطفى"
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#DFE5EC] bg-white text-sm text-[#161616] focus:outline-none focus:border-[#2E2F7F]"
+              className="admin-field w-full h-10 px-3"
             />
           </div>
 
           <div>
             <label
               htmlFor="staff-email-input"
-              className="block text-xs font-bold text-[#1B1C54] mb-1.5"
+              className="block text-[13px] font-semibold text-[var(--admin-text-primary)] mb-1.5"
             >
               البريد الإلكتروني (حساب Google)
             </label>
@@ -551,14 +524,14 @@ export function RolesTab({
               value={staffEmailInput}
               onChange={(e) => onStaffEmailChange(e.target.value)}
               placeholder="staff@gmail.com"
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#DFE5EC] bg-white text-sm text-[#161616] font-nums text-right focus:outline-none focus:border-[#2E2F7F]"
+              className="admin-field w-full h-10 px-3 font-nums text-right"
             />
           </div>
 
           <div>
             <label
               htmlFor="staff-role-select"
-              className="block text-xs font-bold text-[#1B1C54] mb-1.5"
+              className="block text-[13px] font-semibold text-[var(--admin-text-primary)] mb-1.5"
             >
               الدور الوظيفي
             </label>
@@ -566,7 +539,7 @@ export function RolesTab({
               id="staff-role-select"
               value={staffRoleInput}
               onChange={(e) => onStaffRoleChange(e.target.value as AssignableStaffRole)}
-              className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#DFE5EC] bg-white text-sm font-semibold text-[#161616] focus:outline-none focus:border-[#2E2F7F]"
+              className="admin-field w-full h-10 px-3 font-semibold"
             >
               {ASSIGNABLE_ROLE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -576,29 +549,44 @@ export function RolesTab({
             </select>
           </div>
 
-          <div className="pt-3 border-t border-[#DFE5EC] flex items-center gap-3">
-            <Button
+          <div className="pt-3 border-t border-[var(--admin-border)] flex items-center gap-2">
+            <AdminButton
               type="submit"
               variant="primary"
               size="md"
               leadingIcon={UserPlus}
-              isLoading={isSavingStaff}
-              className="min-h-[44px]"
+              loading={isSavingStaff}
             >
               <span>حفظ وإضافة العضو</span>
-            </Button>
-            <Button
+            </AdminButton>
+            <AdminButton
               type="button"
-              variant="outline"
+              variant="secondary"
               size="md"
               onClick={() => setDrawerOpen(false)}
-              className="min-h-[44px]"
             >
               <span>إلغاء</span>
-            </Button>
+            </AdminButton>
           </div>
         </form>
       </AdminSlideOverDrawer>
+
+      {/* Guarded Staff Removal Confirmation Dialog */}
+      <ConfirmDialog
+        open={Boolean(removeTarget)}
+        title="تأكيد إزالة عضو من فريق العمل"
+        description={
+          removeTarget
+            ? `هل تريد إزالة «${removeTarget.displayName}» (${removeTarget.email}) وسحب صلاحية دخوله إلى لوحة الإدارة؟`
+            : ''
+        }
+        consequenceNote="يتم إلغاء صلاحية الوصول فوراً مع الحفاظ الكامل على سجل النشاط التاريخي وجميع العمليات المنسوبة لهذا الموظف دون تعديل أو فقدان."
+        confirmLabel="سحب الصلاحية"
+        tone="danger"
+        loading={isRemoving}
+        onConfirm={() => void handleConfirmRemove()}
+        onCancel={() => !isRemoving && setRemoveTarget(null)}
+      />
     </div>
   );
 }

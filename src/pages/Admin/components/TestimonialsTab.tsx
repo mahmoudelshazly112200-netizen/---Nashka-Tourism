@@ -7,10 +7,8 @@ import {
   Eye,
   EyeOff,
   ImagePlus,
-  MessageSquareQuote,
   Pencil,
   Plus,
-  Search,
   ShieldCheck,
   Star,
   Trash2,
@@ -21,8 +19,15 @@ import {
   compressPortraitImageToDataUrl,
   validateTestimonialInput,
 } from '../../../services/testimonialService';
-import { Button } from '../../../components/ui/Button';
-import { NashkaIcon, NashkaIconBox } from '../../../components/ui/NashkaIcon';
+import {
+  ActionMenu,
+  AdminBadge,
+  AdminButton,
+  ConfirmDialog,
+  InlineAlert,
+  PageHeader,
+  SearchBar,
+} from '../../../components/admin';
 import { AdminDataTable, AdminTableColumn } from './AdminDataTable';
 import { AdminSlideOverDrawer } from './AdminSlideOverDrawer';
 
@@ -43,7 +48,7 @@ interface TestimonialsTabProps {
     first: CustomerTestimonial,
     second: CustomerTestimonial
   ) => Promise<void>;
-  onDeleteTestimonial: (id: string) => Promise<void>;
+  onSoftDeleteTestimonial: (item: CustomerTestimonial, reason: string) => Promise<boolean>;
   onSeedStarterTestimonials?: () => Promise<void>;
 }
 
@@ -74,7 +79,7 @@ export function TestimonialsTab({
   onSaveTestimonial,
   onToggleVisibility,
   onReorderTestimonials,
-  onDeleteTestimonial,
+  onSoftDeleteTestimonial,
   onSeedStarterTestimonials,
 }: TestimonialsTabProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -85,7 +90,8 @@ export function TestimonialsTab({
   const [isSeedingStarter, setIsSeedingStarter] = useState(false);
   const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
   const [busyRowId, setBusyRowId] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [trashTargetItem, setTrashTargetItem] = useState<CustomerTestimonial | null>(null);
+  const [isTrashing, setIsTrashing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [visibilityFilter, setVisibilityFilter] = useState<VisibilityFilter>('all');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -146,7 +152,6 @@ export function TestimonialsTab({
       consentConfirmed: item.consentConfirmed,
     });
     setFormError('');
-    setConfirmDeleteId(null);
     setDrawerOpen(true);
   };
 
@@ -225,16 +230,19 @@ export function TestimonialsTab({
     }
   };
 
-  const handleDelete = async (id: string) => {
-    setBusyRowId(id);
+  const handleConfirmTrash = async (reason: string) => {
+    if (!trashTargetItem) return;
+    setIsTrashing(true);
     try {
-      await onDeleteTestimonial(id);
-      if (editingId === id) {
-        handleCloseDrawer();
+      const ok = await onSoftDeleteTestimonial(trashTargetItem, reason);
+      if (ok) {
+        if (editingId === trashTargetItem.id) {
+          handleCloseDrawer();
+        }
+        setTrashTargetItem(null);
       }
-      setConfirmDeleteId(null);
     } finally {
-      setBusyRowId(null);
+      setIsTrashing(false);
     }
   };
 
@@ -247,7 +255,7 @@ export function TestimonialsTab({
         sortValue: (row) => row.customerName,
         renderCell: (item) => (
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-full overflow-hidden border border-[#DFE5EC] bg-[#EEF1FA] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-full overflow-hidden border border-[var(--admin-border)] bg-[var(--admin-primary-tint)] flex items-center justify-center shrink-0">
               {item.avatarUrl ? (
                 <img
                   src={item.avatarUrl}
@@ -255,14 +263,18 @@ export function TestimonialsTab({
                   className="w-full h-full object-cover object-top"
                 />
               ) : (
-                <span className="text-xs font-bold text-[#2E2F7F]">
+                <span className="text-[12px] font-bold text-[var(--admin-primary)]">
                   {getInitials(item.customerName)}
                 </span>
               )}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-[#1B1C54] truncate">{item.customerName}</p>
-              <p className="text-[11px] font-nums text-[#4B5565]">ترتيب: #{item.displayOrder + 1}</p>
+              <p className="text-[13px] font-bold text-[var(--admin-primary-dark)] truncate">
+                {item.customerName}
+              </p>
+              <p className="text-[11px] font-nums text-[var(--admin-text-secondary)]">
+                ترتيب: #{item.displayOrder + 1}
+              </p>
             </div>
           </div>
         ),
@@ -277,10 +289,12 @@ export function TestimonialsTab({
             {Array.from({ length: 5 }, (_, sIdx) => (
               <Star
                 key={sIdx}
-                className="w-3.5 h-3.5"
-                fill={sIdx < item.rating ? '#C9A13B' : 'none'}
-                stroke={sIdx < item.rating ? '#C9A13B' : '#CBD5E1'}
-                strokeWidth={1.7}
+                size={14}
+                className={
+                  sIdx < item.rating
+                    ? 'text-[var(--admin-gold)] fill-[var(--admin-gold)]'
+                    : 'text-[var(--admin-border-strong)]'
+                }
               />
             ))}
           </div>
@@ -291,7 +305,10 @@ export function TestimonialsTab({
         header: 'نص التقييم',
         widthClass: 'w-[300px]',
         renderCell: (item) => (
-          <p className="text-xs text-[#374151] leading-relaxed line-clamp-2" title={item.quote}>
+          <p
+            className="text-[12px] text-[var(--admin-text-primary)] leading-relaxed line-clamp-2"
+            title={item.quote}
+          >
             {item.quote}
           </p>
         ),
@@ -299,26 +316,20 @@ export function TestimonialsTab({
       {
         key: 'status',
         header: 'حالة النشر',
-        widthClass: 'w-[155px]',
-        sortValue: (row) => (row.isVisible && row.consentConfirmed ? 2 : row.consentConfirmed ? 1 : 0),
+        widthClass: 'w-[160px]',
+        sortValue: (row) =>
+          row.isVisible && row.consentConfirmed ? 2 : row.consentConfirmed ? 1 : 0,
         renderCell: (item) => {
           const isPublished = item.isVisible && item.consentConfirmed;
           return (
             <div className="flex flex-col items-start gap-1">
-              <span
-                className={[
-                  'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border',
-                  isPublished
-                    ? 'bg-[#E9F8F0] text-[#15803D] border-[#16A36A]/25'
-                    : 'bg-[#F7F8FB] text-[#4B5565] border-[#DFE5EC]',
-                ].join(' ')}
-              >
-                {isPublished ? 'ظاهر بالموقع' : 'مخفي'}
-              </span>
+              <AdminBadge
+                tone={isPublished ? 'success' : 'neutral'}
+                icon={isPublished ? CheckCircle2 : EyeOff}
+                label={isPublished ? 'ظاهر بالموقع' : 'مخفي'}
+              />
               {!item.consentConfirmed && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]">
-                  بانتظار الموافقة
-                </span>
+                <AdminBadge tone="danger" label="بانتظار الموافقة" />
               )}
             </div>
           );
@@ -327,205 +338,130 @@ export function TestimonialsTab({
       {
         key: 'actions',
         header: 'الإجراءات',
-        widthClass: 'w-[280px]',
+        widthClass: 'w-[130px]',
+        align: 'left',
         renderCell: (item) => {
           if (!canManageTestimonials) {
-            return <span className="text-xs text-[#4B5565]">للعرض فقط</span>;
+            return (
+              <span className="text-[12px] text-[var(--admin-text-secondary)]">
+                للعرض فقط
+              </span>
+            );
           }
           const idx = indexMap.get(item.id) ?? 0;
           const isBusy = busyRowId === item.id;
           return (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                disabled={isBusy || idx === 0}
-                onClick={() => void handleMove(item.id, -1)}
-                aria-label={`تحريك تقييم ${item.customerName} لأعلى`}
-                className="w-8 h-8 rounded-lg border border-[#DFE5EC] bg-white hover:bg-[#F7F8FB] disabled:opacity-40 flex items-center justify-center text-[#2E2F7F] cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                disabled={isBusy || idx === testimonials.length - 1}
-                onClick={() => void handleMove(item.id, 1)}
-                aria-label={`تحريك تقييم ${item.customerName} لأسفل`}
-                className="w-8 h-8 rounded-lg border border-[#DFE5EC] bg-white hover:bg-[#F7F8FB] disabled:opacity-40 flex items-center justify-center text-[#2E2F7F] cursor-pointer disabled:cursor-not-allowed"
-              >
-                <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                disabled={isBusy || (!item.isVisible && !item.consentConfirmed)}
-                onClick={() => void handleToggle(item)}
-                className="min-h-[32px] px-2.5 rounded-lg border border-[#DFE5EC] bg-white hover:bg-[#F7F8FB] disabled:opacity-40 text-[11px] font-bold text-[#161616] inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
-              >
-                {item.isVisible ? (
-                  <>
-                    <EyeOff className="w-3.5 h-3.5 text-[#4B5565]" aria-hidden="true" />
-                    <span>إخفاء</span>
-                  </>
-                ) : (
-                  <>
-                    <Eye className="w-3.5 h-3.5 text-[#15803D]" aria-hidden="true" />
-                    <span>إظهار</span>
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
+            <div className="inline-flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+              <AdminButton
+                variant="secondary"
+                size="sm"
+                leadingIcon={Pencil}
                 disabled={isBusy}
                 onClick={() => handleStartEdit(item)}
-                className="min-h-[32px] px-2.5 rounded-lg border border-[#DFE5EC] bg-white hover:bg-[#F7F8FB] text-[11px] font-bold text-[#2E2F7F] inline-flex items-center gap-1 cursor-pointer"
               >
-                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>تعديل</span>
-              </button>
-              {confirmDeleteId === item.id ? (
-                <div className="inline-flex items-center gap-1">
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => void handleDelete(item.id)}
-                    className="min-h-[32px] px-2.5 rounded-lg bg-[#DC3545] text-white text-[11px] font-bold cursor-pointer"
-                  >
-                    تأكيد الحذف
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => setConfirmDeleteId(null)}
-                    className="min-h-[32px] px-2 rounded-lg border border-[#DFE5EC] bg-white text-[11px] font-bold text-[#4B5565] cursor-pointer"
-                  >
-                    إلغاء
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => setConfirmDeleteId(item.id)}
-                  className="min-h-[32px] px-2.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[11px] font-bold text-[#991B1B] inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>حذف</span>
-                </button>
-              )}
+                تعديل
+              </AdminButton>
+              <ActionMenu
+                items={[
+                  {
+                    id: 'toggle-visibility',
+                    label: item.isVisible ? 'إخفاء عن الموقع' : 'نشر بالموقع',
+                    icon: item.isVisible ? EyeOff : Eye,
+                    disabled: isBusy || (!item.isVisible && !item.consentConfirmed),
+                    onSelect: () => void handleToggle(item),
+                  },
+                  {
+                    id: 'move-up',
+                    label: 'تحريك لأعلى',
+                    icon: ArrowUp,
+                    disabled: isBusy || idx === 0,
+                    onSelect: () => void handleMove(item.id, -1),
+                  },
+                  {
+                    id: 'move-down',
+                    label: 'تحريك لأسفل',
+                    icon: ArrowDown,
+                    disabled: isBusy || idx === testimonials.length - 1,
+                    onSelect: () => void handleMove(item.id, 1),
+                  },
+                  {
+                    id: 'trash',
+                    label: 'نقل لسلة المحذوفات',
+                    icon: Trash2,
+                    destructive: true,
+                    disabled: isBusy,
+                    onSelect: () => setTrashTargetItem(item),
+                  },
+                ]}
+              />
             </div>
           );
         },
       },
     ],
-    [canManageTestimonials, indexMap, busyRowId, testimonials.length, confirmDeleteId]
+    [canManageTestimonials, indexMap, busyRowId, testimonials.length]
   );
 
   return (
-    <div className="space-y-5">
-      {/* Top Header */}
-      <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] p-4 sm:p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <NashkaIconBox icon={MessageSquareQuote} size="md" tone="goldRing" shape="circle" className="mt-0.5 shrink-0" />
-            <div>
-              <h1 className="text-lg sm:text-xl font-bold text-[#1B1C54]">
-                إدارة آراء العملاء
-              </h1>
-              <p className="text-xs sm:text-sm text-[#4B5565] mt-0.5">
-                التحكم الكامل في إضافة وترتيب ونشر تقييمات العملاء المعتمدة في الصفحة الرئيسية.
-              </p>
-            </div>
-          </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="التقييمات"
+        subtitle={`المنشور للعامة: ${publishedCount} من ${testimonials.length} تقييم`}
+        actions={
+          canManageTestimonials && (
+            <AdminButton
+              variant="primary"
+              size="md"
+              leadingIcon={Plus}
+              onClick={handleOpenCreate}
+            >
+              إضافة تقييم جديد
+            </AdminButton>
+          )
+        }
+      />
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <span className="px-3 py-1.5 rounded-xl bg-[#F7F8FB] border border-[#DFE5EC] text-xs font-bold text-[#2E2F7F] font-nums">
-              المنشور للعامة: {publishedCount} / {testimonials.length}
-            </span>
-            {canManageTestimonials && (
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                leadingIcon={Plus}
-                onClick={handleOpenCreate}
-                className="min-h-[40px]"
-              >
-                <span>إضافة تقييم جديد</span>
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {/* Section 41 Clarity Notice */}
-        <div
-          className={[
-            'rounded-xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs',
-            publishedCount > 0
-              ? 'bg-[#E9F8F0]/60 border-[#16A36A]/30 text-[#15803D]'
-              : 'bg-[#F7F8FB] border-[#DFE5EC] text-[#4B5565]',
-          ].join(' ')}
-        >
-          <div className="flex items-start gap-2">
-            <NashkaIcon
-              icon={ShieldCheck}
-              size="sm"
-              tone={publishedCount > 0 ? 'inherit' : 'primary'}
-              className="mt-0.5 shrink-0"
-            />
-            <span className="leading-relaxed font-medium">
-              {publishedCount > 0
-                ? `يتم عرض ${publishedCount} تقييمات منشورة ومعتمدة مباشرة في الصفحة الرئيسية حالياً بدل التقييمات التأسيسية.`
-                : 'تُعرض التقييمات التأسيسية الأربعة تلقائياً بالصفحة الرئيسية لعدم وجود تقييمات منشورة بموافقة العميل حالياً.'}
-            </span>
-          </div>
-
-          {canManageTestimonials && onSeedStarterTestimonials && testimonials.length === 0 && (
-            <Button
-              type="button"
-              variant="outline"
+      <InlineAlert
+        type={publishedCount > 0 ? 'success' : 'info'}
+        title={
+          publishedCount > 0
+            ? `يتم عرض ${publishedCount} تقييمات معتمدة مباشرة في الصفحة الرئيسية`
+            : 'تُعرض التقييمات التأسيسية الأربعة في الصفحة الرئيسية لعدم وجود تقييمات منشورة بموافقة العميل حالياً'
+        }
+        action={
+          canManageTestimonials && onSeedStarterTestimonials && testimonials.length === 0 ? (
+            <AdminButton
+              variant="secondary"
               size="sm"
               leadingIcon={Plus}
-              isLoading={isSeedingStarter}
+              loading={isSeedingStarter}
               onClick={() => {
                 if (isSeedingStarter) return;
                 setIsSeedingStarter(true);
-                void onSeedStarterTestimonials().finally(() => {
-                  setIsSeedingStarter(false);
-                });
+                void onSeedStarterTestimonials().finally(() => setIsSeedingStarter(false));
               }}
-              className="shrink-0 min-h-[38px]"
             >
-              <span>استيراد التقييمات التأسيسية الأربعة للتعديل</span>
-            </Button>
-          )}
-        </div>
+              استيراد التقييمات التأسيسية
+            </AdminButton>
+          ) : undefined
+        }
+      />
 
-        {!canManageTestimonials && (
-          <div className="rounded-xl bg-[#F7F8FB] border border-[#DFE5EC] p-3.5 text-xs sm:text-sm font-semibold text-[#4B5565]">
-            تقتصر صلاحية إضافة وتعديل وحذف وإظهار آراء العملاء على حساب المدير العام المعتمد فقط.
-          </div>
-        )}
+      {!canManageTestimonials && (
+        <InlineAlert
+          type="warning"
+          title="للعرض فقط"
+          message="تقتصر صلاحية إضافة وتعديل وحذف ونشر التقييمات على حساب المدير العام المعتمد."
+        />
+      )}
 
-        {feedback && (
-          <div
-            role="status"
-            className={[
-              'rounded-xl border p-3.5 text-xs sm:text-sm font-semibold flex items-center gap-2',
-              feedback.type === 'ok'
-                ? 'bg-[#E9F8F0] border-[#16A36A]/30 text-[#15803D]'
-                : 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]',
-            ].join(' ')}
-          >
-            <NashkaIcon
-              icon={feedback.type === 'ok' ? CheckCircle2 : AlertCircle}
-              size="sm"
-              tone="inherit"
-            />
-            <span>{feedback.text}</span>
-          </div>
-        )}
-      </div>
+      {feedback && (
+        <InlineAlert
+          type={feedback.type === 'ok' ? 'success' : 'error'}
+          title={feedback.text}
+        />
+      )}
 
-      {/* Testimonials Data Table */}
       <AdminDataTable
         data={filteredTestimonials}
         columns={columns}
@@ -539,26 +475,20 @@ export function TestimonialsTab({
         }
         emptyDescription={
           testimonials.length === 0
-            ? 'أضف تقييماً جديداً من الزر أعلاه أو استورد التقييمات التأسيسية الأربعة لتعديلها وإدارتها.'
+            ? 'أضف تقييماً جديداً من الزر أعلاه أو استورد التقييمات التأسيسية للتعديل والإدارة.'
             : 'جرّب تغيير فلتر حالة النشر أو مسح عبارة البحث.'
         }
         defaultPageSize={25}
-        densityStorageKey="nashka_admin_testimonials_density_v1"
+        densityStorageKey="nashka_admin_testimonials_density_v2"
         toolbar={
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-md">
-              <Search
-                className="w-4 h-4 text-[#4B5565] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="ابحث باسم العميل أو نص التقييم..."
-                className="w-full min-h-[40px] pr-9 pl-3 py-1.5 rounded-xl border border-[#DFE5EC] bg-white text-xs sm:text-sm text-[#161616] focus:outline-none focus:border-[#2E2F7F]"
-              />
-            </div>
+            <SearchBar
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="ابحث باسم العميل أو نص التقييم..."
+              ariaLabel="البحث في التقييمات"
+              className="sm:max-w-sm"
+            />
 
             <div className="flex flex-wrap items-center gap-1.5">
               {(
@@ -576,10 +506,10 @@ export function TestimonialsTab({
                     type="button"
                     onClick={() => setVisibilityFilter(tab.value)}
                     className={[
-                      'px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-bold border cursor-pointer transition-colors',
+                      'px-3 py-1.5 min-h-[36px] rounded-[var(--admin-radius-btn)] text-[12px] font-semibold border cursor-pointer admin-transition',
                       active
-                        ? 'bg-[#2E2F7F] text-white border-[#2E2F7F]'
-                        : 'bg-white text-[#4B5565] border-[#DFE5EC] hover:bg-[#EDF1F6]',
+                        ? 'bg-[var(--admin-primary)] text-white border-[var(--admin-primary)]'
+                        : 'bg-[var(--admin-surface)] text-[var(--admin-text-primary)] border-[var(--admin-border)] hover:bg-[var(--admin-surface-subtle)]',
                     ].join(' ')}
                   >
                     {tab.label}
@@ -591,13 +521,12 @@ export function TestimonialsTab({
         }
         renderMobileCard={(item) => {
           const isPublished = item.isVisible && item.consentConfirmed;
-          const idx = indexMap.get(item.id) ?? 0;
           const isBusy = busyRowId === item.id;
           return (
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-full overflow-hidden border border-[#DFE5EC] bg-[#EEF1FA] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-full overflow-hidden border border-[var(--admin-border)] bg-[var(--admin-primary-tint)] flex items-center justify-center shrink-0">
                     {item.avatarUrl ? (
                       <img
                         src={item.avatarUrl}
@@ -605,106 +534,72 @@ export function TestimonialsTab({
                         className="w-full h-full object-cover object-top"
                       />
                     ) : (
-                      <span className="text-xs font-bold text-[#2E2F7F]">
+                      <span className="text-[12px] font-bold text-[var(--admin-primary)]">
                         {getInitials(item.customerName)}
                       </span>
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#1B1C54] truncate">{item.customerName}</p>
+                    <p className="text-[14px] font-bold text-[var(--admin-primary-dark)] truncate">
+                      {item.customerName}
+                    </p>
                     <div className="flex items-center gap-0.5 mt-0.5">
                       {Array.from({ length: 5 }, (_, sIdx) => (
                         <Star
                           key={sIdx}
-                          className="w-3.5 h-3.5"
-                          fill={sIdx < item.rating ? '#C9A13B' : 'none'}
-                          stroke={sIdx < item.rating ? '#C9A13B' : '#CBD5E1'}
-                          strokeWidth={1.7}
+                          size={13}
+                          className={
+                            sIdx < item.rating
+                              ? 'text-[var(--admin-gold)] fill-[var(--admin-gold)]'
+                              : 'text-[var(--admin-border-strong)]'
+                          }
                         />
                       ))}
                     </div>
                   </div>
                 </div>
 
-                <span
-                  className={[
-                    'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border shrink-0',
-                    isPublished
-                      ? 'bg-[#E9F8F0] text-[#15803D] border-[#16A36A]/25'
-                      : 'bg-[#F7F8FB] text-[#4B5565] border-[#DFE5EC]',
-                  ].join(' ')}
-                >
-                  {isPublished ? 'ظاهر بالموقع' : 'مخفي'}
-                </span>
+                <AdminBadge
+                  tone={isPublished ? 'success' : 'neutral'}
+                  label={isPublished ? 'ظاهر بالموقع' : 'مخفي'}
+                />
               </div>
 
-              <p className="text-xs text-[#374151] leading-relaxed">{item.quote}</p>
+              <p className="text-[12px] text-[var(--admin-text-primary)] leading-relaxed">
+                {item.quote}
+              </p>
 
               {canManageTestimonials && (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    disabled={isBusy || idx === 0}
-                    onClick={() => void handleMove(item.id, -1)}
-                    className="w-9 h-9 rounded-lg border border-[#DFE5EC] bg-white disabled:opacity-40 flex items-center justify-center text-[#2E2F7F]"
-                    aria-label="تحريك لأعلى"
-                  >
-                    <ArrowUp className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isBusy || idx === testimonials.length - 1}
-                    onClick={() => void handleMove(item.id, 1)}
-                    className="w-9 h-9 rounded-lg border border-[#DFE5EC] bg-white disabled:opacity-40 flex items-center justify-center text-[#2E2F7F]"
-                    aria-label="تحريك لأسفل"
-                  >
-                    <ArrowDown className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isBusy || (!item.isVisible && !item.consentConfirmed)}
-                    onClick={() => void handleToggle(item)}
-                    className="min-h-[36px] px-3 rounded-lg border border-[#DFE5EC] bg-white text-xs font-bold"
-                  >
-                    {item.isVisible ? 'إخفاء' : 'إظهار'}
-                  </button>
-                  <button
-                    type="button"
+                <div className="flex items-center gap-2 pt-1">
+                  <AdminButton
+                    variant="secondary"
+                    size="sm"
+                    fullWidth
+                    leadingIcon={Pencil}
                     disabled={isBusy}
                     onClick={() => handleStartEdit(item)}
-                    className="min-h-[36px] px-3 rounded-lg border border-[#DFE5EC] bg-white text-xs font-bold text-[#2E2F7F]"
                   >
                     تعديل
-                  </button>
-                  {confirmDeleteId === item.id ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => void handleDelete(item.id)}
-                        className="min-h-[36px] px-3 rounded-lg bg-[#DC3545] text-white text-xs font-bold"
-                      >
-                        تأكيد الحذف
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="min-h-[36px] px-2.5 rounded-lg border border-[#DFE5EC] text-xs font-bold"
-                      >
-                        إلغاء
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => setConfirmDeleteId(item.id)}
-                      className="min-h-[36px] px-3 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-xs font-bold text-[#991B1B]"
-                    >
-                      حذف
-                    </button>
-                  )}
+                  </AdminButton>
+                  <ActionMenu
+                    items={[
+                      {
+                        id: 'toggle-m',
+                        label: item.isVisible ? 'إخفاء' : 'نشر',
+                        icon: item.isVisible ? EyeOff : Eye,
+                        disabled: isBusy || (!item.isVisible && !item.consentConfirmed),
+                        onSelect: () => void handleToggle(item),
+                      },
+                      {
+                        id: 'trash-m',
+                        label: 'نقل لسلة المحذوفات',
+                        icon: Trash2,
+                        destructive: true,
+                        disabled: isBusy,
+                        onSelect: () => setTrashTargetItem(item),
+                      },
+                    ]}
+                  />
                 </div>
               )}
             </div>
@@ -718,23 +613,15 @@ export function TestimonialsTab({
         onClose={handleCloseDrawer}
         title={editingId ? 'تعديل تقييم عميل' : 'إضافة تقييم عميل جديد'}
         subtitle="التقييمات المنشورة بموافقة العميل تظهر في الصفحة الرئيسية وفق ترتيب العرض"
-        widthClass="max-w-[560px]"
+        widthClass="max-w-[540px]"
       >
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-          {formError && (
-            <div
-              role="alert"
-              className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-3 text-xs sm:text-sm font-semibold text-[#991B1B] flex items-center gap-2"
-            >
-              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{formError}</span>
-            </div>
-          )}
+          {formError && <InlineAlert type="error" title={formError} />}
 
           <div>
             <label
               htmlFor="testimonial-customer-name"
-              className="block text-xs font-bold text-[#1B1C54] mb-1.5"
+              className="block text-[12px] font-bold text-[var(--admin-primary-dark)] mb-1.5"
             >
               الاسم الأول والأخير للعميل
             </label>
@@ -748,19 +635,19 @@ export function TestimonialsTab({
                 setFormState((prev) => ({ ...prev, customerName: e.target.value }))
               }
               placeholder="مثال: أحمد سامح"
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#DFE5EC] bg-white text-sm text-[#161616] focus:outline-none focus:border-[#2E2F7F]"
+              className="admin-field w-full h-11 px-3.5"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <span className="block text-xs font-bold text-[#1B1C54] mb-1.5">
+              <span className="block text-[12px] font-bold text-[var(--admin-primary-dark)] mb-1.5">
                 تقييم النجوم
               </span>
               <div
                 role="radiogroup"
                 aria-label="اختيار عدد النجوم"
-                className="min-h-[44px] px-3 rounded-xl border border-[#DFE5EC] bg-white flex items-center justify-between gap-2"
+                className="h-11 px-3 rounded-[var(--admin-radius-field)] border border-[var(--admin-border)] bg-[var(--admin-surface)] flex items-center justify-between gap-2"
               >
                 <div className="flex items-center gap-1">
                   {[1, 2, 3, 4, 5].map((starValue) => {
@@ -775,19 +662,21 @@ export function TestimonialsTab({
                         onClick={() =>
                           setFormState((prev) => ({ ...prev, rating: starValue }))
                         }
-                        className="p-1 rounded-md hover:bg-[#F7F8FB] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#2E2F7F]"
+                        className="p-1 rounded hover:bg-[var(--admin-surface-muted)] cursor-pointer"
                       >
                         <Star
-                          className="w-5 h-5"
-                          fill={active ? '#C9A13B' : 'none'}
-                          stroke={active ? '#C9A13B' : '#CBD5E1'}
-                          strokeWidth={1.8}
+                          size={18}
+                          className={
+                            active
+                              ? 'text-[var(--admin-gold)] fill-[var(--admin-gold)]'
+                              : 'text-[var(--admin-border-strong)]'
+                          }
                         />
                       </button>
                     );
                   })}
                 </div>
-                <span className="text-xs font-bold font-nums text-[#4B5565]">
+                <span className="text-[12px] font-bold font-nums text-[var(--admin-text-secondary)]">
                   {formState.rating} / 5
                 </span>
               </div>
@@ -796,7 +685,7 @@ export function TestimonialsTab({
             <div>
               <label
                 htmlFor="testimonial-order"
-                className="block text-xs font-bold text-[#1B1C54] mb-1.5"
+                className="block text-[12px] font-bold text-[var(--admin-primary-dark)] mb-1.5"
               >
                 ترتيب العرض
               </label>
@@ -812,7 +701,7 @@ export function TestimonialsTab({
                     displayOrder: Math.max(0, Math.min(1000, Number(e.target.value) || 0)),
                   }))
                 }
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#DFE5EC] bg-white text-sm font-nums text-[#161616] focus:outline-none focus:border-[#2E2F7F]"
+                className="admin-field w-full h-11 px-3.5 font-nums"
               />
             </div>
           </div>
@@ -821,11 +710,11 @@ export function TestimonialsTab({
             <div className="flex items-center justify-between mb-1.5">
               <label
                 htmlFor="testimonial-quote"
-                className="block text-xs font-bold text-[#1B1C54]"
+                className="block text-[12px] font-bold text-[var(--admin-primary-dark)]"
               >
                 نص التقييم
               </label>
-              <span className="text-[11px] font-nums text-[#4B5565]">
+              <span className="text-[11px] font-nums text-[var(--admin-text-secondary)]">
                 {formState.quote.length} / 400
               </span>
             </div>
@@ -839,17 +728,16 @@ export function TestimonialsTab({
                 setFormState((prev) => ({ ...prev, quote: e.target.value }))
               }
               placeholder="اكتب رأي العميل الحقيقي بشكل واضح ومختصر..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFE5EC] bg-white text-sm text-[#161616] leading-relaxed focus:outline-none focus:border-[#2E2F7F]"
+              className="admin-field w-full p-3 leading-relaxed"
             />
           </div>
 
-          {/* Portrait Upload or HTTPS URL */}
           <div>
-            <span className="block text-xs font-bold text-[#1B1C54] mb-2">
-              صورة العميل الشخصية (اختياري — تُعرض داخل إطار دائري)
+            <span className="block text-[12px] font-bold text-[var(--admin-primary-dark)] mb-2">
+              صورة العميل الشخصية (اختياري)
             </span>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3.5 bg-[#F7F8FB] border border-[#DFE5EC] rounded-xl p-3.5">
-              <div className="w-14 h-14 rounded-full overflow-hidden border border-[#DFE5EC] bg-[#EEF1FA] flex items-center justify-center shrink-0">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3.5 bg-[var(--admin-surface-muted)] border border-[var(--admin-border)] rounded-[var(--admin-radius-card)] p-3.5">
+              <div className="w-12 h-12 rounded-full overflow-hidden border border-[var(--admin-border)] bg-[var(--admin-primary-tint)] flex items-center justify-center shrink-0">
                 {formState.avatarUrl ? (
                   <img
                     src={formState.avatarUrl}
@@ -857,7 +745,7 @@ export function TestimonialsTab({
                     className="w-full h-full object-cover object-top"
                   />
                 ) : (
-                  <span className="text-sm font-bold text-[#2E2F7F]">
+                  <span className="text-[13px] font-bold text-[var(--admin-primary)]">
                     {getInitials(formState.customerName)}
                   </span>
                 )}
@@ -875,9 +763,9 @@ export function TestimonialsTab({
                   />
                   <label
                     htmlFor="testimonial-avatar-file"
-                    className="inline-flex items-center gap-2 min-h-[38px] px-3.5 rounded-lg bg-white hover:bg-[#EDF1F6] border border-[#DFE5EC] text-xs font-bold text-[#2E2F7F] cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-2 h-9 px-3 rounded-[var(--admin-radius-btn)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-subtle)] border border-[var(--admin-border)] text-[12px] font-semibold text-[var(--admin-primary)] cursor-pointer"
                   >
-                    <ImagePlus className="w-4 h-4" aria-hidden="true" />
+                    <ImagePlus size={16} aria-hidden="true" />
                     <span>
                       {isProcessingPhoto ? 'جاري تجهيز الصورة...' : 'رفع صورة من الجهاز'}
                     </span>
@@ -888,10 +776,10 @@ export function TestimonialsTab({
                       onClick={() =>
                         setFormState((prev) => ({ ...prev, avatarUrl: '' }))
                       }
-                      className="inline-flex items-center gap-1 min-h-[38px] px-3 rounded-lg text-xs font-bold text-[#991B1B] hover:bg-[#FEF2F2] cursor-pointer"
+                      className="inline-flex items-center gap-1 h-9 px-3 rounded-[var(--admin-radius-btn)] text-[12px] font-semibold text-[var(--admin-danger)] hover:bg-[var(--admin-danger-bg)] cursor-pointer"
                     >
-                      <X className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>إزالة الصورة</span>
+                      <X size={14} aria-hidden="true" />
+                      <span>إزالة</span>
                     </button>
                   )}
                 </div>
@@ -909,14 +797,13 @@ export function TestimonialsTab({
                     setFormState((prev) => ({ ...prev, avatarUrl: e.target.value }))
                   }
                   placeholder="https://... (اختياري بدل رفع ملف)"
-                  className="w-full min-h-[38px] px-3 rounded-lg border border-[#DFE5EC] bg-white text-xs text-[#161616] font-en text-right focus:outline-none focus:border-[#2E2F7F]"
+                  className="admin-field w-full h-9 px-3 text-[12px] font-en text-right"
                 />
               </div>
             </div>
           </div>
 
-          {/* Consent & Visibility */}
-          <div className="space-y-2.5 pt-3 border-t border-[#DFE5EC]">
+          <div className="space-y-2.5 pt-3 border-t border-[var(--admin-border)]">
             <label className="flex items-start gap-2.5 py-1 cursor-pointer">
               <input
                 type="checkbox"
@@ -929,9 +816,9 @@ export function TestimonialsTab({
                     isVisible: checked ? prev.isVisible : false,
                   }));
                 }}
-                className="mt-0.5 w-4 h-4 accent-[#2E2F7F] cursor-pointer"
+                className="mt-0.5 w-4 h-4 accent-[var(--admin-primary)] cursor-pointer"
               />
-              <span className="text-xs sm:text-sm font-semibold text-[#161616] leading-snug">
+              <span className="text-[13px] font-semibold text-[var(--admin-text-primary)] leading-snug">
                 تم الحصول على موافقة العميل الصريحة على نشر الاسم والصورة والتقييم
               </span>
             </label>
@@ -951,38 +838,46 @@ export function TestimonialsTab({
                 onChange={(e) =>
                   setFormState((prev) => ({ ...prev, isVisible: e.target.checked }))
                 }
-                className="mt-0.5 w-4 h-4 accent-[#2E2F7F] cursor-pointer disabled:cursor-not-allowed"
+                className="mt-0.5 w-4 h-4 accent-[var(--admin-primary)] cursor-pointer disabled:cursor-not-allowed"
               />
-              <span className="text-xs sm:text-sm font-semibold text-[#161616] leading-snug">
+              <span className="text-[13px] font-semibold text-[var(--admin-text-primary)] leading-snug">
                 إظهار التقييم مباشرة في قسم «آراء عملائنا» بالموقع
               </span>
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-[#DFE5EC]">
-            <Button
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--admin-border)]">
+            <AdminButton
               type="submit"
               variant="primary"
               size="md"
               leadingIcon={editingId ? Pencil : Plus}
-              isLoading={isSubmitting}
+              loading={isSubmitting}
               disabled={isProcessingPhoto}
-              className="min-h-[44px]"
             >
-              <span>{editingId ? 'حفظ التعديلات' : 'إضافة التقييم'}</span>
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              onClick={handleCloseDrawer}
-              className="min-h-[44px]"
-            >
-              <span>إلغاء</span>
-            </Button>
+              {editingId ? 'حفظ التعديلات' : 'إضافة التقييم'}
+            </AdminButton>
+            <AdminButton variant="secondary" size="md" onClick={handleCloseDrawer}>
+              إلغاء
+            </AdminButton>
           </div>
         </form>
       </AdminSlideOverDrawer>
+
+      <ConfirmDialog
+        open={Boolean(trashTargetItem)}
+        title="نقل التقييم إلى سلة المحذوفات"
+        description={
+          trashTargetItem
+            ? `سيتم إخفاء تقييم «${trashTargetItem.customerName}» عن الموقع العام ونقله إلى سلة المحذوفات.`
+            : ''
+        }
+        confirmLabel="نقل لسلة المحذوفات"
+        requireReason
+        loading={isTrashing}
+        onCancel={() => setTrashTargetItem(null)}
+        onConfirm={(reason) => handleConfirmTrash(reason)}
+      />
     </div>
   );
 }

@@ -21,11 +21,15 @@ export function validateStatusChangeReason(
 }
 
 export function deriveAdminCustomers(
-  records: AdminApplicationRecord[],
-  leads: ProgressiveLeadRecord[] = []
+  rawRecords: AdminApplicationRecord[],
+  rawLeads: ProgressiveLeadRecord[] = []
 ): AdminCustomerSummary[] {
+  const records = rawRecords.filter((rec) => !rec.softDelete);
+  const leads = rawLeads.filter((lead) => !lead.softDelete);
+
   const namesPerPhone = new Map<string, Map<string, string>>();
   const leadPhoneKeys = new Set<string>();
+  const convertedPhoneKeys = new Set<string>();
 
   for (const lead of leads) {
     const phoneKey = lead.phoneNumber.replace(/[^\d]/g, '').slice(-9);
@@ -35,6 +39,7 @@ export function deriveAdminCustomers(
   for (const rec of records) {
     const phoneKey = rec.phoneNumber.replace(/[^\d]/g, '').slice(-9);
     if (!phoneKey) continue;
+    convertedPhoneKeys.add(phoneKey);
     const normalizedName = rec.fullName.trim().replace(/\s+/g, ' ').toLowerCase();
     const bucket = namesPerPhone.get(phoneKey) || new Map<string, string>();
     if (!bucket.has(normalizedName)) {
@@ -60,6 +65,11 @@ export function deriveAdminCustomers(
           .map(([, display]) => display)
       : [];
 
+    const recActiveOrPaid =
+      rec.payment?.status === 'confirmed' ||
+      (rec.status !== ApplicationRecordStatus.VISA_ISSUED &&
+        rec.status !== ApplicationRecordStatus.REJECTED);
+
     const existing = byCustomerIdentity.get(identityKey);
     if (!existing) {
       byCustomerIdentity.set(identityKey, {
@@ -77,10 +87,15 @@ export function deriveAdminCustomers(
         latestReferenceId: rec.referenceId,
         latestStatus: rec.status,
         hasLeadOrigin: leadPhoneKeys.has(phoneKey),
+        isLeadOnly: false,
+        hasActiveOrConfirmedOrders: recActiveOrPaid,
       });
     } else {
       existing.applicationsCount += 1;
       existing.totalSpentEgp += rec.totalAmountEgp || 0;
+      if (recActiveOrPaid) {
+        existing.hasActiveOrConfirmedOrders = true;
+      }
       if (rec.createdAt > existing.lastActivityAt) {
         existing.lastActivityAt = rec.createdAt;
         existing.latestReferenceId = rec.referenceId;
@@ -92,6 +107,30 @@ export function deriveAdminCustomers(
         existing.sharedPhoneCounterpartNames = counterpartNames;
       }
     }
+  }
+
+  for (const lead of leads) {
+    if (lead.status === 'converted') continue;
+    const rawDigits = lead.phoneNumber.replace(/[^\d]/g, '');
+    const phoneKey = rawDigits.slice(-9) || rawDigits || lead.id;
+    const normalizedName = lead.fullName.trim().replace(/\s+/g, ' ').toLowerCase();
+    const identityKey = `${phoneKey}::${normalizedName}`;
+    if (byCustomerIdentity.has(identityKey) || convertedPhoneKeys.has(phoneKey)) continue;
+
+    byCustomerIdentity.set(identityKey, {
+      id: `lead-${lead.id}`,
+      fullName: lead.fullName,
+      phoneNumber: lead.phoneNumber,
+      nationality: lead.nationality,
+      currentProfession: lead.currentProfession,
+      applicationsCount: 0,
+      totalSpentEgp: 0,
+      lastActivityAt: lead.updatedAt || lead.createdAt,
+      hasLeadOrigin: true,
+      isLeadOnly: true,
+      leadId: lead.id,
+      hasActiveOrConfirmedOrders: false,
+    });
   }
 
   return Array.from(byCustomerIdentity.values()).sort((a, b) =>

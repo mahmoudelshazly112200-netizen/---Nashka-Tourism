@@ -1,11 +1,27 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { doc, getDocFromServer } from 'firebase/firestore';
-import { AlertTriangle, CheckCircle2, Clock, Database, RefreshCw, ShieldAlert } from 'lucide-react';
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Database,
+  RefreshCw,
+  ShieldAlert,
+} from 'lucide-react';
 import { auth, db } from '../../../firebase';
-import { fetchBackendIntegrationHealth } from '../../../services/applicationService';
+import {
+  AdminTrackingDiagnosticsReport,
+  fetchAdminTrackingDiagnostics,
+  fetchBackendIntegrationHealth,
+} from '../../../services/applicationService';
 import { IntegrationServiceStatus } from '../../../types/admin';
-import { Button } from '../../../components/ui/Button';
-import { NashkaIconBox } from '../../../components/ui/NashkaIcon';
+import {
+  AdminBadge,
+  AdminButton,
+  InlineAlert,
+  SectionCard,
+} from '../../../components/admin';
 
 interface CoreServiceCard {
   key: 'database' | 'auth' | 'uploads';
@@ -41,50 +57,45 @@ const INITIAL_SERVICES: CoreServiceCard[] = [
 
 function ServiceStatusBadge({ status }: { status: IntegrationServiceStatus }) {
   if (status === 'active') {
-    return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#E9F8F0] border border-[#16A36A]/30 text-xs font-bold text-[#15803D] whitespace-nowrap">
-        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        <span>نشط</span>
-      </span>
-    );
+    return <AdminBadge tone="success" label="نشط" icon={CheckCircle2} />;
   }
   if (status === 'unverified') {
-    return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FEF9C3] border border-[#FDE047] text-xs font-bold text-[#854D0E] whitespace-nowrap">
-        <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        <span>لم يتم التحقق</span>
-      </span>
-    );
+    return <AdminBadge tone="warning" label="لم يتم التحقق" icon={Clock} />;
   }
   if (status === 'attention_needed') {
-    return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FEF2F2] border border-[#FECACA] text-xs font-bold text-[#991B1B] whitespace-nowrap">
-        <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        <span>تحتاج إلى متابعة</span>
-      </span>
-    );
+    return <AdminBadge tone="danger" label="تحتاج إلى متابعة" icon={AlertTriangle} />;
   }
-  return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F1F5F9] border border-[#CBD5E1] text-xs font-bold text-[#334155] whitespace-nowrap">
-      <span>غير مفعّل</span>
-    </span>
-  );
+  return <AdminBadge tone="neutral" label="غير مفعّل" />;
 }
 
-export function IntegrationsTab() {
+interface IntegrationsTabProps {
+  getIdToken?: () => Promise<string | null>;
+}
+
+export function IntegrationsTab({ getIdToken }: IntegrationsTabProps) {
   const [services, setServices] = useState<CoreServiceCard[]>(INITIAL_SERVICES);
   const [emailStatus, setEmailStatus] = useState<IntegrationServiceStatus>('disabled');
   const [whatsappStatus, setWhatsappStatus] = useState<IntegrationServiceStatus>('disabled');
+  const [trackingDiagnostics, setTrackingDiagnostics] =
+    useState<AdminTrackingDiagnosticsReport | null>(null);
   const [lastCheckedIso, setLastCheckedIso] = useState<string | null>(null);
   const [isChecking, setIsChecking] = useState(true);
 
   const runLiveDiagnostics = useCallback(async () => {
     setIsChecking(true);
     try {
-      const [backendRes, firestoreCheckResult] = await Promise.allSettled([
+      const tokenPromise = getIdToken ? getIdToken().catch(() => null) : Promise.resolve(null);
+      const [backendRes, firestoreCheckResult, idToken] = await Promise.allSettled([
         fetchBackendIntegrationHealth(true),
         getDocFromServer(doc(db, 'applicationTracking', `trk_${'0'.repeat(64)}`)),
+        tokenPromise,
       ]);
+
+      const resolvedToken = idToken.status === 'fulfilled' ? idToken.value : null;
+      if (resolvedToken) {
+        const metaDiag = await fetchAdminTrackingDiagnostics(resolvedToken);
+        setTrackingDiagnostics(metaDiag);
+      }
 
       const clientFirestoreOk = firestoreCheckResult.status === 'fulfilled';
       const clientAuthOk = Boolean(auth.currentUser);
@@ -165,7 +176,7 @@ export function IntegrationsTab() {
     } finally {
       setIsChecking(false);
     }
-  }, []);
+  }, [getIdToken]);
 
   useEffect(() => {
     void runLiveDiagnostics();
@@ -179,72 +190,77 @@ export function IntegrationsTab() {
       })
     : null;
 
+  const metaDiag = trackingDiagnostics?.diagnostics;
+  const isCapiTokenOperational = Boolean(
+    metaDiag &&
+      metaDiag.tokenValid !== false &&
+      (metaDiag.pixelVerified || (metaDiag.errorCode === 100 && metaDiag.storeSummary.sent > 0))
+  );
+  const metaStatus: IntegrationServiceStatus = !metaDiag
+    ? 'unverified'
+    : !metaDiag.capiEnabled || !metaDiag.tokenConfigured
+    ? 'disabled'
+    : isCapiTokenOperational
+    ? 'active'
+    : 'attention_needed';
+
   return (
     <div className="space-y-6">
       {/* Core Services Section */}
-      <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] p-4 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DFE5EC] pb-4">
-          <div className="flex items-start gap-3">
-            <NashkaIconBox icon={Database} size="md" tone="goldRing" shape="circle" className="mt-0.5 shrink-0" />
-            <div>
-              <h1 className="text-lg sm:text-xl font-bold text-[#1B1C54]">
-                الخدمات والتكاملات التشغيلية
-              </h1>
-              <p className="text-xs sm:text-sm text-[#4B5565] mt-0.5">
-                فحص فعلي مباشر لجاهزية قاعدة البيانات، مصادقة الموظفين، وتخزين المستندات وحالة التكاملات.
-              </p>
-              {lastCheckedIso && (
-                <p className="text-xs font-semibold text-[#2E2F7F] mt-1.5 flex flex-wrap items-center gap-2">
-                  <span>آخر فحص فعلي:</span>
-                  {formattedLocalCheckTime && (
-                    <span className="font-nums font-bold">{formattedLocalCheckTime}</span>
-                  )}
-                  <span className="text-[#4B5565] font-nums" dir="ltr">
-                    ({lastCheckedIso.slice(0, 19).replace('T', ' ')} UTC)
-                  </span>
-                </p>
-              )}
-            </div>
+      <SectionCard
+        title="الخدمات والتكاملات التشغيلية"
+        subtitle="فحص فعلي مباشر لجاهزية قاعدة البيانات، مصادقة الموظفين، وتخزين المستندات وحالة التكاملات."
+        icon={Database}
+        actions={
+          <div className="flex items-center gap-3 flex-wrap">
+            {lastCheckedIso && (
+              <span className="text-[12px] font-semibold text-[var(--admin-text-secondary)]">
+                آخر فحص:{' '}
+                <span className="font-nums text-[var(--admin-text-primary)]">
+                  {formattedLocalCheckTime}
+                </span>
+              </span>
+            )}
+            <AdminButton
+              variant="secondary"
+              size="sm"
+              leadingIcon={RefreshCw}
+              loading={isChecking}
+              onClick={() => void runLiveDiagnostics()}
+            >
+              <span>إعادة الفحص المباشر</span>
+            </AdminButton>
           </div>
-
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            leadingIcon={RefreshCw}
-            isLoading={isChecking}
-            onClick={() => void runLiveDiagnostics()}
-            className="min-h-[44px] sm:min-h-[40px] self-start sm:self-auto"
-          >
-            <span>إعادة الفحص المباشر</span>
-          </Button>
-        </div>
-
+        }
+      >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {services.map((service) => (
             <div
               key={service.key}
-              className="rounded-xl border border-[#DFE5EC] hover:border-[#C9A13B] bg-[#F7F8FB] p-4 flex flex-col justify-between gap-3 transition-colors"
+              className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface-muted)] p-4 flex flex-col justify-between gap-3"
             >
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm sm:text-base font-bold text-[#1B1C54]">
+                  <h3 className="text-[14px] font-bold text-[var(--admin-text-primary)]">
                     {service.titleAr}
-                  </h2>
+                  </h3>
                   <ServiceStatusBadge status={service.status} />
                 </div>
 
-                <p className="text-xs font-semibold text-[#4B5565] font-nums text-right" dir="ltr">
+                <p
+                  className="text-[12px] font-semibold text-[var(--admin-text-secondary)] font-nums text-right"
+                  dir="ltr"
+                >
                   {service.technicalName}
                 </p>
               </div>
 
               <p
                 className={[
-                  'text-xs leading-[1.65] pt-2.5 border-t border-[#DFE5EC]',
+                  'text-[12px] leading-[1.65] pt-2.5 border-t border-[var(--admin-border)]',
                   service.status === 'attention_needed'
-                    ? 'font-bold text-[#991B1B]'
-                    : 'text-[#161616]',
+                    ? 'font-bold text-[var(--admin-danger)]'
+                    : 'text-[var(--admin-text-primary)]',
                 ].join(' ')}
               >
                 {service.detail}
@@ -252,50 +268,186 @@ export function IntegrationsTab() {
             </div>
           ))}
         </div>
-      </div>
+      </SectionCard>
+
+      {/* Meta Pixel & Conversions API v25.0 Live Diagnostics */}
+      <SectionCard
+        title={`تشخيص Meta Pixel و Conversions API (Graph ${metaDiag?.graphApiVersion || 'v25.0'})`}
+        subtitle="مراقبة صحة التوكن، مطابقة مصدر البيانات المعتمد، وحالة سجل الأحداث الدائم في SQLite."
+        icon={Activity}
+        actions={<ServiceStatusBadge status={metaStatus} />}
+      >
+        {metaDiag ? (
+          <div className="space-y-4">
+            {metaDiag.testModeActive && (
+              <InlineAlert
+                type="warning"
+                title="وضع الاختبار مفعل (META_TEST_EVENT_CODE)"
+                message="متغير META_TEST_EVENT_CODE مفعل حالياً — يجب إزالته من بيئة الإنتاج فور انتهاء الاختبارات."
+              />
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface-muted)] p-4 space-y-1.5 text-[12px]">
+                <p className="font-bold text-[var(--admin-text-primary)]">هوية Pixel والنسخة</p>
+                <p className="text-[var(--admin-text-secondary)]">
+                  Pixel ID:{' '}
+                  <span className="font-nums font-bold text-[var(--admin-text-primary)]" dir="ltr">
+                    {metaDiag.pixelId}
+                  </span>
+                </p>
+                <p className="text-[var(--admin-text-secondary)]">
+                  Graph API:{' '}
+                  <span className="font-nums font-bold text-[var(--admin-primary)]" dir="ltr">
+                    {metaDiag.graphApiVersion}
+                  </span>
+                </p>
+                <p className="text-[var(--admin-text-secondary)]">
+                  نمط البيئة:{' '}
+                  <span className="font-nums font-bold text-[var(--admin-text-primary)]" dir="ltr">
+                    {trackingDiagnostics?.tracking.environmentMode}
+                  </span>
+                </p>
+              </div>
+
+              <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface-muted)] p-4 space-y-1.5 text-[12px]">
+                <p className="font-bold text-[var(--admin-text-primary)]">صلاحية Token ومصدر البيانات</p>
+                <p className="text-[var(--admin-text-secondary)]">
+                  ربط Pixel بالتوكن:{' '}
+                  <span
+                    className={
+                      isCapiTokenOperational
+                        ? 'font-bold text-[var(--admin-success)]'
+                        : 'font-bold text-[var(--admin-danger)]'
+                    }
+                  >
+                    {metaDiag.pixelVerified
+                      ? `متطابق${metaDiag.pixelName ? ` (${metaDiag.pixelName})` : ''}`
+                      : isCapiTokenOperational
+                      ? 'صالح لإرسال الأحداث (CAPI-only Token بدون ads_read)'
+                      : 'غير متحقق / مرفوض'}
+                  </span>
+                </p>
+                <p className="text-[var(--admin-text-secondary)]">
+                  حالة التوكن:{' '}
+                  <span
+                    className={
+                      metaDiag.tokenValid === true
+                        ? 'font-bold text-[var(--admin-success)]'
+                        : metaDiag.tokenValid === false
+                        ? 'font-bold text-[var(--admin-danger)]'
+                        : 'font-bold text-[var(--admin-text-secondary)]'
+                    }
+                  >
+                    {metaDiag.tokenValid === true
+                      ? 'صالح'
+                      : metaDiag.tokenValid === false
+                      ? 'منتهي أو غير صالح'
+                      : 'غير محدد'}
+                  </span>
+                </p>
+                {metaDiag.scopes && metaDiag.scopes.length > 0 && (
+                  <p className="text-[var(--admin-text-secondary)]">
+                    الصلاحيات:{' '}
+                    <span className="font-nums text-[var(--admin-text-primary)]" dir="ltr">
+                      {metaDiag.scopes.join(', ')}
+                    </span>
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface-muted)] p-4 space-y-1.5 text-[12px]">
+                <p className="font-bold text-[var(--admin-text-primary)]">سجل الأحداث الدائم (SQLite)</p>
+                <p className="text-[var(--admin-text-secondary)]">
+                  الإجمالي:{' '}
+                  <span className="font-nums font-bold text-[var(--admin-text-primary)]">
+                    {metaDiag.storeSummary.total}
+                  </span>{' '}
+                  · مرسل:{' '}
+                  <span className="font-nums font-bold text-[var(--admin-success)]">
+                    {metaDiag.storeSummary.sent}
+                  </span>
+                </p>
+                <p className="text-[var(--admin-text-secondary)]">
+                  مجدول للمحاولة:{' '}
+                  <span className="font-nums font-bold text-[var(--admin-warning)]">
+                    {metaDiag.storeSummary.retryScheduled}
+                  </span>{' '}
+                  · مرفوض/فشل:{' '}
+                  <span className="font-nums font-bold text-[var(--admin-danger)]">
+                    {metaDiag.storeSummary.failed}
+                  </span>
+                </p>
+                <p className="text-[var(--admin-text-secondary)] font-nums" dir="ltr">
+                  {metaDiag.storeSummary.dbEngine}:{metaDiag.storeSummary.dbPathName}
+                </p>
+              </div>
+            </div>
+
+            {(metaDiag.errorCode || metaDiag.errorMessage) && (
+              <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] p-4 space-y-1.5 text-[12px] text-[var(--admin-danger)]">
+                <p className="font-bold">
+                  تشخيص رفض Meta Graph API
+                  {metaDiag.errorHttpStatus ? ` (HTTP ${metaDiag.errorHttpStatus})` : ''}
+                </p>
+                <p className="font-nums" dir="ltr">
+                  code={metaDiag.errorCode ?? 'n/a'} · subcode={metaDiag.errorSubcode ?? 'n/a'}
+                  {metaDiag.errorType ? ` · type=${metaDiag.errorType}` : ''}
+                  {metaDiag.fbtraceId ? ` · fbtrace_id=${metaDiag.fbtraceId}` : ''}
+                </p>
+                {metaDiag.errorMessage && (
+                  <p className="font-nums text-[var(--admin-danger)]" dir="ltr">
+                    {metaDiag.errorMessage}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="text-[13px] text-[var(--admin-text-secondary)]">
+            يتوفر فحص Meta Graph API التفصيلي عند تسجيل الدخول بجلسة إدارة مصرح بها.
+          </p>
+        )}
+      </SectionCard>
 
       {/* Notifications & Automation Integrations */}
-      <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-[var(--shadow-card)] p-4 sm:p-6 space-y-4">
-        <div className="flex items-start gap-3">
-          <NashkaIconBox icon={ShieldAlert} size="sm" tone="goldRing" shape="circle" iconTone="gold" className="mt-0.5 shrink-0" />
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-[#1B1C54]">
-              إشعارات البريد الإلكتروني وواتساب التلقائية
-            </h2>
-            <p className="text-xs sm:text-sm text-[#4B5565] mt-0.5">
-              {whatsappStatus === 'active'
-                ? 'تم ربط إشعارات واتساب التلقائية عبر Make.com لإرسال تأكيد الطلب فور تسجيله، مع إمكانية إعادة المحاولة من تفاصيل الطلب.'
-                : 'ربط Make.com لواتساب التلقائي بانتظار ضبط عنوان الويب هوك على الخادم؛ يتوفر الإرسال اليدوي وإعادة المحاولة داخل تفاصيل كل طلب.'}
-            </p>
-          </div>
-        </div>
-
+      <SectionCard
+        title="إشعارات البريد الإلكتروني وواتساب التلقائية"
+        subtitle={
+          whatsappStatus === 'active'
+            ? 'تم ربط إشعارات واتساب التلقائية عبر Make.com لإرسال تأكيد الطلب فور تسجيله، مع إمكانية إعادة المحاولة من تفاصيل الطلب.'
+            : 'ربط Make.com لواتساب التلقائي بانتظار ضبط عنوان الويب هوك على الخادم؛ يتوفر الإرسال اليدوي وإعادة المحاولة داخل تفاصيل كل طلب.'
+        }
+        icon={ShieldAlert}
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-xl border border-[#DFE5EC] hover:border-[#C9A13B] bg-[#F7F8FB] p-4 space-y-1.5 transition-colors">
+          <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface-muted)] p-4 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-[#1B1C54]">إشعارات البريد الإلكتروني</h3>
+              <h3 className="text-[14px] font-bold text-[var(--admin-text-primary)]">
+                إشعارات البريد الإلكتروني
+              </h3>
               <ServiceStatusBadge status={emailStatus} />
             </div>
-            <p className="text-xs text-[#4B5565]">
+            <p className="text-[12px] text-[var(--admin-text-secondary)]">
               مُعطّل حالياً لعدم ربط مزود SMTP مخصص لإرسال الإشعارات الآلية.
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#DFE5EC] hover:border-[#C9A13B] bg-[#F7F8FB] p-4 space-y-1.5 transition-colors">
+          <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface-muted)] p-4 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-[#1B1C54]">
+              <h3 className="text-[14px] font-bold text-[var(--admin-text-primary)]">
                 إشعارات واتساب التلقائية (Make.com)
               </h3>
               <ServiceStatusBadge status={whatsappStatus} />
             </div>
-            <p className="text-xs text-[#4B5565]">
+            <p className="text-[12px] text-[var(--admin-text-secondary)]">
               {whatsappStatus === 'active'
                 ? 'مفعّل — يرسل تأكيد الطلب تلقائياً لمرة واحدة عبر WhatsApp Business Cloud API عند حفظ الطلب.'
                 : 'غير مفعّل حالياً؛ يتطلب ضبط رابط سيناريو Make.com على الخادم مع استمرار توفر زر إعادة المحاولة وواتساب اليدوي في تفاصيل الطلب.'}
             </p>
           </div>
         </div>
-      </div>
+      </SectionCard>
     </div>
   );
 }

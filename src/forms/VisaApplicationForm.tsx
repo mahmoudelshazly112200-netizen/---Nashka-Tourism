@@ -99,6 +99,7 @@ export function VisaApplicationForm({ onOrderConfirmed }: VisaApplicationFormPro
   const errorAlertRef = React.useRef<HTMLDivElement>(null);
   const notifiedConfirmedRef = React.useRef<string | null>(null);
   const [currentStep, setCurrentStep] = React.useState<WizardStepNumber>(1);
+  const [websiteHoneypot, setWebsiteHoneypot] = React.useState('');
 
   const {
     markFormStarted,
@@ -186,7 +187,7 @@ export function VisaApplicationForm({ onOrderConfirmed }: VisaApplicationFormPro
       return;
     }
     if (currentStep === 1) {
-      captureStepOneLead();
+      captureStepOneLead(websiteHoneypot);
     }
     if (currentStep < 4) {
       setCurrentStep((prev) => (prev + 1) as WizardStepNumber);
@@ -223,7 +224,7 @@ export function VisaApplicationForm({ onOrderConfirmed }: VisaApplicationFormPro
         return;
       }
       if (stepConfig.number === 1) {
-        captureStepOneLead();
+        captureStepOneLead(websiteHoneypot);
       }
     }
 
@@ -243,14 +244,14 @@ export function VisaApplicationForm({ onOrderConfirmed }: VisaApplicationFormPro
       if (firstInvalidStep && firstInvalidStep.number !== currentStep) {
         setCurrentStep(firstInvalidStep.number);
       }
-      await handleSubmit(event);
+      await handleSubmit(event, websiteHoneypot);
       scrollToFormTop();
       focusValidationSummary();
       return;
     }
 
     reportSubmitAttempt();
-    await handleSubmit(event);
+    await handleSubmit(event, websiteHoneypot);
   };
 
   return (
@@ -272,6 +273,16 @@ export function VisaApplicationForm({ onOrderConfirmed }: VisaApplicationFormPro
 
       {outcome.status !== SubmissionOutcomeStatus.SUBMITTED_CONFIRMED && (
         <form onSubmit={handleFormSubmit} noValidate className="space-y-[var(--space-4)] sm:space-y-[var(--space-6)]">
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            value={websiteHoneypot}
+            onChange={(e) => setWebsiteHoneypot(e.target.value)}
+            className="sr-only"
+          />
           {/* 4-Step Progress Indicator */}
           <nav aria-label="خطوات تقديم الطلب" className="bg-[var(--color-surface-canvas)] rounded-[var(--radius-lg)] border border-[var(--color-border-hairline)] p-[8px] sm:p-[12px] shadow-[var(--shadow-card)]">
             <ol className="m-0 p-0 list-none grid grid-cols-2 sm:grid-cols-4 gap-[8px] sm:gap-[12px]">

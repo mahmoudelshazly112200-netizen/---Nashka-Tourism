@@ -10,9 +10,13 @@ import { fileURLToPath } from 'node:url';
 import {
   dispatchMetaCapiEvent,
   getServerTrackingHealth,
+  inspectMetaCapiHealth,
   isSupportedCapiEvent,
   sanitizeServerCustomData,
+  type CapiDispatchResult,
 } from './server/metaCapi.ts';
+import { buildOrderConversionEventId } from './src/tracking/events.ts';
+import { evaluateTrackingEnvironmentPolicy } from './src/tracking/domainPolicy.ts';
 import {
   dispatchOrderWhatsappConfirmation,
   isMakeWhatsappConfigured,
@@ -20,12 +24,20 @@ import {
 } from './server/makeWhatsapp.ts';
 import {
   buildNonDestructiveDataQualityReport,
+  evaluateApplicationPurgeGuard,
+  evaluateCustomerSoftDeleteGuard,
   findRecentNearDuplicate,
   generateAtomicUniqueReferenceId,
+  normalizeDigitsOnly,
+  normalizePersonNameForCompare,
   readAuditLogsFromDisk,
   recordAuditLogSerialized,
   runSerialized,
   sanitizePlainText,
+  SERVER_ROLE_PERMISSIONS_MATRIX,
+  type ServerPermissionKey,
+  type ServerStaffRole,
+  type SoftDeleteRecordMeta,
 } from './server/operationsCore.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -66,19 +78,8 @@ const FIREBASE_PROJECT_ID = FIREBASE_CONFIG.projectId;
 const FIREBASE_DATABASE_ID = FIREBASE_CONFIG.databaseId;
 const FIREBASE_API_KEY = FIREBASE_CONFIG.apiKey;
 
-type StaffRole =
-  | 'super_admin'
-  | 'visa_operations_manager'
-  | 'document_reviewer'
-  | 'customer_support';
-
-type AdminPermissionKey =
-  | 'viewApplications'
-  | 'updateApplicationStatus'
-  | 'reviewDocuments'
-  | 'manageCustomers'
-  | 'managePayments'
-  | 'manageUsersAndRoles';
+type StaffRole = ServerStaffRole;
+type AdminPermissionKey = ServerPermissionKey;
 
 const STAFF_ROLE_LABELS_AR: Record<StaffRole, string> = {
   super_admin: 'المدير العام',
@@ -96,40 +97,7 @@ const APP_STATUS_LABELS_AR: Record<string, string> = {
   rejected: 'مرفوض / مغلق',
 };
 
-const SERVER_ROLE_PERMISSIONS: Record<StaffRole, Record<AdminPermissionKey, boolean>> = {
-  super_admin: {
-    viewApplications: true,
-    updateApplicationStatus: true,
-    reviewDocuments: true,
-    manageCustomers: true,
-    managePayments: true,
-    manageUsersAndRoles: true,
-  },
-  visa_operations_manager: {
-    viewApplications: true,
-    updateApplicationStatus: true,
-    reviewDocuments: true,
-    manageCustomers: true,
-    managePayments: true,
-    manageUsersAndRoles: false,
-  },
-  document_reviewer: {
-    viewApplications: true,
-    updateApplicationStatus: false,
-    reviewDocuments: true,
-    manageCustomers: false,
-    managePayments: false,
-    manageUsersAndRoles: false,
-  },
-  customer_support: {
-    viewApplications: true,
-    updateApplicationStatus: false,
-    reviewDocuments: false,
-    manageCustomers: true,
-    managePayments: false,
-    manageUsersAndRoles: false,
-  },
-};
+const SERVER_ROLE_PERMISSIONS = SERVER_ROLE_PERMISSIONS_MATRIX;
 
 interface VerifiedAdminSession {
   uid: string;
@@ -334,7 +302,12 @@ function isStorageDirWritable(dirPath: string): boolean {
     fs.writeFileSync(probeFile, 'ok', 'utf-8');
     fs.unlinkSync(probeFile);
 
-    for (const jsonFile of ['applications.json', 'leads.json', 'audit_logs.json']) {
+    for (const jsonFile of [
+      'applications.json',
+      'leads.json',
+      'audit_logs.json',
+      'trashed_customers.json',
+    ]) {
       const target = path.join(dirPath, jsonFile);
       if (fs.existsSync(target)) {
         fs.accessSync(target, fs.constants.R_OK | fs.constants.W_OK);
@@ -364,6 +337,7 @@ const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const APPLICATIONS_DB_PATH = path.join(DATA_DIR, 'applications.json');
 const LEADS_DB_PATH = path.join(DATA_DIR, 'leads.json');
 const AUDIT_LOGS_DB_PATH = path.join(DATA_DIR, 'audit_logs.json');
+const TRASH_CUSTOMERS_DB_PATH = path.join(DATA_DIR, 'trashed_customers.json');
 const IN_FLIGHT_REFERENCE_IDS = new Set<string>();
 
 function ensureStorageReady(): void {
@@ -379,6 +353,9 @@ function ensureStorageReady(): void {
   if (!fs.existsSync(AUDIT_LOGS_DB_PATH)) {
     fs.writeFileSync(AUDIT_LOGS_DB_PATH, JSON.stringify([], null, 2), 'utf-8');
   }
+  if (!fs.existsSync(TRASH_CUSTOMERS_DB_PATH)) {
+    fs.writeFileSync(TRASH_CUSTOMERS_DB_PATH, JSON.stringify([], null, 2), 'utf-8');
+  }
 }
 
 interface StoredDocumentItem {
@@ -391,6 +368,7 @@ interface StoredDocumentItem {
   mimeType: string;
   verificationStatus: string;
   replacementReason?: string;
+  softDelete?: SoftDeleteRecordMeta;
 }
 
 interface StoredHistoryEntry {
@@ -403,7 +381,9 @@ interface StoredHistoryEntry {
     | 'document_review'
     | 'note_update'
     | 'assignment_update'
-    | 'whatsapp_notification';
+    | 'whatsapp_notification'
+    | 'soft_delete'
+    | 'restore_record';
   summaryAr: string;
   note?: string;
 }
@@ -421,6 +401,46 @@ interface StoredApplicantItem {
 interface StoredAttributionMetadata {
   firstTouch?: Record<string, string>;
   lastTouch?: Record<string, string>;
+}
+
+interface StoredTrackingContext {
+  marketingConsent: boolean;
+  fbp?: string;
+  fbc?: string;
+  originHost?: string;
+  eventSourceUrl?: string;
+  clientIpAddress?: string;
+  clientUserAgent?: string;
+}
+
+interface StoredQualificationRecord {
+  qualifiedAtIso: string;
+  qualifiedByEmail: string;
+  note?: string;
+  capiEventId?: string;
+  capiSent?: boolean;
+  capiMode?: string;
+  capiSkippedReason?: string;
+  metaErrorCode?: number;
+  metaErrorSubcode?: number;
+  fbtraceId?: string;
+}
+
+interface StoredPaymentConfirmationRecord {
+  status: 'confirmed';
+  paidAmountEgp: number;
+  currency: 'EGP';
+  paymentSource: string;
+  paymentReference: string;
+  confirmedAtIso: string;
+  confirmedByEmail: string;
+  capiEventId?: string;
+  capiSent?: boolean;
+  capiMode?: string;
+  capiSkippedReason?: string;
+  metaErrorCode?: number;
+  metaErrorSubcode?: number;
+  fbtraceId?: string;
 }
 
 interface StoredApplicationRecord {
@@ -451,6 +471,22 @@ interface StoredApplicationRecord {
   clientSubmissionId?: string;
   receiptTokenHash?: string;
   attribution?: StoredAttributionMetadata;
+  trackingContext?: StoredTrackingContext;
+  qualification?: StoredQualificationRecord;
+  payment?: StoredPaymentConfirmationRecord;
+  softDelete?: SoftDeleteRecordMeta;
+}
+
+interface StoredTrashedCustomerRecord {
+  id: string;
+  fullName: string;
+  phoneNumber: string;
+  nationality: string;
+  currentProfession: string;
+  applicationsCount: number;
+  totalSpentEgp: number;
+  latestReferenceId?: string;
+  softDelete: SoftDeleteRecordMeta;
 }
 
 function hashReceiptToken(token: string): string {
@@ -459,9 +495,17 @@ function hashReceiptToken(token: string): string {
 
 function stripInternalApplicationFields(
   record: StoredApplicationRecord
-): Omit<StoredApplicationRecord, 'receiptTokenHash' | 'clientSubmissionId'> {
-  const { receiptTokenHash: _tokenHash, clientSubmissionId: _subId, ...safeRecord } = record;
-  return safeRecord;
+): Omit<StoredApplicationRecord, 'receiptTokenHash' | 'clientSubmissionId' | 'trackingContext'> {
+  const {
+    receiptTokenHash: _tokenHash,
+    clientSubmissionId: _subId,
+    trackingContext: _trackingContext,
+    ...safeRecord
+  } = record;
+  return {
+    ...safeRecord,
+    documents: (safeRecord.documents || []).filter((doc) => !doc.softDelete),
+  };
 }
 
 interface StoredProgressiveLeadRecord {
@@ -478,6 +522,7 @@ interface StoredProgressiveLeadRecord {
   convertedReferenceId?: string;
   convertedAt?: string;
   attribution?: StoredAttributionMetadata;
+  softDelete?: SoftDeleteRecordMeta;
 }
 
 function readApplications(): StoredApplicationRecord[] {
@@ -516,6 +561,24 @@ function writeProgressiveLeads(records: StoredProgressiveLeadRecord[]): void {
   fs.renameSync(tempPath, LEADS_DB_PATH);
 }
 
+function readTrashedCustomers(): StoredTrashedCustomerRecord[] {
+  ensureStorageReady();
+  try {
+    const raw = fs.readFileSync(TRASH_CUSTOMERS_DB_PATH, 'utf-8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeTrashedCustomers(records: StoredTrashedCustomerRecord[]): void {
+  ensureStorageReady();
+  const tempPath = `${TRASH_CUSTOMERS_DB_PATH}.tmp`;
+  fs.writeFileSync(tempPath, JSON.stringify(records, null, 2), 'utf-8');
+  fs.renameSync(tempPath, TRASH_CUSTOMERS_DB_PATH);
+}
+
 function normalizeDigits(phone: string): string {
   return phone.replace(/[^\d]/g, '');
 }
@@ -526,6 +589,12 @@ const ALLOWED_ATTRIBUTION_KEYS = new Set([
   'utm_campaign',
   'utm_content',
   'utm_term',
+  'fbclid',
+  'fbc',
+  'campaign_id',
+  'adset_id',
+  'ad_id',
+  'placement',
   'landingPath',
   'referrerHost',
   'capturedAtIso',
@@ -536,7 +605,8 @@ function sanitizeStoredTouch(raw: unknown): Record<string, string> | undefined {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(raw)) {
     if (!ALLOWED_ATTRIBUTION_KEYS.has(k) || typeof v !== 'string') continue;
-    const cleaned = v.trim().slice(0, 120);
+    const maxLen = k === 'fbclid' || k === 'fbc' ? 260 : 140;
+    const cleaned = v.trim().slice(0, maxLen);
     if (cleaned && !/@/.test(cleaned)) {
       out[k] = cleaned;
     }
@@ -548,7 +618,7 @@ function parseOptionalAttribution(rawInput: unknown): StoredAttributionMetadata 
   try {
     let parsed: { firstTouch?: unknown; lastTouch?: unknown } | null = null;
     if (typeof rawInput === 'string') {
-      if (!rawInput.trim() || rawInput.length > 4096) return undefined;
+      if (!rawInput.trim() || rawInput.length > 6144) return undefined;
       parsed = JSON.parse(rawInput) as { firstTouch?: unknown; lastTouch?: unknown };
     } else if (rawInput && typeof rawInput === 'object') {
       parsed = rawInput as { firstTouch?: unknown; lastTouch?: unknown };
@@ -564,6 +634,99 @@ function parseOptionalAttribution(rawInput: unknown): StoredAttributionMetadata 
   } catch {
     return undefined;
   }
+}
+
+function extractRequestClientIp(req: Request): string | undefined {
+  const forwardedFor = String(req.headers['x-forwarded-for'] || '')
+    .split(',')[0]
+    .trim();
+  return forwardedFor || req.ip || req.socket.remoteAddress || undefined;
+}
+
+function parseOptionalTrackingContext(
+  rawInput: unknown,
+  req: Request,
+  attribution?: StoredAttributionMetadata
+): StoredTrackingContext {
+  let parsed: {
+    marketingConsent?: unknown;
+    fbp?: unknown;
+    fbc?: unknown;
+    eventSourceUrl?: unknown;
+  } = {};
+  try {
+    if (typeof rawInput === 'string' && rawInput.trim() && rawInput.length <= 2048) {
+      parsed = JSON.parse(rawInput) as typeof parsed;
+    } else if (rawInput && typeof rawInput === 'object') {
+      parsed = rawInput as typeof parsed;
+    }
+  } catch {
+    parsed = {};
+  }
+
+  const marketingConsent = parsed.marketingConsent === true;
+  const originHost = String(req.get('x-forwarded-host') || req.get('host') || '').trim();
+  const eventSourceUrl =
+    typeof parsed.eventSourceUrl === 'string' &&
+    /^https?:\/\/[^\s]{4,300}$/i.test(parsed.eventSourceUrl.trim())
+      ? parsed.eventSourceUrl.trim()
+      : undefined;
+
+  if (!marketingConsent) {
+    return {
+      marketingConsent: false,
+      ...(originHost ? { originHost } : {}),
+      ...(eventSourceUrl ? { eventSourceUrl } : {}),
+    };
+  }
+
+  const rawFbp = typeof parsed.fbp === 'string' ? parsed.fbp.trim() : '';
+  const fbp = /^fb\.\d+\.\d+\.\d+$/i.test(rawFbp) ? rawFbp : undefined;
+
+  const candidateFbc =
+    (typeof parsed.fbc === 'string' ? parsed.fbc.trim() : '') ||
+    attribution?.lastTouch?.fbc ||
+    attribution?.firstTouch?.fbc ||
+    '';
+  const fbc = /^fb\.\d+\.\d+\.[a-zA-Z0-9_.-]+$/i.test(candidateFbc) ? candidateFbc : undefined;
+
+  const clientIpAddress = extractRequestClientIp(req);
+  const clientUserAgent = String(req.headers['user-agent'] || '').trim().slice(0, 320) || undefined;
+
+  return {
+    marketingConsent: true,
+    ...(fbp ? { fbp } : {}),
+    ...(fbc ? { fbc } : {}),
+    ...(originHost ? { originHost } : {}),
+    ...(eventSourceUrl ? { eventSourceUrl } : {}),
+    ...(clientIpAddress ? { clientIpAddress } : {}),
+    ...(clientUserAgent ? { clientUserAgent } : {}),
+  };
+}
+
+function extractAttributionCustomParams(
+  attribution?: StoredAttributionMetadata
+): Record<string, string> {
+  const source = attribution?.lastTouch || attribution?.firstTouch;
+  if (!source) return {};
+  const keys = [
+    'utm_source',
+    'utm_medium',
+    'utm_campaign',
+    'utm_content',
+    'utm_term',
+    'campaign_id',
+    'adset_id',
+    'ad_id',
+    'placement',
+  ] as const;
+  const out: Record<string, string> = {};
+  for (const k of keys) {
+    if (typeof source[k] === 'string' && source[k]) {
+      out[k] = source[k];
+    }
+  }
+  return out;
 }
 
 function isValidFutureOrTodayIsoDate(dateStr: string): boolean {
@@ -694,7 +857,7 @@ const upload = multer({
   limits: {
     fileSize: MAX_FILE_SIZE_BYTES,
     files: 2,
-    fields: 15,
+    fields: 22,
     fieldSize: 16 * 1024,
   },
 });
@@ -837,6 +1000,34 @@ async function fetchStoredApplicationFromFirestore(
             };
           };
         };
+        qualification?: {
+          mapValue?: {
+            fields?: {
+              qualifiedAtIso?: { stringValue?: string };
+              qualifiedByEmail?: { stringValue?: string };
+              note?: { stringValue?: string };
+              capiEventId?: { stringValue?: string };
+              capiSent?: { booleanValue?: boolean };
+              capiMode?: { stringValue?: string };
+            };
+          };
+        };
+        payment?: {
+          mapValue?: {
+            fields?: {
+              status?: { stringValue?: string };
+              paidAmountEgp?: { integerValue?: string };
+              currency?: { stringValue?: string };
+              paymentSource?: { stringValue?: string };
+              paymentReference?: { stringValue?: string };
+              confirmedAtIso?: { stringValue?: string };
+              confirmedByEmail?: { stringValue?: string };
+              capiEventId?: { stringValue?: string };
+              capiSent?: { booleanValue?: boolean };
+              capiMode?: { stringValue?: string };
+            };
+          };
+        };
       };
     };
 
@@ -876,6 +1067,50 @@ async function fetchStoredApplicationFromFirestore(
       }
     }
 
+    const qualFields = fields.qualification?.mapValue?.fields;
+    const qualification: StoredQualificationRecord | undefined =
+      qualFields?.qualifiedAtIso?.stringValue && qualFields?.qualifiedByEmail?.stringValue
+        ? {
+            qualifiedAtIso: qualFields.qualifiedAtIso.stringValue,
+            qualifiedByEmail: qualFields.qualifiedByEmail.stringValue,
+            ...(qualFields.note?.stringValue ? { note: qualFields.note.stringValue } : {}),
+            ...(qualFields.capiEventId?.stringValue
+              ? { capiEventId: qualFields.capiEventId.stringValue }
+              : {}),
+            ...(typeof qualFields.capiSent?.booleanValue === 'boolean'
+              ? { capiSent: qualFields.capiSent.booleanValue }
+              : {}),
+            ...(qualFields.capiMode?.stringValue ? { capiMode: qualFields.capiMode.stringValue } : {}),
+          }
+        : undefined;
+
+    const payFields = fields.payment?.mapValue?.fields;
+    const payment: StoredPaymentConfirmationRecord | undefined =
+      payFields?.status?.stringValue === 'confirmed' &&
+      payFields?.paymentReference?.stringValue &&
+      payFields?.confirmedAtIso?.stringValue
+        ? {
+            status: 'confirmed',
+            paidAmountEgp: Math.max(
+              1,
+              Number.parseInt(payFields.paidAmountEgp?.integerValue || String(totalAmountEgp), 10) ||
+                totalAmountEgp
+            ),
+            currency: 'EGP',
+            paymentSource: String(payFields.paymentSource?.stringValue || 'bank_transfer'),
+            paymentReference: payFields.paymentReference.stringValue,
+            confirmedAtIso: payFields.confirmedAtIso.stringValue,
+            confirmedByEmail: String(payFields.confirmedByEmail?.stringValue || AUTHORIZED_SUPER_ADMIN_EMAIL),
+            ...(payFields.capiEventId?.stringValue
+              ? { capiEventId: payFields.capiEventId.stringValue }
+              : {}),
+            ...(typeof payFields.capiSent?.booleanValue === 'boolean'
+              ? { capiSent: payFields.capiSent.booleanValue }
+              : {}),
+            ...(payFields.capiMode?.stringValue ? { capiMode: payFields.capiMode.stringValue } : {}),
+          }
+        : undefined;
+
     return {
       id: fields.id?.stringValue || applicationId,
       referenceId: fields.referenceId.stringValue,
@@ -893,6 +1128,8 @@ async function fetchStoredApplicationFromFirestore(
       documents: [],
       statusHistory: [],
       ...(whatsappConfirmation ? { whatsappConfirmation } : {}),
+      ...(qualification ? { qualification } : {}),
+      ...(payment ? { payment } : {}),
       createdAt: fields.createdAtIso?.stringValue || new Date().toISOString(),
       source: 'backend_persisted',
     };
@@ -1078,6 +1315,37 @@ async function startServer(): Promise<void> {
       }
     }
 
+    let metaTokenHealth:
+      | {
+          pixelVerified: boolean;
+          tokenValid?: boolean;
+          errorHttpStatus?: number;
+          errorCode?: number;
+          errorSubcode?: number;
+          errorType?: string;
+          fbtraceId?: string;
+          permissionsCount?: number;
+        }
+      | undefined;
+
+    if (deepCheck) {
+      try {
+        const diag = await inspectMetaCapiHealth();
+        metaTokenHealth = {
+          pixelVerified: diag.pixelVerified,
+          ...(typeof diag.tokenValid === 'boolean' ? { tokenValid: diag.tokenValid } : {}),
+          ...(diag.errorHttpStatus !== undefined ? { errorHttpStatus: diag.errorHttpStatus } : {}),
+          ...(diag.errorCode !== undefined ? { errorCode: diag.errorCode } : {}),
+          ...(diag.errorSubcode !== undefined ? { errorSubcode: diag.errorSubcode } : {}),
+          ...(diag.errorType ? { errorType: diag.errorType } : {}),
+          ...(diag.fbtraceId ? { fbtraceId: diag.fbtraceId } : {}),
+          ...(diag.permissions ? { permissionsCount: diag.permissions.length } : {}),
+        };
+      } catch {
+        metaTokenHealth = { pixelVerified: false, tokenValid: false };
+      }
+    }
+
     res.json({
       ok: true,
       checkedAtIso,
@@ -1093,7 +1361,12 @@ async function startServer(): Promise<void> {
           whatsapp: isMakeWhatsappConfigured() ? ('active' as const) : ('disabled' as const),
         },
       },
-      tracking: getServerTrackingHealth(),
+      tracking: {
+        ...getServerTrackingHealth(
+          String(req.get('x-forwarded-host') || req.get('host') || '')
+        ),
+        ...(metaTokenHealth ? { metaTokenHealth } : {}),
+      },
     });
   });
 
@@ -1128,11 +1401,27 @@ async function startServer(): Promise<void> {
       return;
     }
 
+    // Reject browser-originated sales qualification or purchase events:
+    // QualifiedLead & Purchase are strictly server-verified CRM/payment actions.
+    if (eventName === 'Purchase' || eventName === 'QualifiedLead') {
+      res.status(403).json({
+        ok: false,
+        error: 'Server-verified sales and payment events cannot be dispatched from client requests.',
+      });
+      return;
+    }
+
     const sanitizedCustomData = sanitizeServerCustomData(
       body.customData && typeof body.customData === 'object'
         ? (body.customData as Record<string, unknown>)
         : undefined
     );
+
+    let verifiedUserMatch:
+      | { phone?: string; firstName?: string; externalId?: string }
+      | undefined;
+    let fallbackFbp: string | undefined;
+    let fallbackFbc: string | undefined;
 
     // Server-side verification: Lead & SubmitApplication require a real persisted referenceId
     if (eventName === 'Lead' || eventName === 'SubmitApplication') {
@@ -1146,7 +1435,9 @@ async function startServer(): Promise<void> {
       }
 
       const records = readApplications();
-      const verifiedRecord = records.find((item) => item.referenceId.toUpperCase() === refId);
+      const verifiedRecord = records.find(
+        (item) => !item.softDelete && item.referenceId.toUpperCase() === refId
+      );
       if (!verifiedRecord) {
         res.status(404).json({
           ok: false,
@@ -1155,26 +1446,42 @@ async function startServer(): Promise<void> {
         return;
       }
 
-      // Enforce authoritative server-side conversion monetary amount & item count
+      // Enforce authoritative server-side conversion monetary amount, currency & order linkage
       sanitizedCustomData.value = verifiedRecord.totalAmountEgp;
       sanitizedCustomData.currency = 'EGP';
       sanitizedCustomData.num_items = verifiedRecord.applicantsCount;
+      sanitizedCustomData.order_id = verifiedRecord.referenceId;
+
+      const attrParams = extractAttributionCustomParams(verifiedRecord.attribution);
+      Object.assign(sanitizedCustomData, attrParams, { ...sanitizedCustomData });
+
+      verifiedUserMatch = {
+        phone: verifiedRecord.phoneNumber,
+        firstName: verifiedRecord.fullName,
+        externalId: verifiedRecord.customerId || verifiedRecord.referenceId,
+      };
+      fallbackFbp = verifiedRecord.trackingContext?.fbp;
+      fallbackFbc =
+        verifiedRecord.trackingContext?.fbc ||
+        verifiedRecord.attribution?.lastTouch?.fbc ||
+        verifiedRecord.attribution?.firstTouch?.fbc;
     }
 
-    const forwardedFor = String(req.headers['x-forwarded-for'] || '')
-      .split(',')[0]
-      .trim();
-    const clientIp = forwardedFor || req.ip || req.socket.remoteAddress || undefined;
+    const requestHost = String(req.get('x-forwarded-host') || req.get('host') || '').trim();
+    const clientIp = extractRequestClientIp(req);
     const clientUserAgent = String(req.headers['user-agent'] || '').trim() || undefined;
 
     const result = await dispatchMetaCapiEvent({
       eventName,
       eventId,
       eventSourceUrl,
+      actionSource: 'website',
+      requestHost,
       clientIpAddress: clientIp,
       clientUserAgent,
-      fbp: typeof body.fbp === 'string' ? body.fbp : undefined,
-      fbc: typeof body.fbc === 'string' ? body.fbc : undefined,
+      fbp: typeof body.fbp === 'string' && body.fbp ? body.fbp : fallbackFbp,
+      fbc: typeof body.fbc === 'string' && body.fbc ? body.fbc : fallbackFbc,
+      userData: verifiedUserMatch,
       customData: sanitizedCustomData,
       testEventCode: typeof body.testEventCode === 'string' ? body.testEventCode : undefined,
     });
@@ -1183,7 +1490,19 @@ async function startServer(): Promise<void> {
       ok: true,
       eventName,
       eventId,
-      ...result,
+      sent: result.sent,
+      ...(result.deduplicated ? { deduplicated: result.deduplicated } : {}),
+      ...(result.skippedReason ? { skippedReason: result.skippedReason } : {}),
+      ...(result.eventsReceived !== undefined ? { eventsReceived: result.eventsReceived } : {}),
+      ...(result.attempts !== undefined ? { attempts: result.attempts } : {}),
+      ...(result.mode ? { mode: result.mode } : {}),
+      ...(result.httpStatus !== undefined ? { httpStatus: result.httpStatus } : {}),
+      ...(result.metaErrorCode !== undefined ? { metaErrorCode: result.metaErrorCode } : {}),
+      ...(result.metaErrorSubcode !== undefined
+        ? { metaErrorSubcode: result.metaErrorSubcode }
+        : {}),
+      ...(result.metaErrorType ? { metaErrorType: result.metaErrorType } : {}),
+      ...(result.fbtraceId ? { fbtraceId: result.fbtraceId } : {}),
     });
   });
 
@@ -1195,7 +1514,20 @@ async function startServer(): Promise<void> {
       nationality?: unknown;
       currentProfession?: unknown;
       attribution?: unknown;
+      website?: unknown;
+      companyUrl?: unknown;
     };
+
+    if (
+      String(body.website || '').trim().length > 0 ||
+      String(body.companyUrl || '').trim().length > 0
+    ) {
+      res.status(400).json({
+        ok: false,
+        error: 'تعذر معالجة الطلب، يرجى المحاولة بشكل صحيح.',
+      });
+      return;
+    }
 
     const leadSessionId = sanitizePlainText(body.leadSessionId, 80);
     const fullName = sanitizePlainText(body.fullName, 150);
@@ -1294,6 +1626,19 @@ async function startServer(): Promise<void> {
       const passportFile = filesDict?.passportDocument?.[0];
       const photoFile = filesDict?.personalPhoto?.[0];
 
+      // Spam / automated bot honeypot check
+      if (
+        String(req.body.website || '').trim().length > 0 ||
+        String(req.body.companyUrl || '').trim().length > 0
+      ) {
+        cleanupUploadedFiles(filesDict);
+        res.status(400).json({
+          ok: false,
+          error: 'تعذر التحقق من الطلب المرسل، يرجى إعادة المحاولة من المتصفح.',
+        });
+        return;
+      }
+
       const fullName = sanitizePlainText(req.body.fullName, 150);
       const phoneNumber = sanitizePlainText(req.body.phoneNumber, 20);
       const nationality = sanitizePlainText(req.body.nationality, 80);
@@ -1352,6 +1697,11 @@ async function startServer(): Promise<void> {
         : '';
 
       const optionalAttribution = parseOptionalAttribution(req.body.attribution);
+      const trackingContext = parseOptionalTrackingContext(
+        req.body.trackingContext,
+        req,
+        optionalAttribution
+      );
       const nowIso = new Date().toISOString();
 
       const reservationOutcome = await runSerialized('applications', () => {
@@ -1427,6 +1777,7 @@ async function startServer(): Promise<void> {
           ...(clientSubmissionId ? { clientSubmissionId } : {}),
           receiptTokenHash: hashReceiptToken(receiptToken),
           ...(optionalAttribution ? { attribution: optionalAttribution } : {}),
+          trackingContext,
           documents: [
             {
               id: `DOC-PASS-${recordUuid.slice(0, 8)}`,
@@ -1562,7 +1913,9 @@ async function startServer(): Promise<void> {
     }
 
     const records = readApplications();
-    const match = records.find((item) => item.referenceId.toUpperCase() === referenceId);
+    const match = records.find(
+      (item) => !item.softDelete && item.referenceId.toUpperCase() === referenceId
+    );
     if (!match || !match.receiptTokenHash) {
       res.status(404).json({
         ok: false,
@@ -1611,6 +1964,7 @@ async function startServer(): Promise<void> {
 
     const records = readApplications();
     const match = records.find((item) => {
+      if (item.softDelete) return false;
       if (item.referenceId.toUpperCase() !== referenceId) return false;
       const storedDigits = normalizeDigits(item.phoneNumber);
       return (
@@ -1637,12 +1991,14 @@ async function startServer(): Promise<void> {
         expectedTravelDate: match.expectedTravelDate,
         status: match.status,
         createdAt: match.createdAt,
-        documents: match.documents.map((d) => ({
-          type: d.type,
-          labelAr: d.labelAr,
-          verificationStatus: d.verificationStatus,
-          ...(d.replacementReason ? { replacementReason: d.replacementReason } : {}),
-        })),
+        documents: match.documents
+          .filter((d) => !d.softDelete)
+          .map((d) => ({
+            type: d.type,
+            labelAr: d.labelAr,
+            verificationStatus: d.verificationStatus,
+            ...(d.replacementReason ? { replacementReason: d.replacementReason } : {}),
+          })),
       },
     });
   });
@@ -1660,7 +2016,9 @@ async function startServer(): Promise<void> {
   });
 
   app.get('/api/admin/applications', requireAdminPermission('viewApplications'), (_req, res) => {
-    const records = readApplications().map(stripInternalApplicationFields);
+    const records = readApplications()
+      .filter((r) => !r.softDelete)
+      .map(stripInternalApplicationFields);
     res.json({
       ok: true,
       applications: records,
@@ -1668,7 +2026,7 @@ async function startServer(): Promise<void> {
   });
 
   app.get('/api/admin/leads', requireAdminPermission('manageCustomers'), (_req, res) => {
-    const leads = readProgressiveLeads();
+    const leads = readProgressiveLeads().filter((l) => !l.softDelete);
     res.json({
       ok: true,
       leads,
@@ -1704,9 +2062,9 @@ async function startServer(): Promise<void> {
 
       const outcome = await runSerialized('applications', () => {
         const records = readApplications();
-        const idx = records.findIndex((r) => r.id === id);
+        const idx = records.findIndex((r) => r.id === id && !r.softDelete);
         if (idx === -1) {
-          return { errorStatus: 404 as const, error: 'الطلب غير موجود.' };
+          return { errorStatus: 404 as const, error: 'الطلب غير موجود أو نُقل إلى سلة المحذوفات.' };
         }
 
         const current = records[idx];
@@ -1826,9 +2184,9 @@ async function startServer(): Promise<void> {
 
       const outcome = await runSerialized('applications', () => {
         const records = readApplications();
-        const idx = records.findIndex((r) => r.id === id);
+        const idx = records.findIndex((r) => r.id === id && !r.softDelete);
         if (idx === -1) {
-          return { errorStatus: 404 as const, error: 'الطلب غير موجود.' };
+          return { errorStatus: 404 as const, error: 'الطلب غير موجود أو نُقل إلى سلة المحذوفات.' };
         }
         const current = records[idx];
         const summaryParts: string[] = [];
@@ -1913,13 +2271,13 @@ async function startServer(): Promise<void> {
 
       const outcome = await runSerialized('applications', () => {
         const records = readApplications();
-        const idx = records.findIndex((r) => r.id === id);
+        const idx = records.findIndex((r) => r.id === id && !r.softDelete);
         if (idx === -1) {
           return { errorStatus: 404 as const, error: 'الطلب غير موجود.' };
         }
 
         const current = records[idx];
-        const targetDoc = current.documents.find((d) => d.id === docId);
+        const targetDoc = current.documents.find((d) => d.id === docId && !d.softDelete);
         if (!targetDoc) {
           return { errorStatus: 404 as const, error: 'المستند غير موجود.' };
         }
@@ -2007,8 +2365,8 @@ async function startServer(): Promise<void> {
         current = await fetchStoredApplicationFromFirestore(id, bearerToken);
       }
 
-      if (!current) {
-        res.status(404).json({ ok: false, error: 'الطلب غير موجود.' });
+      if (!current || current.softDelete) {
+        res.status(404).json({ ok: false, error: 'الطلب غير موجود أو تم نقله إلى سلة المحذوفات.' });
         return;
       }
 
@@ -2085,7 +2443,406 @@ async function startServer(): Promise<void> {
     }
   );
 
-  app.get('/api/admin/audit-logs', requireAdminPermission('viewApplications'), (req, res) => {
+  // Authentic Sales Qualification -> QualifiedLead Server CAPI (only upon explicit staff verification)
+  app.post(
+    '/api/admin/applications/:id/qualify',
+    requireAdminPermission(['updateApplicationStatus', 'manageCustomers']),
+    async (req, res) => {
+      const session = (req as AdminRequest).adminSession!;
+      const { id } = req.params;
+      const note = sanitizePlainText(req.body?.note, 500);
+      const authHeader = String(req.headers.authorization || '');
+      const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+
+      let current = await runSerialized('applications', () => {
+        const records = readApplications();
+        return records.find((r) => r.id === id) || null;
+      });
+
+      if (!current && bearerToken && session.uid !== 'static_admin') {
+        current = await fetchStoredApplicationFromFirestore(id, bearerToken);
+      }
+
+      if (!current || current.softDelete) {
+        res.status(404).json({ ok: false, error: 'الطلب غير موجود أو تم نقله إلى سلة المحذوفات.' });
+        return;
+      }
+
+      const retryCapiOnly = req.body?.retryCapiOnly === true;
+      if (current.qualification && !(retryCapiOnly && current.qualification.capiSent === false)) {
+        res.json({
+          ok: true,
+          alreadyQualified: true,
+          qualification: current.qualification,
+          application: stripInternalApplicationFields(current),
+        });
+        return;
+      }
+
+      const eventId = buildOrderConversionEventId('QualifiedLead', current.referenceId);
+      const requestHost = String(req.get('x-forwarded-host') || req.get('host') || '').trim();
+      const orderTrackingAllowed = Boolean(current.trackingContext?.marketingConsent);
+      let capiResult: CapiDispatchResult = {
+        sent: false,
+        skippedReason: 'consent_not_granted',
+        mode: 'blocked',
+        eventId,
+      };
+
+      if (orderTrackingAllowed) {
+        const envCheck = evaluateTrackingEnvironmentPolicy({
+          hostname: current.trackingContext?.originHost || requestHost,
+          eventSourceUrl: current.trackingContext?.eventSourceUrl,
+          serverTestEventCode: process.env.META_TEST_EVENT_CODE,
+        });
+        if (envCheck.allowCapi) {
+          capiResult = await dispatchMetaCapiEvent({
+            eventName: 'QualifiedLead',
+            eventId,
+            actionSource: current.trackingContext?.eventSourceUrl ? 'website' : 'system_generated',
+            eventSourceUrl: current.trackingContext?.eventSourceUrl,
+            requestHost: current.trackingContext?.originHost || requestHost,
+            clientIpAddress: current.trackingContext?.clientIpAddress,
+            clientUserAgent: current.trackingContext?.clientUserAgent,
+            fbp: current.trackingContext?.fbp,
+            fbc:
+              current.trackingContext?.fbc ||
+              current.attribution?.lastTouch?.fbc ||
+              current.attribution?.firstTouch?.fbc,
+            userData: {
+              phone: current.phoneNumber,
+              firstName: current.fullName,
+              externalId: current.customerId || current.referenceId,
+            },
+            customData: {
+              content_name: 'Saudi Tourist Visa Qualified Lead',
+              content_category: 'Visa Service',
+              content_type: 'service',
+              value: current.totalAmountEgp,
+              currency: 'EGP',
+              num_items: current.applicantsCount,
+              order_id: current.referenceId,
+              ...extractAttributionCustomParams(current.attribution),
+            },
+          });
+        } else {
+          capiResult = { sent: false, skippedReason: envCheck.reason, mode: envCheck.mode, eventId };
+        }
+      }
+
+      const qualificationRecord: StoredQualificationRecord = {
+        qualifiedAtIso: current.qualification?.qualifiedAtIso || new Date().toISOString(),
+        qualifiedByEmail: current.qualification?.qualifiedByEmail || session.email,
+        ...(note || current.qualification?.note
+          ? { note: note || current.qualification?.note }
+          : {}),
+        capiEventId: eventId,
+        capiSent: capiResult.sent || Boolean(capiResult.deduplicated && current.qualification?.capiSent),
+        capiMode: capiResult.mode,
+        ...(capiResult.skippedReason ? { capiSkippedReason: capiResult.skippedReason } : {}),
+        ...(capiResult.metaErrorCode !== undefined
+          ? { metaErrorCode: capiResult.metaErrorCode }
+          : {}),
+        ...(capiResult.metaErrorSubcode !== undefined
+          ? { metaErrorSubcode: capiResult.metaErrorSubcode }
+          : {}),
+        ...(capiResult.fbtraceId ? { fbtraceId: capiResult.fbtraceId } : {}),
+      };
+
+      const historyEntry: StoredHistoryEntry = {
+        id: `hist-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+        timestampIso: new Date().toISOString(),
+        actorEmail: session.email,
+        actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+        actionType: 'status_change',
+        summaryAr: retryCapiOnly
+          ? `إعادة إرسال حدث QualifiedLead للطلب (${current.referenceId})`
+          : `تأهيل العميل مبيعياً (${current.referenceId})`,
+        ...(note ? { note } : {}),
+      };
+
+      const updatedRecord = await runSerialized('applications', () => {
+        const records = readApplications();
+        const idx = records.findIndex((r) => r.id === id);
+        const latest = idx !== -1 ? records[idx] : current!;
+        const nextRec: StoredApplicationRecord = {
+          ...latest,
+          qualification: qualificationRecord,
+          statusHistory: [historyEntry, ...(latest.statusHistory || [])].slice(0, 25),
+        };
+        if (idx !== -1) {
+          records[idx] = nextRec;
+          writeApplications(records);
+        } else {
+          writeApplications([nextRec, ...records]);
+        }
+        return nextRec;
+      });
+
+      await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+        actorEmail: session.email,
+        actorRole: session.role,
+        actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+        actionType: 'status_change',
+        targetType: 'application',
+        targetId: updatedRecord.id,
+        referenceId: updatedRecord.referenceId,
+        summaryAr: `تأهيل العميل مبيعياً للطلب ${updatedRecord.referenceId}`,
+        ...(note ? { note } : {}),
+      });
+
+      res.json({
+        ok: true,
+        alreadyQualified: false,
+        qualification: qualificationRecord,
+        capiResult,
+        application: stripInternalApplicationFields(updatedRecord),
+      });
+    }
+  );
+
+  // Authentic Payment Confirmation -> Purchase Server CAPI (strictly EGP, verified amount & source)
+  const ALLOWED_PAYMENT_SOURCES = new Set([
+    'bank_transfer',
+    'instapay',
+    'cash_office',
+    'pos_card',
+    'online_gateway',
+  ]);
+
+  app.post(
+    '/api/admin/applications/:id/confirm-payment',
+    requireAdminPermission('managePayments'),
+    async (req, res) => {
+      const session = (req as AdminRequest).adminSession!;
+      const { id } = req.params;
+      const rawBody = (req.body || {}) as {
+        paidAmountEgp?: unknown;
+        currency?: unknown;
+        paymentSource?: unknown;
+        paymentReference?: unknown;
+      };
+
+      const paidAmountEgp =
+        typeof rawBody.paidAmountEgp === 'number'
+          ? rawBody.paidAmountEgp
+          : Number(rawBody.paidAmountEgp);
+      const currency = String(rawBody.currency || '').trim().toUpperCase();
+      const paymentSource = sanitizePlainText(rawBody.paymentSource, 40);
+      const paymentReference = sanitizePlainText(rawBody.paymentReference, 80);
+
+      if (
+        !Number.isFinite(paidAmountEgp) ||
+        paidAmountEgp <= 0 ||
+        paidAmountEgp > 500000 ||
+        currency !== 'EGP' ||
+        !ALLOWED_PAYMENT_SOURCES.has(paymentSource) ||
+        paymentReference.length < 4
+      ) {
+        res.status(400).json({
+          ok: false,
+          error:
+            'بيانات تأكيد السداد غير مكتملة: يجب إدخال المبلغ المدفوع فعلياً بالجنيه المصري (EGP) ومصدر ورقم مرجع الدفع.',
+        });
+        return;
+      }
+
+      const authHeader = String(req.headers.authorization || '');
+      const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+
+      let current = await runSerialized('applications', () => {
+        const records = readApplications();
+        return records.find((r) => r.id === id) || null;
+      });
+
+      if (!current && bearerToken && session.uid !== 'static_admin') {
+        current = await fetchStoredApplicationFromFirestore(id, bearerToken);
+      }
+
+      if (!current || current.softDelete) {
+        res.status(404).json({ ok: false, error: 'الطلب غير موجود أو تم نقله إلى سلة المحذوفات.' });
+        return;
+      }
+
+      const retryCapiOnly = rawBody && (req.body as { retryCapiOnly?: unknown }).retryCapiOnly === true;
+      const isAlreadyConfirmed = current.payment?.status === 'confirmed';
+
+      if (isAlreadyConfirmed && !(retryCapiOnly && current.payment?.capiSent === false)) {
+        res.json({
+          ok: true,
+          alreadyConfirmed: true,
+          payment: current.payment,
+          application: stripInternalApplicationFields(current),
+        });
+        return;
+      }
+
+      const effectivePaidAmount = isAlreadyConfirmed ? current.payment!.paidAmountEgp : paidAmountEgp;
+      const effectivePaymentSource = isAlreadyConfirmed
+        ? current.payment!.paymentSource
+        : paymentSource;
+      const effectivePaymentReference = isAlreadyConfirmed
+        ? current.payment!.paymentReference
+        : paymentReference;
+
+      if (!isAlreadyConfirmed) {
+        const duplicatePaymentRef = await runSerialized('applications', () => {
+          const records = readApplications();
+          return records.some(
+            (r) =>
+              r.id !== current!.id &&
+              r.payment?.status === 'confirmed' &&
+              r.payment.paymentReference.toLowerCase() === effectivePaymentReference.toLowerCase()
+          );
+        });
+
+        if (duplicatePaymentRef) {
+          res.status(409).json({
+            ok: false,
+            error: 'رقم مرجع السداد هذا مستخدم بالفعل لطلب آخر ولا يمكن تكراره.',
+          });
+          return;
+        }
+      }
+
+      const eventId = buildOrderConversionEventId('Purchase', current.referenceId);
+      const requestHost = String(req.get('x-forwarded-host') || req.get('host') || '').trim();
+      const orderTrackingAllowed = Boolean(current.trackingContext?.marketingConsent);
+      let capiResult: CapiDispatchResult = {
+        sent: false,
+        skippedReason: 'consent_not_granted',
+        mode: 'blocked',
+        eventId,
+      };
+
+      if (orderTrackingAllowed) {
+        const envCheck = evaluateTrackingEnvironmentPolicy({
+          hostname: current.trackingContext?.originHost || requestHost,
+          eventSourceUrl: current.trackingContext?.eventSourceUrl,
+          serverTestEventCode: process.env.META_TEST_EVENT_CODE,
+        });
+        if (envCheck.allowCapi) {
+          capiResult = await dispatchMetaCapiEvent({
+            eventName: 'Purchase',
+            eventId,
+            actionSource: current.trackingContext?.eventSourceUrl ? 'website' : 'system_generated',
+            eventSourceUrl: current.trackingContext?.eventSourceUrl,
+            requestHost: current.trackingContext?.originHost || requestHost,
+            clientIpAddress: current.trackingContext?.clientIpAddress,
+            clientUserAgent: current.trackingContext?.clientUserAgent,
+            fbp: current.trackingContext?.fbp,
+            fbc:
+              current.trackingContext?.fbc ||
+              current.attribution?.lastTouch?.fbc ||
+              current.attribution?.firstTouch?.fbc,
+            userData: {
+              phone: current.phoneNumber,
+              firstName: current.fullName,
+              externalId: current.customerId || current.referenceId,
+            },
+            customData: {
+              content_name: 'Saudi Tourist Visa Service Payment',
+              content_category: 'Visa Service',
+              content_type: 'service',
+              value: effectivePaidAmount,
+              currency: 'EGP',
+              num_items: current.applicantsCount,
+              order_id: current.referenceId,
+              ...extractAttributionCustomParams(current.attribution),
+            },
+          });
+        } else {
+          capiResult = { sent: false, skippedReason: envCheck.reason, mode: envCheck.mode, eventId };
+        }
+      }
+
+      const paymentRecord: StoredPaymentConfirmationRecord = {
+        status: 'confirmed',
+        paidAmountEgp: effectivePaidAmount,
+        currency: 'EGP',
+        paymentSource: effectivePaymentSource,
+        paymentReference: effectivePaymentReference,
+        confirmedAtIso: current.payment?.confirmedAtIso || new Date().toISOString(),
+        confirmedByEmail: current.payment?.confirmedByEmail || session.email,
+        capiEventId: eventId,
+        capiSent: capiResult.sent || Boolean(capiResult.deduplicated && current.payment?.capiSent),
+        capiMode: capiResult.mode,
+        ...(capiResult.skippedReason ? { capiSkippedReason: capiResult.skippedReason } : {}),
+        ...(capiResult.metaErrorCode !== undefined
+          ? { metaErrorCode: capiResult.metaErrorCode }
+          : {}),
+        ...(capiResult.metaErrorSubcode !== undefined
+          ? { metaErrorSubcode: capiResult.metaErrorSubcode }
+          : {}),
+        ...(capiResult.fbtraceId ? { fbtraceId: capiResult.fbtraceId } : {}),
+      };
+
+      const historyEntry: StoredHistoryEntry = {
+        id: `hist-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+        timestampIso: new Date().toISOString(),
+        actorEmail: session.email,
+        actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+        actionType: 'status_change',
+        summaryAr: retryCapiOnly
+          ? `إعادة إرسال حدث Purchase للطلب (${current.referenceId})`
+          : `تأكيد سداد مبلغ ${effectivePaidAmount} EGP (${effectivePaymentSource} — ${effectivePaymentReference})`,
+      };
+
+      const updatedRecord = await runSerialized('applications', () => {
+        const records = readApplications();
+        const idx = records.findIndex((r) => r.id === id);
+        const latest = idx !== -1 ? records[idx] : current!;
+        const nextRec: StoredApplicationRecord = {
+          ...latest,
+          payment: paymentRecord,
+          statusHistory: [historyEntry, ...(latest.statusHistory || [])].slice(0, 25),
+        };
+        if (idx !== -1) {
+          records[idx] = nextRec;
+          writeApplications(records);
+        } else {
+          writeApplications([nextRec, ...records]);
+        }
+        return nextRec;
+      });
+
+      await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+        actorEmail: session.email,
+        actorRole: session.role,
+        actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+        actionType: 'status_change',
+        targetType: 'application',
+        targetId: updatedRecord.id,
+        referenceId: updatedRecord.referenceId,
+        summaryAr: `${historyEntry.summaryAr} (${updatedRecord.referenceId})`,
+      });
+
+      res.json({
+        ok: true,
+        alreadyConfirmed: false,
+        payment: paymentRecord,
+        capiResult,
+        application: stripInternalApplicationFields(updatedRecord),
+      });
+    }
+  );
+
+  app.get(
+    '/api/admin/tracking/diagnostics',
+    requireAdminPermission(['manageIntegrations', 'viewAuditLogs']),
+    async (req, res) => {
+      const requestHost = String(req.get('x-forwarded-host') || req.get('host') || '').trim();
+      const [metaDiagnostics] = await Promise.all([inspectMetaCapiHealth()]);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({
+        ok: true,
+        tracking: getServerTrackingHealth(requestHost),
+        diagnostics: metaDiagnostics,
+      });
+    }
+  );
+
+  app.get('/api/admin/audit-logs', requireAdminPermission('viewAuditLogs'), (req, res) => {
     const actionFilter = sanitizePlainText(req.query.actionType, 40);
     const search = sanitizePlainText(req.query.q, 120).toLowerCase();
     const limitParam = Math.max(10, Math.min(500, Number.parseInt(String(req.query.limit || '200'), 10) || 200));
@@ -2125,11 +2882,16 @@ async function startServer(): Promise<void> {
     const allowedClientEvents = new Set([
       'csv_exported',
       'staff_role_change',
+      'staff_revoked',
       'testimonial_change',
       'note_update',
       'assignment_update',
       'status_change',
       'document_review',
+      'soft_delete',
+      'restore_record',
+      'permanent_purge',
+      'bulk_action',
     ]);
     const actionType = sanitizePlainText(body.actionType, 40);
     const targetType = sanitizePlainText(body.targetType, 24);
@@ -2153,11 +2915,16 @@ async function startServer(): Promise<void> {
       actionType: actionType as
         | 'csv_exported'
         | 'staff_role_change'
+        | 'staff_revoked'
         | 'testimonial_change'
         | 'note_update'
         | 'assignment_update'
         | 'status_change'
-        | 'document_review',
+        | 'document_review'
+        | 'soft_delete'
+        | 'restore_record'
+        | 'permanent_purge'
+        | 'bulk_action',
       targetType: targetType as 'application' | 'document' | 'customer' | 'staff' | 'testimonial' | 'system',
       targetId,
       referenceId: sanitizePlainText(body.referenceId, 24) || undefined,
@@ -2168,24 +2935,984 @@ async function startServer(): Promise<void> {
     res.status(201).json({ ok: true, entry: created });
   });
 
-  app.get('/api/admin/diagnostics', requireAdminPermission('manageCustomers'), async (req, res) => {
-    const session = (req as AdminRequest).adminSession!;
-    const records = readApplications();
+  app.get(
+    '/api/admin/diagnostics',
+    requireAdminPermission(['viewAuditLogs', 'manageIntegrations', 'manageCustomers']),
+    async (req, res) => {
+      const session = (req as AdminRequest).adminSession!;
+      const records = readApplications();
+      const leads = readProgressiveLeads().filter((l) => !l.softDelete);
+      const report = buildNonDestructiveDataQualityReport(records, leads.length, UPLOADS_DIR);
+
+      await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+        actorEmail: session.email,
+        actorRole: session.role,
+        actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+        actionType: 'diagnostics_run',
+        targetType: 'system',
+        targetId: 'data_quality',
+        summaryAr: `تشغيل فحص جودة البيانات غير الإتلافي (${report.issues.length} ملاحظة)`,
+      });
+
+      res.json({ ok: true, report });
+    }
+  );
+
+  // =========================================================================
+  // TRASH / SOFT DELETE / RESTORE / PERMANENT PURGE / BULK / STAFF REVOCATION
+  // =========================================================================
+  app.get('/api/admin/trash', requireAdminPermission('restoreTrash'), (_req, res) => {
+    const applications = readApplications();
     const leads = readProgressiveLeads();
-    const report = buildNonDestructiveDataQualityReport(records, leads.length, UPLOADS_DIR);
+    const trashedCustomers = readTrashedCustomers();
 
-    await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
-      actorEmail: session.email,
-      actorRole: session.role,
-      actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
-      actionType: 'diagnostics_run',
-      targetType: 'system',
-      targetId: 'data_quality',
-      summaryAr: `تشغيل فحص جودة البيانات غير الإتلافي (${report.issues.length} ملاحظة)`,
-    });
+    const items: Array<{
+      id: string;
+      recordType: 'application' | 'lead' | 'customer' | 'document';
+      recordId: string;
+      parentApplicationId?: string;
+      referenceId?: string;
+      displayName: string;
+      subtitleAr: string;
+      amountEgp?: number;
+      deletedAtIso: string;
+      deletedByEmail: string;
+      deletedByRole: string;
+      deletedByRoleAr: string;
+      deleteReason: string;
+      canPurge: boolean;
+      purgeBlockedReasonAr?: string;
+      source: 'backend_persisted';
+    }> = [];
 
-    res.json({ ok: true, report });
+    for (const appRecord of applications) {
+      if (appRecord.softDelete) {
+        const purgeGuard = evaluateApplicationPurgeGuard(appRecord);
+        items.push({
+          id: `app:${appRecord.id}`,
+          recordType: 'application',
+          recordId: appRecord.id,
+          referenceId: appRecord.referenceId,
+          displayName: appRecord.fullName,
+          subtitleAr: `طلب تأشيرة · ${appRecord.applicantsCount} فرد · ${APP_STATUS_LABELS_AR[appRecord.status] || appRecord.status}`,
+          amountEgp: appRecord.totalAmountEgp,
+          deletedAtIso: appRecord.softDelete.deletedAtIso,
+          deletedByEmail: appRecord.softDelete.deletedByEmail,
+          deletedByRole: appRecord.softDelete.deletedByRole,
+          deletedByRoleAr:
+            STAFF_ROLE_LABELS_AR[appRecord.softDelete.deletedByRole as StaffRole] ||
+            appRecord.softDelete.deletedByRole,
+          deleteReason: appRecord.softDelete.deleteReason,
+          canPurge: purgeGuard.canPurge,
+          ...(purgeGuard.blockedReasonAr ? { purgeBlockedReasonAr: purgeGuard.blockedReasonAr } : {}),
+          source: 'backend_persisted',
+        });
+      } else {
+        for (const docItem of appRecord.documents || []) {
+          if (docItem.softDelete) {
+            items.push({
+              id: `doc:${docItem.id}`,
+              recordType: 'document',
+              recordId: docItem.id,
+              parentApplicationId: appRecord.id,
+              referenceId: appRecord.referenceId,
+              displayName: `${docItem.labelAr} — ${appRecord.fullName}`,
+              subtitleAr: `مستند مرفق (${docItem.fileName}) · طلب ${appRecord.referenceId}`,
+              deletedAtIso: docItem.softDelete.deletedAtIso,
+              deletedByEmail: docItem.softDelete.deletedByEmail,
+              deletedByRole: docItem.softDelete.deletedByRole,
+              deletedByRoleAr:
+                STAFF_ROLE_LABELS_AR[docItem.softDelete.deletedByRole as StaffRole] ||
+                docItem.softDelete.deletedByRole,
+              deleteReason: docItem.softDelete.deleteReason,
+              canPurge: true,
+              source: 'backend_persisted',
+            });
+          }
+        }
+      }
+    }
+
+    for (const lead of leads) {
+      if (lead.softDelete) {
+        items.push({
+          id: `lead:${lead.id}`,
+          recordType: 'lead',
+          recordId: lead.id,
+          referenceId: lead.convertedReferenceId,
+          displayName: lead.fullName,
+          subtitleAr: `عميل محتمل · ${lead.phoneNumber} · ${lead.nationality}`,
+          deletedAtIso: lead.softDelete.deletedAtIso,
+          deletedByEmail: lead.softDelete.deletedByEmail,
+          deletedByRole: lead.softDelete.deletedByRole,
+          deletedByRoleAr:
+            STAFF_ROLE_LABELS_AR[lead.softDelete.deletedByRole as StaffRole] ||
+            lead.softDelete.deletedByRole,
+          deleteReason: lead.softDelete.deleteReason,
+          canPurge: true,
+          source: 'backend_persisted',
+        });
+      }
+    }
+
+    for (const cust of trashedCustomers) {
+      const custGuard = evaluateCustomerSoftDeleteGuard({
+        phoneNumber: cust.phoneNumber,
+        fullName: cust.fullName,
+        applications,
+      });
+      items.push({
+        id: `customer:${cust.id}`,
+        recordType: 'customer',
+        recordId: cust.id,
+        referenceId: cust.latestReferenceId,
+        displayName: cust.fullName,
+        subtitleAr: `ملف عميل · ${cust.phoneNumber} · ${cust.applicationsCount} طلب`,
+        amountEgp: cust.totalSpentEgp,
+        deletedAtIso: cust.softDelete.deletedAtIso,
+        deletedByEmail: cust.softDelete.deletedByEmail,
+        deletedByRole: cust.softDelete.deletedByRole,
+        deletedByRoleAr:
+          STAFF_ROLE_LABELS_AR[cust.softDelete.deletedByRole as StaffRole] ||
+          cust.softDelete.deletedByRole,
+        deleteReason: cust.softDelete.deleteReason,
+        canPurge: custGuard.allowed,
+        ...(custGuard.reasonAr ? { purgeBlockedReasonAr: custGuard.reasonAr } : {}),
+        source: 'backend_persisted',
+      });
+    }
+
+    items.sort((a, b) => b.deletedAtIso.localeCompare(a.deletedAtIso));
+    res.json({ ok: true, items });
   });
+
+  app.post(
+    '/api/admin/trash/soft-delete',
+    requireAdminPermission('softDeleteRecords'),
+    async (req, res) => {
+      const session = (req as AdminRequest).adminSession!;
+      const body = (req.body || {}) as {
+        recordType?: unknown;
+        recordId?: unknown;
+        parentApplicationId?: unknown;
+        reason?: unknown;
+        customerSnapshot?: {
+          fullName?: unknown;
+          phoneNumber?: unknown;
+          nationality?: unknown;
+          currentProfession?: unknown;
+          applicationsCount?: unknown;
+          totalSpentEgp?: unknown;
+          latestReferenceId?: unknown;
+        };
+      };
+
+      const recordType = sanitizePlainText(body.recordType, 24);
+      const recordId = sanitizePlainText(body.recordId, 128);
+      const parentApplicationId = sanitizePlainText(body.parentApplicationId, 128);
+      const reason = sanitizePlainText(body.reason, 300);
+
+      if (reason.length < 4 || !recordId) {
+        res.status(400).json({
+          ok: false,
+          error: 'يجب إدخال سبب واضح لنقل السجل إلى سلة المحذوفات (4 أحرف على الأقل).',
+        });
+        return;
+      }
+
+      const meta: SoftDeleteRecordMeta = {
+        deletedAtIso: new Date().toISOString(),
+        deletedByEmail: session.email,
+        deletedByRole: session.role,
+        deleteReason: reason,
+      };
+
+      if (recordType === 'application') {
+        const outcome = await runSerialized('applications', () => {
+          const records = readApplications();
+          const idx = records.findIndex((r) => r.id === recordId);
+          if (idx === -1) {
+            return { errorStatus: 404 as const, error: 'الطلب غير موجود.' };
+          }
+          const current = records[idx];
+          if (current.softDelete) {
+            return { errorStatus: 409 as const, error: 'الطلب موجود بالفعل في سلة المحذوفات.' };
+          }
+          if (
+            (current.status === 'visa_issued' || current.payment?.status === 'confirmed') &&
+            session.role !== 'super_admin'
+          ) {
+            return {
+              errorStatus: 403 as const,
+              error: 'لا يمكن لغير المدير العام أرشفة أو حذف طلب مدفوع أو صدرت تأشيرته.',
+            };
+          }
+          const nextHistory: StoredHistoryEntry[] = [
+            {
+              id: `hist-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+              timestampIso: meta.deletedAtIso,
+              actorEmail: session.email,
+              actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+              actionType: 'soft_delete' as const,
+              summaryAr: 'نقل الطلب إلى سلة المحذوفات',
+              note: reason,
+            },
+            ...(current.statusHistory || []),
+          ].slice(0, 25);
+
+          records[idx] = {
+            ...current,
+            softDelete: { ...meta, originalStatus: current.status },
+            statusHistory: nextHistory,
+          };
+          writeApplications(records);
+          return { ok: true as const, record: records[idx] };
+        });
+
+        if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+          res.status(outcome.errorStatus).json({ ok: false, error: outcome.error });
+          return;
+        }
+
+        await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+          actorEmail: session.email,
+          actorRole: session.role,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: 'soft_delete',
+          targetType: 'application',
+          targetId: outcome.record.id,
+          referenceId: outcome.record.referenceId,
+          summaryAr: `نقل الطلب ${outcome.record.referenceId} إلى سلة المحذوفات`,
+          note: reason,
+        });
+
+        res.json({ ok: true });
+        return;
+      }
+
+      if (recordType === 'document') {
+        const outcome = await runSerialized('applications', () => {
+          const records = readApplications();
+          const idx = records.findIndex((r) =>
+            parentApplicationId
+              ? r.id === parentApplicationId
+              : r.documents.some((d) => d.id === recordId)
+          );
+          if (idx === -1) {
+            return { errorStatus: 404 as const, error: 'الطلب المرتبط بالمستند غير موجود.' };
+          }
+          const current = records[idx];
+          const docTarget = current.documents.find((d) => d.id === recordId);
+          if (!docTarget || docTarget.softDelete) {
+            return { errorStatus: 404 as const, error: 'المستند غير موجود أو محذوف بالفعل.' };
+          }
+          const nextHistory: StoredHistoryEntry[] = [
+            {
+              id: `hist-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+              timestampIso: meta.deletedAtIso,
+              actorEmail: session.email,
+              actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+              actionType: 'soft_delete' as const,
+              summaryAr: `نقل ${docTarget.labelAr} إلى سلة المحذوفات`,
+              note: reason,
+            },
+            ...(current.statusHistory || []),
+          ].slice(0, 25);
+
+          records[idx] = {
+            ...current,
+            statusHistory: nextHistory,
+            documents: current.documents.map((d) =>
+              d.id === recordId
+                ? { ...d, softDelete: { ...meta, originalStatus: d.verificationStatus } }
+                : d
+            ),
+          };
+          writeApplications(records);
+          return { ok: true as const, record: records[idx], labelAr: docTarget.labelAr };
+        });
+
+        if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+          res.status(outcome.errorStatus).json({ ok: false, error: outcome.error });
+          return;
+        }
+
+        await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+          actorEmail: session.email,
+          actorRole: session.role,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: 'soft_delete',
+          targetType: 'document',
+          targetId: recordId,
+          referenceId: outcome.record.referenceId,
+          summaryAr: `نقل ${outcome.labelAr} (${outcome.record.referenceId}) إلى سلة المحذوفات`,
+          note: reason,
+        });
+
+        res.json({ ok: true });
+        return;
+      }
+
+      if (recordType === 'lead') {
+        const outcome = await runSerialized('leads', () => {
+          const leads = readProgressiveLeads();
+          const idx = leads.findIndex((l) => l.id === recordId);
+          if (idx === -1) {
+            return { errorStatus: 404 as const, error: 'العميل المحتمل غير موجود.' };
+          }
+          if (leads[idx].softDelete) {
+            return { errorStatus: 409 as const, error: 'العميل المحتمل موجود بالفعل في السلة.' };
+          }
+          leads[idx] = {
+            ...leads[idx],
+            softDelete: { ...meta, originalStatus: leads[idx].status },
+          };
+          writeProgressiveLeads(leads);
+          return { ok: true as const, lead: leads[idx] };
+        });
+
+        if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+          res.status(outcome.errorStatus).json({ ok: false, error: outcome.error });
+          return;
+        }
+
+        await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+          actorEmail: session.email,
+          actorRole: session.role,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: 'soft_delete',
+          targetType: 'customer',
+          targetId: outcome.lead.id,
+          summaryAr: `نقل العميل المحتمل «${outcome.lead.fullName}» إلى سلة المحذوفات`,
+          note: reason,
+        });
+
+        res.json({ ok: true });
+        return;
+      }
+
+      if (recordType === 'customer') {
+        const fullName = sanitizePlainText(body.customerSnapshot?.fullName, 150);
+        const phoneNumber = sanitizePlainText(body.customerSnapshot?.phoneNumber, 24);
+        if (!fullName || !phoneNumber) {
+          res.status(400).json({ ok: false, error: 'بيانات العميل مطلوبة للتحقق قبل الحذف.' });
+          return;
+        }
+
+        const applications = readApplications();
+        const guard = evaluateCustomerSoftDeleteGuard({
+          fullName,
+          phoneNumber,
+          applications,
+        });
+
+        if (!guard.allowed) {
+          res.status(409).json({
+            ok: false,
+            error: guard.reasonAr || 'لا يمكن حذف العميل لارتباطه بطلبات نشطة أو مدفوعة.',
+            blockingReferenceIds: guard.blockingReferenceIds,
+          });
+          return;
+        }
+
+        await runSerialized('trashed_customers', () => {
+          const list = readTrashedCustomers();
+          const filtered = list.filter((c) => c.id !== recordId);
+          filtered.unshift({
+            id: recordId,
+            fullName,
+            phoneNumber,
+            nationality: sanitizePlainText(body.customerSnapshot?.nationality, 80),
+            currentProfession: sanitizePlainText(body.customerSnapshot?.currentProfession, 120),
+            applicationsCount: Math.max(
+              0,
+              Number.parseInt(String(body.customerSnapshot?.applicationsCount || '0'), 10) || 0
+            ),
+            totalSpentEgp: Math.max(
+              0,
+              Number.parseInt(String(body.customerSnapshot?.totalSpentEgp || '0'), 10) || 0
+            ),
+            latestReferenceId: sanitizePlainText(body.customerSnapshot?.latestReferenceId, 24) || undefined,
+            softDelete: meta,
+          });
+          writeTrashedCustomers(filtered);
+        });
+
+        await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+          actorEmail: session.email,
+          actorRole: session.role,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: 'soft_delete',
+          targetType: 'customer',
+          targetId: recordId,
+          summaryAr: `نقل ملف العميل «${fullName}» إلى سلة المحذوفات`,
+          note: reason,
+        });
+
+        res.json({ ok: true });
+        return;
+      }
+
+      res.status(400).json({ ok: false, error: 'نوع السجل غير مدعوم للحذف الآمن.' });
+    }
+  );
+
+  app.post(
+    '/api/admin/trash/:recordType/:recordId/restore',
+    requireAdminPermission('restoreTrash'),
+    async (req, res) => {
+      const session = (req as AdminRequest).adminSession!;
+      const recordType = sanitizePlainText(req.params.recordType, 24);
+      const recordId = sanitizePlainText(req.params.recordId, 128);
+      const parentApplicationId = sanitizePlainText(req.body?.parentApplicationId, 128);
+
+      if (recordType === 'application') {
+        const outcome = await runSerialized('applications', () => {
+          const records = readApplications();
+          const idx = records.findIndex((r) => r.id === recordId);
+          if (idx === -1 || !records[idx].softDelete) {
+            return { errorStatus: 404 as const, error: 'الطلب غير موجود في سلة المحذوفات.' };
+          }
+          const current = records[idx];
+          const restoredStatus = current.softDelete?.originalStatus || current.status;
+          const nextHistory: StoredHistoryEntry[] = [
+            {
+              id: `hist-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+              timestampIso: new Date().toISOString(),
+              actorEmail: session.email,
+              actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+              actionType: 'restore_record' as const,
+              summaryAr: 'استعادة الطلب من سلة المحذوفات',
+            },
+            ...(current.statusHistory || []),
+          ].slice(0, 25);
+          const { softDelete: _sd, ...rest } = current;
+          records[idx] = { ...rest, status: restoredStatus, statusHistory: nextHistory };
+          writeApplications(records);
+          return { ok: true as const, record: records[idx] };
+        });
+
+        if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+          res.status(outcome.errorStatus).json({ ok: false, error: outcome.error });
+          return;
+        }
+
+        await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+          actorEmail: session.email,
+          actorRole: session.role,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: 'restore_record',
+          targetType: 'application',
+          targetId: outcome.record.id,
+          referenceId: outcome.record.referenceId,
+          summaryAr: `استعادة الطلب ${outcome.record.referenceId} من سلة المحذوفات`,
+        });
+
+        res.json({ ok: true });
+        return;
+      }
+
+      if (recordType === 'document') {
+        const outcome = await runSerialized('applications', () => {
+          const records = readApplications();
+          const idx = records.findIndex((r) =>
+            parentApplicationId
+              ? r.id === parentApplicationId
+              : r.documents.some((d) => d.id === recordId)
+          );
+          if (idx === -1) {
+            return { errorStatus: 404 as const, error: 'الطلب المرتبط غير موجود.' };
+          }
+          const current = records[idx];
+          const docTarget = current.documents.find((d) => d.id === recordId && d.softDelete);
+          if (!docTarget) {
+            return { errorStatus: 404 as const, error: 'المستند غير موجود في سلة المحذوفات.' };
+          }
+          const nextHistory: StoredHistoryEntry[] = [
+            {
+              id: `hist-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+              timestampIso: new Date().toISOString(),
+              actorEmail: session.email,
+              actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+              actionType: 'restore_record' as const,
+              summaryAr: `استعادة ${docTarget.labelAr} من سلة المحذوفات`,
+            },
+            ...(current.statusHistory || []),
+          ].slice(0, 25);
+          records[idx] = {
+            ...current,
+            statusHistory: nextHistory,
+            documents: current.documents.map((d) => {
+              if (d.id !== recordId) return d;
+              const { softDelete: _sd, ...docRest } = d;
+              return docRest;
+            }),
+          };
+          writeApplications(records);
+          return { ok: true as const, record: records[idx], labelAr: docTarget.labelAr };
+        });
+
+        if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+          res.status(outcome.errorStatus).json({ ok: false, error: outcome.error });
+          return;
+        }
+
+        await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+          actorEmail: session.email,
+          actorRole: session.role,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: 'restore_record',
+          targetType: 'document',
+          targetId: recordId,
+          referenceId: outcome.record.referenceId,
+          summaryAr: `استعادة ${outcome.labelAr} (${outcome.record.referenceId}) من سلة المحذوفات`,
+        });
+
+        res.json({ ok: true });
+        return;
+      }
+
+      if (recordType === 'lead') {
+        const outcome = await runSerialized('leads', () => {
+          const leads = readProgressiveLeads();
+          const idx = leads.findIndex((l) => l.id === recordId && l.softDelete);
+          if (idx === -1) {
+            return { errorStatus: 404 as const, error: 'العميل المحتمل غير موجود في السلة.' };
+          }
+          const { softDelete: _sd, ...rest } = leads[idx];
+          leads[idx] = rest;
+          writeProgressiveLeads(leads);
+          return { ok: true as const, lead: leads[idx] };
+        });
+
+        if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+          res.status(outcome.errorStatus).json({ ok: false, error: outcome.error });
+          return;
+        }
+
+        await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+          actorEmail: session.email,
+          actorRole: session.role,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: 'restore_record',
+          targetType: 'customer',
+          targetId: outcome.lead.id,
+          summaryAr: `استعادة العميل المحتمل «${outcome.lead.fullName}» من سلة المحذوفات`,
+        });
+
+        res.json({ ok: true });
+        return;
+      }
+
+      if (recordType === 'customer') {
+        const removed = await runSerialized('trashed_customers', () => {
+          const list = readTrashedCustomers();
+          const target = list.find((c) => c.id === recordId);
+          if (!target) return null;
+          writeTrashedCustomers(list.filter((c) => c.id !== recordId));
+          return target;
+        });
+
+        if (!removed) {
+          res.status(404).json({ ok: false, error: 'ملف العميل غير موجود في سلة المحذوفات.' });
+          return;
+        }
+
+        await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+          actorEmail: session.email,
+          actorRole: session.role,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: 'restore_record',
+          targetType: 'customer',
+          targetId: removed.id,
+          summaryAr: `استعادة ملف العميل «${removed.fullName}» من سلة المحذوفات`,
+        });
+
+        res.json({ ok: true });
+        return;
+      }
+
+      res.status(400).json({ ok: false, error: 'نوع السجل غير صالح للاستعادة.' });
+    }
+  );
+
+  app.delete(
+    '/api/admin/trash/:recordType/:recordId/purge',
+    requireAdminPermission('permanentPurge'),
+    async (req, res) => {
+      const session = (req as AdminRequest).adminSession!;
+      if (session.role !== 'super_admin') {
+        res.status(403).json({
+          ok: false,
+          error: 'الحذف النهائي الدائم مسموح للمدير العام فقط.',
+        });
+        return;
+      }
+      if (req.body?.confirmPermanent !== true) {
+        res.status(400).json({
+          ok: false,
+          error: 'مطلوب تأكيد صريح لتنفيذ الحذف النهائي الذي لا يمكن التراجع عنه.',
+        });
+        return;
+      }
+
+      const recordType = sanitizePlainText(req.params.recordType, 24);
+      const recordId = sanitizePlainText(req.params.recordId, 128);
+      const parentApplicationId = sanitizePlainText(req.body?.parentApplicationId, 128);
+
+      if (recordType === 'application') {
+        const outcome = await runSerialized('applications', () => {
+          const records = readApplications();
+          const target = records.find((r) => r.id === recordId);
+          if (!target) {
+            return { errorStatus: 404 as const, error: 'الطلب غير موجود.' };
+          }
+          const guard = evaluateApplicationPurgeGuard(target);
+          if (!guard.canPurge) {
+            return {
+              errorStatus: 409 as const,
+              error: guard.blockedReasonAr || 'لا يمكن حذف هذا الطلب نهائياً.',
+            };
+          }
+          writeApplications(records.filter((r) => r.id !== recordId));
+          return { ok: true as const, record: target };
+        });
+
+        if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+          res.status(outcome.errorStatus).json({ ok: false, error: outcome.error });
+          return;
+        }
+
+        // Remove physical disk files only after record purge succeeds
+        for (const docItem of outcome.record.documents || []) {
+          if (docItem.storedFileName && SAFE_STORED_FILENAME_REGEX.test(docItem.storedFileName)) {
+            try {
+              const p = path.resolve(UPLOADS_DIR, path.basename(docItem.storedFileName));
+              if (p.startsWith(path.resolve(UPLOADS_DIR) + path.sep) && fs.existsSync(p)) {
+                fs.unlinkSync(p);
+              }
+            } catch {
+              // Non-fatal file cleanup error
+            }
+          }
+        }
+
+        await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+          actorEmail: session.email,
+          actorRole: session.role,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: 'permanent_purge',
+          targetType: 'application',
+          targetId: outcome.record.id,
+          referenceId: outcome.record.referenceId,
+          summaryAr: `حذف نهائي دائم للطلب ${outcome.record.referenceId}`,
+        });
+
+        res.json({ ok: true });
+        return;
+      }
+
+      if (recordType === 'document') {
+        const outcome = await runSerialized('applications', () => {
+          const records = readApplications();
+          const idx = records.findIndex((r) =>
+            parentApplicationId
+              ? r.id === parentApplicationId
+              : r.documents.some((d) => d.id === recordId)
+          );
+          if (idx === -1) {
+            return { errorStatus: 404 as const, error: 'الطلب المرتبط غير موجود.' };
+          }
+          const current = records[idx];
+          const docTarget = current.documents.find((d) => d.id === recordId && d.softDelete);
+          if (!docTarget) {
+            return { errorStatus: 404 as const, error: 'المستند غير موجود في سلة المحذوفات.' };
+          }
+          records[idx] = {
+            ...current,
+            documents: current.documents.filter((d) => d.id !== recordId),
+          };
+          writeApplications(records);
+          return { ok: true as const, record: records[idx], doc: docTarget };
+        });
+
+        if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+          res.status(outcome.errorStatus).json({ ok: false, error: outcome.error });
+          return;
+        }
+
+        if (outcome.doc.storedFileName && SAFE_STORED_FILENAME_REGEX.test(outcome.doc.storedFileName)) {
+          try {
+            const p = path.resolve(UPLOADS_DIR, path.basename(outcome.doc.storedFileName));
+            if (p.startsWith(path.resolve(UPLOADS_DIR) + path.sep) && fs.existsSync(p)) {
+              fs.unlinkSync(p);
+            }
+          } catch {
+            // Non-fatal
+          }
+        }
+
+        await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+          actorEmail: session.email,
+          actorRole: session.role,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: 'permanent_purge',
+          targetType: 'document',
+          targetId: recordId,
+          referenceId: outcome.record.referenceId,
+          summaryAr: `حذف نهائي دائم للمستند ${outcome.doc.labelAr} (${outcome.record.referenceId})`,
+        });
+
+        res.json({ ok: true });
+        return;
+      }
+
+      if (recordType === 'lead') {
+        const outcome = await runSerialized('leads', () => {
+          const leads = readProgressiveLeads();
+          const target = leads.find((l) => l.id === recordId && l.softDelete);
+          if (!target) {
+            return { errorStatus: 404 as const, error: 'العميل المحتمل غير موجود في السلة.' };
+          }
+          writeProgressiveLeads(leads.filter((l) => l.id !== recordId));
+          return { ok: true as const, lead: target };
+        });
+
+        if ('errorStatus' in outcome && typeof outcome.errorStatus === 'number') {
+          res.status(outcome.errorStatus).json({ ok: false, error: outcome.error });
+          return;
+        }
+
+        await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+          actorEmail: session.email,
+          actorRole: session.role,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: 'permanent_purge',
+          targetType: 'customer',
+          targetId: outcome.lead.id,
+          summaryAr: `حذف نهائي دائم للعميل المحتمل «${outcome.lead.fullName}»`,
+        });
+
+        res.json({ ok: true });
+        return;
+      }
+
+      if (recordType === 'customer') {
+        const applications = readApplications();
+        const purged = await runSerialized('trashed_customers', () => {
+          const list = readTrashedCustomers();
+          const target = list.find((c) => c.id === recordId);
+          if (!target) {
+            return { errorStatus: 404 as const, error: 'ملف العميل غير موجود في السلة.' };
+          }
+          const guard = evaluateCustomerSoftDeleteGuard({
+            fullName: target.fullName,
+            phoneNumber: target.phoneNumber,
+            applications,
+          });
+          if (!guard.allowed) {
+            return {
+              errorStatus: 409 as const,
+              error: guard.reasonAr || 'لا يمكن حذف العميل نهائياً لارتباطه بطلبات نشطة.',
+            };
+          }
+          writeTrashedCustomers(list.filter((c) => c.id !== recordId));
+          return { ok: true as const, customer: target };
+        });
+
+        if ('errorStatus' in purged && typeof purged.errorStatus === 'number') {
+          res.status(purged.errorStatus).json({ ok: false, error: purged.error });
+          return;
+        }
+
+        await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+          actorEmail: session.email,
+          actorRole: session.role,
+          actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+          actionType: 'permanent_purge',
+          targetType: 'customer',
+          targetId: purged.customer.id,
+          summaryAr: `حذف نهائي دائم لملف العميل «${purged.customer.fullName}»`,
+        });
+
+        res.json({ ok: true });
+        return;
+      }
+
+      res.status(400).json({ ok: false, error: 'نوع السجل غير مدعوم للحذف النهائي.' });
+    }
+  );
+
+  app.post(
+    '/api/admin/applications/bulk',
+    requireAdminPermission(['updateApplicationStatus', 'softDeleteRecords']),
+    async (req, res) => {
+      const session = (req as AdminRequest).adminSession!;
+      const body = (req.body || {}) as {
+        ids?: unknown;
+        action?: unknown;
+        status?: unknown;
+        reason?: unknown;
+      };
+
+      const rawIds = Array.isArray(body.ids) ? body.ids : [];
+      const ids = Array.from(
+        new Set(rawIds.map((v) => sanitizePlainText(v, 128)).filter(Boolean))
+      ).slice(0, 50);
+
+      const action = sanitizePlainText(body.action, 24);
+      const targetStatus = sanitizePlainText(body.status, 32);
+      const reason = sanitizePlainText(body.reason, 300);
+
+      if (ids.length === 0 || (action !== 'status_update' && action !== 'soft_delete')) {
+        res.status(400).json({ ok: false, error: 'بيانات الإجراء الجماعي غير مكتملة.' });
+        return;
+      }
+
+      if (action === 'status_update') {
+        if (!SERVER_ROLE_PERMISSIONS[session.role].updateApplicationStatus) {
+          res.status(403).json({ ok: false, error: 'ليس لديك صلاحية تحديث حالة الطلبات.' });
+          return;
+        }
+        if (!VALID_APP_STATUSES.has(targetStatus)) {
+          res.status(400).json({ ok: false, error: 'الحالة المطلوبة غير صالحة.' });
+          return;
+        }
+        if (
+          (targetStatus === 'rejected' || targetStatus === 'additional_info_needed') &&
+          reason.length < 4
+        ) {
+          res.status(400).json({ ok: false, error: 'يرجى كتابة السبب (4 أحرف على الأقل).' });
+          return;
+        }
+      } else {
+        if (!SERVER_ROLE_PERMISSIONS[session.role].softDeleteRecords) {
+          res.status(403).json({ ok: false, error: 'ليس لديك صلاحية نقل السجلات لسلة المحذوفات.' });
+          return;
+        }
+        if (reason.length < 4) {
+          res.status(400).json({ ok: false, error: 'يرجى كتابة سبب الحذف الآمن (4 أحرف على الأقل).' });
+          return;
+        }
+      }
+
+      const targetSet = new Set(ids);
+      const nowIso = new Date().toISOString();
+
+      const outcome = await runSerialized('applications', () => {
+        const records = readApplications();
+        let updatedCount = 0;
+        let skippedCount = 0;
+
+        const nextRecords = records.map((rec) => {
+          if (!targetSet.has(rec.id) || rec.softDelete) return rec;
+          if (action === 'status_update') {
+            if (
+              (rec.status === 'visa_issued' || rec.status === 'rejected') &&
+              session.role !== 'super_admin'
+            ) {
+              skippedCount += 1;
+              return rec;
+            }
+            updatedCount += 1;
+            const entry: StoredHistoryEntry = {
+              id: `hist-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+              timestampIso: nowIso,
+              actorEmail: session.email,
+              actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+              actionType: 'status_change',
+              summaryAr: `تحديث جماعي للحالة إلى «${APP_STATUS_LABELS_AR[targetStatus] || targetStatus}»`,
+              ...(reason ? { note: reason } : {}),
+            };
+            return {
+              ...rec,
+              status: targetStatus,
+              statusHistory: [entry, ...(rec.statusHistory || [])].slice(0, 25),
+            };
+          }
+
+          if (
+            (rec.status === 'visa_issued' || rec.payment?.status === 'confirmed') &&
+            session.role !== 'super_admin'
+          ) {
+            skippedCount += 1;
+            return rec;
+          }
+          updatedCount += 1;
+          const entry: StoredHistoryEntry = {
+            id: `hist-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`,
+            timestampIso: nowIso,
+            actorEmail: session.email,
+            actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+            actionType: 'soft_delete',
+            summaryAr: 'نقل جماعي إلى سلة المحذوفات',
+            note: reason,
+          };
+          return {
+            ...rec,
+            softDelete: {
+              deletedAtIso: nowIso,
+              deletedByEmail: session.email,
+              deletedByRole: session.role,
+              deleteReason: reason,
+              originalStatus: rec.status,
+            },
+            statusHistory: [entry, ...(rec.statusHistory || [])].slice(0, 25),
+          };
+        });
+
+        writeApplications(nextRecords);
+        return { updatedCount, skippedCount };
+      });
+
+      await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+        actorEmail: session.email,
+        actorRole: session.role,
+        actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+        actionType: 'bulk_action',
+        targetType: 'application',
+        targetId: `bulk_${ids.length}`,
+        summaryAr:
+          action === 'status_update'
+            ? `تحديث جماعي لحالة ${outcome.updatedCount} طلب إلى «${APP_STATUS_LABELS_AR[targetStatus] || targetStatus}»`
+            : `نقل جماعي لـ ${outcome.updatedCount} طلب إلى سلة المحذوفات`,
+        ...(reason ? { note: reason } : {}),
+      });
+
+      res.json({
+        ok: true,
+        updatedCount: outcome.updatedCount,
+        skippedCount: outcome.skippedCount,
+      });
+    }
+  );
+
+  app.post(
+    '/api/admin/staff/revoke-audit',
+    requireAdminPermission('manageUsersAndRoles'),
+    async (req, res) => {
+      const session = (req as AdminRequest).adminSession!;
+      const revokedEmail = sanitizePlainText(req.body?.email, 160).toLowerCase();
+      const revokedRole = sanitizePlainText(req.body?.role, 40);
+      if (!revokedEmail || !revokedEmail.includes('@')) {
+        res.status(400).json({ ok: false, error: 'بريد الموظف غير صالح.' });
+        return;
+      }
+
+      const entry = await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH, {
+        actorEmail: session.email,
+        actorRole: session.role,
+        actorRoleAr: STAFF_ROLE_LABELS_AR[session.role],
+        actionType: 'staff_revoked',
+        targetType: 'staff',
+        targetId: revokedEmail,
+        summaryAr: `سحب صلاحيات الموظف (${revokedEmail}) مع الاحتفاظ الكامل بسجلاته التاريخية`,
+        ...(revokedRole ? { note: `الدور السابق: ${revokedRole}` } : {}),
+      });
+
+      res.status(201).json({ ok: true, entry });
+    }
+  );
 
   app.get('/api/admin/documents/:storedFileName', requireAdminPermission('viewApplications'), (req, res) => {
     const session = (req as AdminRequest).adminSession!;

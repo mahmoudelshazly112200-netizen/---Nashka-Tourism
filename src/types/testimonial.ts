@@ -1,3 +1,5 @@
+import { SoftDeleteMetadata } from './admin';
+
 export interface CustomerTestimonial {
   id: string;
   customerName: string;
@@ -8,6 +10,7 @@ export interface CustomerTestimonial {
   isVisible: boolean;
   consentConfirmed: boolean;
   isPreviewSample?: boolean;
+  softDelete?: SoftDeleteMetadata;
 }
 
 export interface TestimonialFormInput {

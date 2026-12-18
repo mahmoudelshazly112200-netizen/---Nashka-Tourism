@@ -2,11 +2,13 @@
  * Central Tracking & Analytics Configuration — NASHKA TOURISM
  *
  * Security & Environment Boundary:
- * - Client-safe identifiers MUST be provided via `VITE_*` variables in the runtime environment.
- * - Secret credentials (`META_ACCESS_TOKEN`) are NEVER imported or referenced in browser code;
+ * - Official single Meta Pixel ID (`571071882231100`) is enforced across all client & server code.
+ * - Any unauthorized/rogue Pixel ID is rejected so a second Meta data source can never initialize.
+ * - Secret credentials (`META_ACCESS_TOKEN`) NEVER appear in client configuration;
  *   they reside strictly on the Express server (`process.env.META_ACCESS_TOKEN`).
- * - Leave optional IDs empty (`""`) until real Meta / GA4 / GTM credentials are supplied.
  */
+
+export const APPROVED_META_PIXEL_ID = '571071882231100';
 
 interface ViteMetaEnv {
   VITE_META_PIXEL_ID?: string;
@@ -57,6 +59,12 @@ function sanitizeGa4MeasurementId(raw: string | undefined): string {
   return trimmed;
 }
 
+export function resolveApprovedMetaPixelId(rawCandidate?: string): string {
+  const candidate = String(rawCandidate || '').trim();
+  if (!candidate) return APPROVED_META_PIXEL_ID;
+  return candidate === APPROVED_META_PIXEL_ID ? APPROVED_META_PIXEL_ID : '';
+}
+
 export interface CentralTrackingConfig {
   readonly META_PIXEL_ID: string;
   readonly META_CAPI_ENABLED: boolean;
@@ -70,8 +78,8 @@ export interface CentralTrackingConfig {
 }
 
 export const TRACKING_CONFIG: CentralTrackingConfig = {
-  META_PIXEL_ID: (rawEnv.VITE_META_PIXEL_ID || '').trim(),
-  META_CAPI_ENABLED: parseBooleanFlag(rawEnv.VITE_META_CAPI_ENABLED, false),
+  META_PIXEL_ID: resolveApprovedMetaPixelId(rawEnv.VITE_META_PIXEL_ID),
+  META_CAPI_ENABLED: parseBooleanFlag(rawEnv.VITE_META_CAPI_ENABLED, true),
   META_TEST_EVENT_CODE: (rawEnv.VITE_META_TEST_EVENT_CODE || '').trim(),
   GA4_ENABLED: parseBooleanFlag(rawEnv.VITE_GA4_ENABLED, true),
   GA4_MEASUREMENT_ID: sanitizeGa4MeasurementId(rawEnv.VITE_GA4_MEASUREMENT_ID),
@@ -83,6 +91,10 @@ export const TRACKING_CONFIG: CentralTrackingConfig = {
 
 export function isValidMetaPixelId(pixelId: string): boolean {
   return /^\d{10,20}$/.test(pixelId.trim());
+}
+
+export function isApprovedMetaPixelId(pixelId: string): boolean {
+  return pixelId.trim() === APPROVED_META_PIXEL_ID;
 }
 
 export function isValidGa4MeasurementId(measurementId: string): boolean {
@@ -97,6 +109,7 @@ export interface TrackingConfigurationSummary {
   trackingEnabled: boolean;
   consentRequired: boolean;
   metaPixelConfigured: boolean;
+  metaPixelId: string;
   metaCapiEnabled: boolean;
   metaTestMode: boolean;
   ga4Enabled: boolean;
@@ -110,7 +123,8 @@ export function getTrackingConfigurationSummary(
   return {
     trackingEnabled: config.TRACKING_ENABLED,
     consentRequired: config.CONSENT_REQUIRED,
-    metaPixelConfigured: isValidMetaPixelId(config.META_PIXEL_ID),
+    metaPixelConfigured: isApprovedMetaPixelId(config.META_PIXEL_ID),
+    metaPixelId: config.META_PIXEL_ID,
     metaCapiEnabled: config.META_CAPI_ENABLED,
     metaTestMode: config.META_TEST_EVENT_CODE.length > 0,
     ga4Enabled: config.GA4_ENABLED,

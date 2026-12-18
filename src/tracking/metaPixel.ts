@@ -1,15 +1,22 @@
 /**
  * Meta Pixel Service — NASHKA TOURISM
  *
+ * - Enforces single official Meta Pixel ID (`571071882231100`).
+ * - Blocks Meta Pixel initialization & browser events on non-production origins
+ *   (localhost, *.run.app, Google AI Studio, staging/preview frames).
  * - Dynamically loads fbevents.js asynchronously (non-blocking) ONLY when
- *   TRACKING_ENABLED is true, META_PIXEL_ID is valid, and marketing consent is granted.
+ *   TRACKING_ENABLED is true, domain policy permits browser pixel, and marketing consent is granted.
  * - Prevents duplicate `fbq('init', pixelId)` across re-renders or React StrictMode.
  * - Deduplicates repeated event dispatches using `eventName:eventId`.
- * - Sends standard Meta events via `fbq('track', ...)` and custom events via `fbq('trackCustom', ...)`.
  */
 
-import { isValidMetaPixelId, TRACKING_CONFIG } from './config';
+import {
+  APPROVED_META_PIXEL_ID,
+  isApprovedMetaPixelId,
+  TRACKING_CONFIG,
+} from './config';
 import { isCategoryAllowed } from './consentManager';
+import { getBrowserTrackingPolicy } from './domainPolicy';
 import { TrackableEventName } from './events';
 import { sanitizeTrackingParams } from './piiGuard';
 
@@ -45,14 +52,16 @@ function detectDomMetaPixelId(): string {
   const noscriptEl = document.getElementById(META_PIXEL_NOSCRIPT_ID);
   const rawHtml = noscriptEl?.textContent || noscriptEl?.innerHTML || '';
   const match = rawHtml.match(/facebook\.com\/tr\?id=(\d{10,20})/i);
-  return match?.[1] || '';
+  const detected = match?.[1] || '';
+  return isApprovedMetaPixelId(detected) ? detected : '';
 }
 
 function resolveActivePixelId(): string {
   const configured = TRACKING_CONFIG.META_PIXEL_ID;
-  if (isValidMetaPixelId(configured)) return configured;
+  if (isApprovedMetaPixelId(configured)) return configured;
   const fromDom = detectDomMetaPixelId();
-  return isValidMetaPixelId(fromDom) ? fromDom : '';
+  if (isApprovedMetaPixelId(fromDom)) return fromDom;
+  return configured ? '' : APPROVED_META_PIXEL_ID;
 }
 
 function getInitializedSet(): Set<string> {
@@ -102,7 +111,9 @@ function injectMetaPixelScript(): void {
   if (typeof document === 'undefined') return;
   if (document.getElementById(META_PIXEL_SCRIPT_ID)) return;
 
-  const existing = document.querySelector('script[src*="connect.facebook.net/"][src*="fbevents.js"]');
+  const existing = document.querySelector(
+    'script[src*="connect.facebook.net/"][src*="fbevents.js"]'
+  );
   if (existing) return;
 
   const script = document.createElement('script');
@@ -120,10 +131,11 @@ function injectMetaPixelScript(): void {
 export function initMetaPixel(): boolean {
   if (typeof window === 'undefined') return false;
   if (!TRACKING_CONFIG.TRACKING_ENABLED) return false;
+  if (!getBrowserTrackingPolicy().allowBrowserPixel) return false;
   if (!isCategoryAllowed('marketing')) return false;
 
   const pixelId = resolveActivePixelId();
-  if (!pixelId) return false;
+  if (!isApprovedMetaPixelId(pixelId)) return false;
 
   const fbq = ensureFbqStub();
   if (!fbq) return false;
@@ -155,10 +167,11 @@ export function trackMetaPixelEvent(params: {
 }): boolean {
   if (typeof window === 'undefined') return false;
   if (!TRACKING_CONFIG.TRACKING_ENABLED) return false;
+  if (!getBrowserTrackingPolicy().allowBrowserPixel) return false;
   if (!isCategoryAllowed('marketing')) return false;
 
   const pixelId = resolveActivePixelId();
-  if (!pixelId) return false;
+  if (!isApprovedMetaPixelId(pixelId)) return false;
 
   const dedupeKey = `${params.eventName}:${params.eventId}`;
   if (dispatchedPixelKeys.has(dedupeKey)) {
@@ -185,11 +198,19 @@ export function trackMetaPixelEvent(params: {
 export function readFbpCookie(): string | undefined {
   if (typeof document === 'undefined' || !document.cookie) return undefined;
   const match = /(?:^|;\s*)_fbp=([^;]+)/.exec(document.cookie);
-  return match ? decodeURIComponent(match[1]) : undefined;
+  const raw = match ? decodeURIComponent(match[1]).trim() : '';
+  return /^fb\.\d+\.\d+\.\d+$/i.test(raw) ? raw : undefined;
 }
 
 export function isMetaPixelInitialized(): boolean {
   if (typeof window === 'undefined') return false;
   const pixelId = resolveActivePixelId();
-  return Boolean(pixelId && getInitializedSet().has(pixelId));
+  return Boolean(isApprovedMetaPixelId(pixelId) && getInitializedSet().has(pixelId));
+}
+
+export function resetMetaPixelForTesting(): void {
+  dispatchedPixelKeys.clear();
+  if (typeof window !== 'undefined') {
+    window.__nashkaMetaPixelInitializedIds = new Set<string>();
+  }
 }

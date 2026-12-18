@@ -46,6 +46,17 @@
     </script>
     <script id="nashka-gtm-script">
       (function (w, d, s, l, i) {
+        var host = (w.location && w.location.hostname ? w.location.hostname : '').toLowerCase();
+        var isProdHost = host === 'sauditouristvisa.online' || host === 'www.sauditouristvisa.online';
+        var isFramed = false;
+        try {
+          isFramed = w.self !== w.top;
+        } catch (e) {
+          isFramed = true;
+        }
+        if (!isProdHost || isFramed) {
+          return;
+        }
         w[l] = w[l] || [];
         w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
         w.__nashkaGtmInitializedIds = w.__nashkaGtmInitializedIds || new Set();

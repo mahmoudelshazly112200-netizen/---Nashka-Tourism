@@ -49,6 +49,7 @@ const BANNED_PII_KEYS = new Set([
   'data_url',
   'access_token',
   'token',
+  'fbclid',
 ]);
 
 export const ALLOWED_EVENT_PARAM_KEYS = new Set([
@@ -76,6 +77,10 @@ export const ALLOWED_EVENT_PARAM_KEYS = new Set([
   'utm_campaign',
   'utm_content',
   'utm_term',
+  'campaign_id',
+  'adset_id',
+  'ad_id',
+  'placement',
   'service_line',
   'market',
 ]);
@@ -84,6 +89,22 @@ const EMAIL_PATTERN = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
 const PHONE_DIGITS_PATTERN = /(?:\+?\d[\d\s\-()]{7,}\d)/;
 const REFERENCE_ID_PATTERN = /NSK-\d{4}-\d{4,}/i;
 const DATA_URL_PATTERN = /^data:[a-z0-9/+.-]+;base64,/i;
+const META_NUMERIC_AD_ID_KEYS = new Set(['campaign_id', 'adset_id', 'ad_id']);
+
+function isLikelyPhoneNumber(trimmed: string): boolean {
+  const compact = trimmed.replace(/[\s\-()]/g, '');
+  // Explicit international prefix (+ / 00) or 9-12 digit local mobile numbers (e.g. 01XXXXXXXXX, 201XXXXXXXXX)
+  if (/^\+?\d{9,15}$/.test(compact)) {
+    if (trimmed.startsWith('+') || compact.startsWith('00') || compact.startsWith('01')) {
+      return true;
+    }
+    if (compact.length >= 9 && compact.length <= 13) {
+      return true;
+    }
+  }
+  const digitCount = trimmed.replace(/[^\d]/g, '').length;
+  return digitCount >= 9 && digitCount <= 13 && PHONE_DIGITS_PATTERN.test(trimmed);
+}
 
 export function isLikelyPiiString(value: string): boolean {
   const trimmed = value.trim();
@@ -91,8 +112,7 @@ export function isLikelyPiiString(value: string): boolean {
   if (DATA_URL_PATTERN.test(trimmed)) return true;
   if (EMAIL_PATTERN.test(trimmed)) return true;
   if (REFERENCE_ID_PATTERN.test(trimmed)) return true;
-  const digitCount = trimmed.replace(/[^\d]/g, '').length;
-  if (digitCount >= 9 && PHONE_DIGITS_PATTERN.test(trimmed)) return true;
+  if (isLikelyPhoneNumber(trimmed)) return true;
   return false;
 }
 
@@ -117,6 +137,14 @@ export function sanitizeTrackingParams(
     }
 
     if (typeof val === 'string') {
+      if (META_NUMERIC_AD_ID_KEYS.has(key)) {
+        const cleanedAdId = sanitizeAdIdentifierValue(val);
+        if (cleanedAdId) {
+          safe[key] = cleanedAdId;
+        }
+        continue;
+      }
+
       const cleaned = val.trim().slice(0, 140);
       if (!cleaned || isLikelyPiiString(cleaned)) {
         continue;
@@ -149,4 +177,25 @@ export function sanitizeUtmValue(raw: string | null | undefined, maxLength = 120
   // Strip control characters and angle brackets
   const cleaned = trimmed.replace(/[\u0000-\u001F\u007F<>]/g, '');
   return cleaned || undefined;
+}
+
+export function sanitizeAdIdentifierValue(
+  raw: string | null | undefined,
+  maxLength = 120
+): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim().slice(0, maxLength);
+  if (!trimmed) return undefined;
+  if (DATA_URL_PATTERN.test(trimmed) || EMAIL_PATTERN.test(trimmed) || REFERENCE_ID_PATTERN.test(trimmed)) {
+    return undefined;
+  }
+  // Block likely local Egyptian phone numbers (01xxxxxxxxx or +201xxxxxxxxx) masquerading as ad IDs
+  const compact = trimmed.replace(/[\s\-()]/g, '');
+  if (/^(\+?20|0020)?0?1[0125]\d{8}$/.test(compact)) {
+    return undefined;
+  }
+  if (!/^[a-zA-Z0-9_.\-:]+$/.test(trimmed)) {
+    return undefined;
+  }
+  return trimmed;
 }

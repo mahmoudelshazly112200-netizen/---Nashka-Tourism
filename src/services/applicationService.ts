@@ -1,6 +1,7 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   limit,
@@ -23,8 +24,12 @@ import {
   AdminApplicationRecord,
   AdminCustomerSummary,
   AdminDocumentItem,
+  AdminRole,
+  AdminTrashItem,
   ApplicationApplicantItem,
   ApplicationHistoryEntry,
+  ApplicationPaymentInfo,
+  ApplicationQualificationInfo,
   ApplicationRecordStatus,
   AssignableStaffRole,
   AuditActionType,
@@ -32,8 +37,11 @@ import {
   DataQualityReport,
   DocumentVerificationStatus,
   IntegrationServiceStatus,
+  PaymentConfirmationSource,
   ProgressiveLeadRecord,
+  SoftDeleteMetadata,
   StaffDirectoryEntry,
+  TrashRecordType,
   WhatsappConfirmationState,
 } from '../types/admin';
 import {
@@ -47,6 +55,7 @@ import {
 import { calculateTotalVisaPrice, getApplicationStatusLabel } from '../utils/formatters';
 import { computeStaffKey, computeTrackingKey } from '../utils/trackingHash';
 import { isCategoryAllowed } from '../tracking/consentManager';
+import { readFbpCookie } from '../tracking/metaPixel';
 import { getAttributionSnapshot } from '../tracking/utmAttribution';
 
 // Blueprint-synchronized volumetric & regex constraints (firebase-blueprint.json)
@@ -97,12 +106,15 @@ interface FirestoreApplicationDoc {
   photoDoc: FirestoreDocumentMap;
   statusHistory?: ApplicationHistoryEntry[];
   whatsappConfirmation?: WhatsappConfirmationState;
+  qualification?: ApplicationQualificationInfo;
+  payment?: ApplicationPaymentInfo;
   internalNotes?: string;
   assignedToEmail?: string;
   assignedToNameAr?: string;
   biometricsAppointmentDate?: string;
   biometricsCenter?: string;
   applicants?: ApplicationApplicantItem[];
+  softDelete?: SoftDeleteMetadata;
   createdAtIso: string;
 }
 
@@ -137,7 +149,11 @@ function sanitizeWhatsappConfirmation(
 }
 
 function mapFirestoreDocToAdminRecord(raw: FirestoreApplicationDoc): AdminApplicationRecord {
-  const docs: AdminDocumentItem[] = [raw.passportDoc, raw.photoDoc].filter(Boolean);
+  const rawDocs: Array<FirestoreDocumentMap & { softDelete?: SoftDeleteMetadata }> = [
+    raw.passportDoc,
+    raw.photoDoc,
+  ].filter(Boolean);
+  const docs: AdminDocumentItem[] = rawDocs.filter((d) => !d.softDelete);
   return {
     id: raw.id,
     referenceId: raw.referenceId,
@@ -156,12 +172,15 @@ function mapFirestoreDocToAdminRecord(raw: FirestoreApplicationDoc): AdminApplic
     documents: docs,
     statusHistory: Array.isArray(raw.statusHistory) ? raw.statusHistory : [],
     ...(raw.whatsappConfirmation ? { whatsappConfirmation: raw.whatsappConfirmation } : {}),
+    ...(raw.qualification ? { qualification: raw.qualification } : {}),
+    ...(raw.payment ? { payment: raw.payment } : {}),
     ...(raw.internalNotes ? { internalNotes: raw.internalNotes } : {}),
     ...(raw.assignedToEmail ? { assignedToEmail: raw.assignedToEmail } : {}),
     ...(raw.assignedToNameAr ? { assignedToNameAr: raw.assignedToNameAr } : {}),
     ...(raw.biometricsAppointmentDate ? { biometricsAppointmentDate: raw.biometricsAppointmentDate } : {}),
     ...(raw.biometricsCenter ? { biometricsCenter: raw.biometricsCenter } : {}),
     ...(Array.isArray(raw.applicants) ? { applicants: raw.applicants } : {}),
+    ...(raw.softDelete ? { softDelete: raw.softDelete } : {}),
     createdAt: raw.createdAtIso,
     source: 'cloud_firestore',
   };
@@ -325,13 +344,15 @@ function sanitizeDocumentMap(
 }
 
 function getConsentedAttributionSnapshot() {
-  if (!isCategoryAllowed('marketing') && !isCategoryAllowed('analytics')) {
+  const analyticsAllowed = isCategoryAllowed('analytics');
+  const marketingAllowed = isCategoryAllowed('marketing');
+  if (!marketingAllowed && !analyticsAllowed) {
     return undefined;
   }
   const { firstTouch, lastTouch } = getAttributionSnapshot();
   if (!firstTouch && !lastTouch) return undefined;
 
-  const stripFbclidForFirstParty = (t: typeof firstTouch) =>
+  const sanitizeTouchForServer = (t: typeof firstTouch) =>
     t
       ? {
           ...(t.utm_source ? { utm_source: t.utm_source } : {}),
@@ -339,6 +360,12 @@ function getConsentedAttributionSnapshot() {
           ...(t.utm_campaign ? { utm_campaign: t.utm_campaign } : {}),
           ...(t.utm_content ? { utm_content: t.utm_content } : {}),
           ...(t.utm_term ? { utm_term: t.utm_term } : {}),
+          ...(t.campaign_id ? { campaign_id: t.campaign_id } : {}),
+          ...(t.adset_id ? { adset_id: t.adset_id } : {}),
+          ...(t.ad_id ? { ad_id: t.ad_id } : {}),
+          ...(t.placement ? { placement: t.placement } : {}),
+          ...(marketingAllowed && t.fbclid ? { fbclid: t.fbclid } : {}),
+          ...(marketingAllowed && t.fbc ? { fbc: t.fbc } : {}),
           ...(t.landingPath ? { landingPath: t.landingPath } : {}),
           ...(t.referrerHost ? { referrerHost: t.referrerHost } : {}),
           capturedAtIso: t.capturedAtIso,
@@ -346,8 +373,24 @@ function getConsentedAttributionSnapshot() {
       : undefined;
 
   return {
-    firstTouch: stripFbclidForFirstParty(firstTouch),
-    lastTouch: stripFbclidForFirstParty(lastTouch),
+    firstTouch: sanitizeTouchForServer(firstTouch),
+    lastTouch: sanitizeTouchForServer(lastTouch),
+  };
+}
+
+function getConsentedTrackingContextPayload() {
+  const marketingConsent = isCategoryAllowed('marketing');
+  const attribution = getAttributionSnapshot();
+  const eventSourceUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}${window.location.pathname}`
+      : undefined;
+
+  return {
+    marketingConsent,
+    ...(marketingConsent && readFbpCookie() ? { fbp: readFbpCookie() } : {}),
+    ...(marketingConsent && attribution.fbc ? { fbc: attribution.fbc } : {}),
+    ...(eventSourceUrl ? { eventSourceUrl } : {}),
   };
 }
 
@@ -357,6 +400,7 @@ export async function saveProgressiveLead(params: {
   phoneNumber: string;
   nationality: string;
   currentProfession: string;
+  websiteHoneypot?: string;
 }): Promise<void> {
   try {
     const safeAttribution = getConsentedAttributionSnapshot();
@@ -374,6 +418,7 @@ export async function saveProgressiveLead(params: {
         currentProfession: params.currentProfession
           .trim()
           .slice(0, BLUEPRINT_LIMITS.professionMax),
+        ...(params.websiteHoneypot ? { website: params.websiteHoneypot } : {}),
         ...(safeAttribution ? { attribution: safeAttribution } : {}),
       }),
     });
@@ -522,7 +567,8 @@ export async function fetchVerifiedOrderReceipt(
 export async function submitVisaApplication(
   formData: VisaApplicationFormData,
   progressiveLeadSessionId?: string,
-  clientSubmissionId?: string
+  clientSubmissionId?: string,
+  websiteHoneypot?: string
 ): Promise<SubmissionOutcome> {
   const totalEgp = calculateTotalVisaPrice(formData.applicantsCount);
 
@@ -547,6 +593,9 @@ export async function submitVisaApplication(
     payload.append('bankStatementStatus', effectiveBankStatus);
     payload.append('explanatoryNotes', safeNotes);
     payload.append('dataUsageConsent', String(formData.dataUsageConsent));
+    if (websiteHoneypot) {
+      payload.append('website', websiteHoneypot);
+    }
     if (progressiveLeadSessionId) {
       payload.append('progressiveLeadSessionId', progressiveLeadSessionId);
     }
@@ -565,6 +614,7 @@ export async function submitVisaApplication(
     if (consentedAttribution) {
       payload.append('attribution', JSON.stringify(consentedAttribution));
     }
+    payload.append('trackingContext', JSON.stringify(getConsentedTrackingContextPayload()));
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 30000);
@@ -780,8 +830,16 @@ export async function queryApplicationTracking(
         photoVerificationStatus: string;
         passportReplacementReason?: string;
         photoReplacementReason?: string;
+        isTrashed?: boolean;
         createdAtIso: string;
       };
+
+      if (data.isTrashed === true) {
+        return {
+          ok: false,
+          error: 'لم يتم العثور على طلب مطابق لرقم المرجع ورقم الهاتف المدخلين',
+        };
+      }
 
       return {
         ok: true,
@@ -887,6 +945,7 @@ export function subscribeToAdminApplications(
     (snapshot) => {
       const mapped = snapshot.docs
         .map((docSnap) => mapFirestoreDocToAdminRecord(docSnap.data() as FirestoreApplicationDoc))
+        .filter((rec) => !rec.softDelete)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       onRecords(mapped);
     },
@@ -1240,6 +1299,157 @@ export async function retryAdminWhatsappConfirmation(
   };
 }
 
+function stripUndefinedFields<T extends Record<string, unknown>>(obj: T): T {
+  const clean: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) {
+      clean[k] = v;
+    }
+  }
+  return clean as T;
+}
+
+export async function qualifyAdminApplication(
+  record: AdminApplicationRecord,
+  idToken: string | null,
+  options?: { note?: string; retryCapiOnly?: boolean }
+): Promise<{
+  qualification: ApplicationQualificationInfo;
+  statusHistory: ApplicationHistoryEntry[];
+  alreadyQualified: boolean;
+}> {
+  if (!idToken) {
+    throw new Error('يرجى تسجيل الدخول بحساب الإدارة المعتمد لتأهيل العميل');
+  }
+
+  const cleanNote = options?.note?.trim().slice(0, 500) || '';
+  const response = await fetch(
+    `/api/admin/applications/${encodeURIComponent(record.id)}/qualify`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({
+        ...(cleanNote ? { note: cleanNote } : {}),
+        ...(options?.retryCapiOnly ? { retryCapiOnly: true } : {}),
+      }),
+    }
+  );
+
+  const body = (await response.json()) as {
+    ok?: boolean;
+    alreadyQualified?: boolean;
+    qualification?: ApplicationQualificationInfo;
+    application?: AdminApplicationRecord;
+    error?: string;
+  };
+
+  if (!response.ok || !body.ok || !body.qualification) {
+    throw new Error(body.error || 'تعذر تنفيذ تأهيل العميل مبيعياً على الخادم');
+  }
+
+  const nextHistory = sanitizeHistoryEntries(
+    Array.isArray(body.application?.statusHistory)
+      ? body.application!.statusHistory!
+      : record.statusHistory || []
+  );
+
+  if (!body.alreadyQualified && record.source === 'cloud_firestore') {
+    const appPath = `applications/${record.id}`;
+    try {
+      await updateDoc(doc(db, 'applications', record.id), {
+        qualification: stripUndefinedFields({ ...body.qualification }),
+        statusHistory: nextHistory,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, appPath);
+    }
+  }
+
+  return {
+    qualification: body.qualification,
+    statusHistory: nextHistory,
+    alreadyQualified: Boolean(body.alreadyQualified),
+  };
+}
+
+export async function confirmAdminApplicationPayment(
+  record: AdminApplicationRecord,
+  idToken: string | null,
+  payload: {
+    paidAmountEgp: number;
+    paymentSource: PaymentConfirmationSource;
+    paymentReference: string;
+    retryCapiOnly?: boolean;
+  }
+): Promise<{
+  payment: ApplicationPaymentInfo;
+  statusHistory: ApplicationHistoryEntry[];
+  alreadyConfirmed: boolean;
+}> {
+  if (!idToken) {
+    throw new Error('يرجى تسجيل الدخول بحساب الإدارة المعتمد لتأكيد السداد');
+  }
+
+  const response = await fetch(
+    `/api/admin/applications/${encodeURIComponent(record.id)}/confirm-payment`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({
+        paidAmountEgp: payload.paidAmountEgp,
+        currency: 'EGP',
+        paymentSource: payload.paymentSource,
+        paymentReference: payload.paymentReference.trim(),
+        ...(payload.retryCapiOnly ? { retryCapiOnly: true } : {}),
+      }),
+    }
+  );
+
+  const body = (await response.json()) as {
+    ok?: boolean;
+    alreadyConfirmed?: boolean;
+    payment?: ApplicationPaymentInfo;
+    application?: AdminApplicationRecord;
+    error?: string;
+  };
+
+  if (!response.ok || !body.ok || !body.payment) {
+    throw new Error(body.error || 'تعذر تأكيد السداد على الخادم');
+  }
+
+  const nextHistory = sanitizeHistoryEntries(
+    Array.isArray(body.application?.statusHistory)
+      ? body.application!.statusHistory!
+      : record.statusHistory || []
+  );
+
+  if (!body.alreadyConfirmed && record.source === 'cloud_firestore') {
+    const appPath = `applications/${record.id}`;
+    try {
+      await updateDoc(doc(db, 'applications', record.id), {
+        payment: stripUndefinedFields({ ...body.payment }),
+        statusHistory: nextHistory,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, appPath);
+    }
+  }
+
+  return {
+    payment: body.payment,
+    statusHistory: nextHistory,
+    alreadyConfirmed: Boolean(body.alreadyConfirmed),
+  };
+}
+
 export async function fetchProtectedAdminDocumentBlob(
   appId: string,
   docType: 'passport' | 'personal_photo',
@@ -1539,4 +1749,631 @@ export async function fetchAdminDataDiagnostics(
     throw new Error('تقرير فحص جودة البيانات غير مكتمل');
   }
   return body.report;
+}
+
+export interface AdminTrackingDiagnosticsReport {
+  tracking: {
+    capiEnabled: boolean;
+    pixelConfigured: boolean;
+    pixelId: string;
+    tokenConfigured: boolean;
+    testModeActive: boolean;
+    environmentMode: 'production' | 'sandbox_test' | 'blocked';
+    graphApiVersion: string;
+  };
+  diagnostics: {
+    checkedAtIso: string;
+    graphApiVersion: string;
+    pixelId: string;
+    capiEnabled: boolean;
+    tokenConfigured: boolean;
+    testModeActive: boolean;
+    pixelVerified: boolean;
+    pixelName?: string;
+    pixelUnavailable?: boolean;
+    pixelLastFiredTime?: string;
+    tokenValid?: boolean;
+    tokenType?: string;
+    tokenAppId?: string;
+    tokenExpiresAtIso?: string;
+    scopes?: string[];
+    permissions?: Array<{ permission: string; status: string }>;
+    errorHttpStatus?: number;
+    errorCode?: number;
+    errorSubcode?: number;
+    errorType?: string;
+    errorMessage?: string;
+    fbtraceId?: string;
+    storeSummary: {
+      dbEngine: 'sqlite';
+      dbPathName: string;
+      total: number;
+      sent: number;
+      retryScheduled: number;
+      failed: number;
+      processing: number;
+      recent: Array<{
+        dedupeKey: string;
+        eventName: string;
+        eventId: string;
+        orderReferenceId: string | null;
+        mode: string;
+        status: string;
+        attempts: number;
+        httpStatus: number | null;
+        metaErrorCode: number | null;
+        metaErrorSubcode: number | null;
+        metaErrorMessage: string | null;
+        fbtraceId: string | null;
+        skippedReason: string | null;
+        updatedAtIso: string;
+      }>;
+    };
+  };
+}
+
+export async function fetchAdminTrackingDiagnostics(
+  idToken: string | null
+): Promise<AdminTrackingDiagnosticsReport | null> {
+  if (!idToken) return null;
+  try {
+    const response = await fetch('/api/admin/tracking/diagnostics', {
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+      },
+      cache: 'no-store',
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { ok?: boolean } & Partial<AdminTrackingDiagnosticsReport>;
+    if (!body.ok || !body.tracking || !body.diagnostics) return null;
+    return {
+      tracking: body.tracking,
+      diagnostics: body.diagnostics,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchAdminTrashItems(idToken: string | null): Promise<AdminTrashItem[]> {
+  if (!idToken) return [];
+  const response = await fetch('/api/admin/trash', {
+    headers: { Authorization: `Bearer ${idToken}` },
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    throw new Error('تعذر تحميل سلة المحذوفات من الخادم');
+  }
+  const body = (await response.json()) as { ok?: boolean; items?: AdminTrashItem[] };
+  return body.ok && Array.isArray(body.items) ? body.items : [];
+}
+
+export function subscribeToTrashedCloudApplications(
+  onItems: (items: AdminTrashItem[]) => void
+): Unsubscribe {
+  const appsQuery = query(
+    collection(db, 'applications'),
+    where('adminOwnerEmail', '==', BOOTSTRAPPED_SUPER_ADMIN_EMAIL),
+    limit(250)
+  );
+
+  return onSnapshot(
+    appsQuery,
+    (snapshot) => {
+      const items: AdminTrashItem[] = [];
+      for (const docSnap of snapshot.docs) {
+        const raw = docSnap.data() as FirestoreApplicationDoc;
+        if (raw.softDelete) {
+          const isPaid = raw.payment?.status === 'confirmed';
+          const isIssued = raw.status === ApplicationRecordStatus.VISA_ISSUED;
+          items.push({
+            id: `cloud_app:${raw.id}`,
+            recordType: 'application',
+            recordId: raw.id,
+            referenceId: raw.referenceId,
+            displayName: raw.fullName,
+            subtitleAr: `طلب تأشيرة · ${raw.applicantsCount} فرد · ${getApplicationStatusLabel(raw.status)}`,
+            amountEgp: raw.totalAmountEgp,
+            deletedAtIso: raw.softDelete.deletedAtIso,
+            deletedByEmail: raw.softDelete.deletedByEmail,
+            deletedByRole: raw.softDelete.deletedByRole,
+            deletedByRoleAr: raw.softDelete.deletedByRole,
+            deleteReason: raw.softDelete.deleteReason,
+            canPurge: !isPaid && !isIssued,
+            ...(isPaid
+              ? { purgeBlockedReasonAr: 'لا يُسمح بالحذف النهائي لطلب يحمل سداداً مؤكداً.' }
+              : isIssued
+              ? { purgeBlockedReasonAr: 'لا يُسمح بالحذف النهائي لطلب صدرت تأشيرته.' }
+              : {}),
+            source: 'cloud_firestore',
+          });
+        } else {
+          const rawDocs = [raw.passportDoc, raw.photoDoc] as Array<
+            (FirestoreDocumentMap & { softDelete?: SoftDeleteMetadata }) | undefined
+          >;
+          for (const d of rawDocs) {
+            if (d?.softDelete) {
+              items.push({
+                id: `cloud_doc:${d.id}`,
+                recordType: 'document',
+                recordId: d.id,
+                parentApplicationId: raw.id,
+                referenceId: raw.referenceId,
+                displayName: `${d.labelAr} — ${raw.fullName}`,
+                subtitleAr: `مستند مرفق (${d.fileName}) · طلب ${raw.referenceId}`,
+                deletedAtIso: d.softDelete.deletedAtIso,
+                deletedByEmail: d.softDelete.deletedByEmail,
+                deletedByRole: d.softDelete.deletedByRole,
+                deletedByRoleAr: d.softDelete.deletedByRole,
+                deleteReason: d.softDelete.deleteReason,
+                canPurge: false,
+                purgeBlockedReasonAr:
+                  'مستند مرتبط بطلب قائم؛ يمكن استعادته أو نقل الطلب بالكامل للمحذوفات.',
+                source: 'cloud_firestore',
+              });
+            }
+          }
+        }
+      }
+      onItems(items);
+    },
+    () => {
+      // Non-fatal fallback; trash page merges available sources
+    }
+  );
+}
+
+export async function softDeleteAdminRecord(params: {
+  recordType: TrashRecordType;
+  recordId: string;
+  parentApplicationId?: string;
+  reason: string;
+  applicationRecord?: AdminApplicationRecord;
+  customerSnapshot?: AdminCustomerSummary;
+  actorEmail: string;
+  actorRole: string;
+  actorRoleAr: string;
+  idToken: string | null;
+}): Promise<void> {
+  if (!params.idToken) {
+    throw new Error('يرجى تسجيل الدخول بحساب الإدارة المعتمد.');
+  }
+  const cleanReason = params.reason.trim().slice(0, 300);
+  if (cleanReason.length < 4) {
+    throw new Error('يرجى كتابة سبب واضح لا يقل عن 4 أحرف قبل النقل لسلة المحذوفات.');
+  }
+
+  const sdMeta: SoftDeleteMetadata = {
+    deletedAtIso: new Date().toISOString().slice(0, 35),
+    deletedByEmail: params.actorEmail.slice(0, 160),
+    deletedByRole: params.actorRole.slice(0, 40),
+    deleteReason: cleanReason,
+    ...(params.applicationRecord?.status
+      ? { originalStatus: params.applicationRecord.status }
+      : {}),
+  };
+
+  if (params.recordType === 'application' && params.applicationRecord?.source === 'cloud_firestore') {
+    const rec = params.applicationRecord;
+    const trackingKey = rec.trackingKey || computeTrackingKey(rec.referenceId, rec.phoneNumber);
+    const historyEntry: ApplicationHistoryEntry = {
+      id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      timestampIso: sdMeta.deletedAtIso,
+      actorEmail: params.actorEmail.slice(0, 120),
+      actorRoleAr: params.actorRoleAr.slice(0, 60),
+      actionType: 'soft_delete',
+      summaryAr: 'نقل الطلب إلى سلة المحذوفات',
+      note: cleanReason,
+    };
+    const nextHistory = sanitizeHistoryEntries([historyEntry, ...(rec.statusHistory || [])]);
+    try {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'applications', rec.id), {
+        softDelete: sdMeta,
+        statusHistory: nextHistory,
+        updatedAt: serverTimestamp(),
+      });
+      batch.update(doc(db, 'applicationTracking', trackingKey), {
+        isTrashed: true,
+        updatedAt: serverTimestamp(),
+      });
+      await batch.commit();
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `applications/${rec.id}`);
+    }
+  } else if (
+    params.recordType === 'document' &&
+    params.applicationRecord?.source === 'cloud_firestore'
+  ) {
+    const rec = params.applicationRecord;
+    const targetDoc = rec.documents.find((d) => d.id === params.recordId);
+    if (targetDoc) {
+      const fieldName = targetDoc.type === 'passport' ? 'passportDoc' : 'photoDoc';
+      const historyEntry: ApplicationHistoryEntry = {
+        id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        timestampIso: sdMeta.deletedAtIso,
+        actorEmail: params.actorEmail.slice(0, 120),
+        actorRoleAr: params.actorRoleAr.slice(0, 60),
+        actionType: 'soft_delete',
+        summaryAr: `نقل ${targetDoc.labelAr} إلى سلة المحذوفات`,
+        note: cleanReason,
+      };
+      const nextHistory = sanitizeHistoryEntries([historyEntry, ...(rec.statusHistory || [])]);
+      try {
+        await updateDoc(doc(db, 'applications', rec.id), {
+          [fieldName]: {
+            ...sanitizeDocumentMap(targetDoc, targetDoc.type),
+            softDelete: { ...sdMeta, originalStatus: targetDoc.verificationStatus },
+          },
+          statusHistory: nextHistory,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `applications/${rec.id}`);
+      }
+    }
+  }
+
+  const response = await fetch('/api/admin/trash/soft-delete', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${params.idToken}`,
+    },
+    body: JSON.stringify({
+      recordType: params.recordType,
+      recordId: params.recordId,
+      ...(params.parentApplicationId ? { parentApplicationId: params.parentApplicationId } : {}),
+      reason: cleanReason,
+      ...(params.customerSnapshot
+        ? {
+            customerSnapshot: {
+              fullName: params.customerSnapshot.fullName,
+              phoneNumber: params.customerSnapshot.phoneNumber,
+              nationality: params.customerSnapshot.nationality,
+              currentProfession: params.customerSnapshot.currentProfession,
+              applicationsCount: params.customerSnapshot.applicationsCount,
+              totalSpentEgp: params.customerSnapshot.totalSpentEgp,
+              latestReferenceId: params.customerSnapshot.latestReferenceId,
+            },
+          }
+        : {}),
+    }),
+  });
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    // Ignore 404 only when cloud_firestore record did not mirror locally
+    if (
+      !(
+        response.status === 404 &&
+        (params.recordType === 'application' || params.recordType === 'document') &&
+        params.applicationRecord?.source === 'cloud_firestore'
+      )
+    ) {
+      throw new Error(body.error || 'تعذر نقل السجل إلى سلة المحذوفات');
+    }
+  }
+}
+
+export async function restoreAdminTrashItem(params: {
+  item: AdminTrashItem;
+  idToken: string | null;
+  actorEmail: string;
+  actorRoleAr: string;
+}): Promise<void> {
+  if (!params.idToken) {
+    throw new Error('يرجى تسجيل الدخول بحساب الإدارة المعتمد.');
+  }
+
+  if (params.item.recordType === 'application' && params.item.source === 'cloud_firestore') {
+    try {
+      const appSnap = await getDoc(doc(db, 'applications', params.item.recordId));
+      if (appSnap.exists()) {
+        const raw = appSnap.data() as FirestoreApplicationDoc;
+        const trackingKey = raw.trackingKey || computeTrackingKey(raw.referenceId, raw.phoneNumber);
+        const batch = writeBatch(db);
+        batch.update(doc(db, 'applications', params.item.recordId), {
+          softDelete: deleteField(),
+          updatedAt: serverTimestamp(),
+        });
+        batch.update(doc(db, 'applicationTracking', trackingKey), {
+          isTrashed: false,
+          updatedAt: serverTimestamp(),
+        });
+        await batch.commit();
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `applications/${params.item.recordId}`);
+    }
+  } else if (
+    params.item.recordType === 'document' &&
+    params.item.source === 'cloud_firestore' &&
+    params.item.parentApplicationId
+  ) {
+    try {
+      const appSnap = await getDoc(doc(db, 'applications', params.item.parentApplicationId));
+      if (appSnap.exists()) {
+        const raw = appSnap.data() as FirestoreApplicationDoc & {
+          passportDoc?: FirestoreDocumentMap & { softDelete?: SoftDeleteMetadata };
+          photoDoc?: FirestoreDocumentMap & { softDelete?: SoftDeleteMetadata };
+        };
+        if (raw.passportDoc?.id === params.item.recordId) {
+          const { softDelete: _ignored, ...restPassport } = raw.passportDoc;
+          await updateDoc(doc(db, 'applications', params.item.parentApplicationId), {
+            passportDoc: restPassport,
+            updatedAt: serverTimestamp(),
+          });
+        } else if (raw.photoDoc?.id === params.item.recordId) {
+          const { softDelete: _ignored, ...restPhoto } = raw.photoDoc;
+          await updateDoc(doc(db, 'applications', params.item.parentApplicationId), {
+            photoDoc: restPhoto,
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+    } catch (err) {
+      handleFirestoreError(
+        err,
+        OperationType.UPDATE,
+        `applications/${params.item.parentApplicationId}`
+      );
+    }
+  }
+
+  const response = await fetch(
+    `/api/admin/trash/${encodeURIComponent(params.item.recordType)}/${encodeURIComponent(
+      params.item.recordId
+    )}/restore`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${params.idToken}`,
+      },
+      body: JSON.stringify({
+        ...(params.item.parentApplicationId
+          ? { parentApplicationId: params.item.parentApplicationId }
+          : {}),
+      }),
+    }
+  );
+
+  if (!response.ok && !(response.status === 404 && params.item.source === 'cloud_firestore')) {
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error || 'تعذر استعادة السجل من سلة المحذوفات');
+  }
+
+  if (params.item.source === 'cloud_firestore') {
+    await recordAdminAuditEvent(params.idToken, {
+      actionType: 'restore_record',
+      targetType: params.item.recordType === 'application' ? 'application' : 'document',
+      targetId: params.item.recordId,
+      referenceId: params.item.referenceId,
+      summaryAr: `استعادة ${params.item.displayName} من سلة المحذوفات`,
+      actorEmail: params.actorEmail,
+      actorRoleAr: params.actorRoleAr,
+    });
+  }
+}
+
+export async function purgeAdminTrashItem(params: {
+  item: AdminTrashItem;
+  idToken: string | null;
+  actorEmail: string;
+  actorRoleAr: string;
+}): Promise<void> {
+  if (!params.idToken) {
+    throw new Error('يرجى تسجيل الدخول بحساب المدير العام.');
+  }
+
+  if (params.item.recordType === 'application' && params.item.source === 'cloud_firestore') {
+    try {
+      const appSnap = await getDoc(doc(db, 'applications', params.item.recordId));
+      if (appSnap.exists()) {
+        const raw = appSnap.data() as FirestoreApplicationDoc;
+        const trackingKey = raw.trackingKey || computeTrackingKey(raw.referenceId, raw.phoneNumber);
+        const batch = writeBatch(db);
+        batch.delete(doc(db, 'applications', params.item.recordId, 'attachments', 'passport'));
+        batch.delete(doc(db, 'applications', params.item.recordId, 'attachments', 'personal_photo'));
+        batch.delete(doc(db, 'applicationTracking', trackingKey));
+        batch.delete(doc(db, 'applications', params.item.recordId));
+        await batch.commit();
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `applications/${params.item.recordId}`);
+    }
+  }
+
+  const response = await fetch(
+    `/api/admin/trash/${encodeURIComponent(params.item.recordType)}/${encodeURIComponent(
+      params.item.recordId
+    )}/purge`,
+    {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${params.idToken}`,
+      },
+      body: JSON.stringify({
+        confirmPermanent: true,
+        ...(params.item.parentApplicationId
+          ? { parentApplicationId: params.item.parentApplicationId }
+          : {}),
+      }),
+    }
+  );
+
+  if (!response.ok && !(response.status === 404 && params.item.source === 'cloud_firestore')) {
+    const body = (await response.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error || 'تعذر تنفيذ الحذف النهائي للسجل');
+  }
+
+  if (params.item.source === 'cloud_firestore') {
+    await recordAdminAuditEvent(params.idToken, {
+      actionType: 'permanent_purge',
+      targetType: 'application',
+      targetId: params.item.recordId,
+      referenceId: params.item.referenceId,
+      summaryAr: `حذف نهائي دائم للسجل ${params.item.referenceId || params.item.displayName}`,
+      actorEmail: params.actorEmail,
+      actorRoleAr: params.actorRoleAr,
+    });
+  }
+}
+
+export async function bulkUpdateAdminApplications(params: {
+  records: AdminApplicationRecord[];
+  action: 'status_update' | 'soft_delete';
+  status?: ApplicationRecordStatus;
+  reason?: string;
+  actorEmail?: string;
+  actorRole?: string;
+  actorRoleAr?: string;
+  isSuperAdmin?: boolean;
+  idToken: string | null;
+}): Promise<{ updatedCount: number; skippedCount: number }> {
+  if (!params.idToken) {
+    throw new Error('يرجى تسجيل الدخول بحساب الإدارة المعتمد.');
+  }
+
+  const cleanReason = (params.reason || '').trim().slice(0, 300);
+  const nowIso = new Date().toISOString();
+  const cloudRecords = params.records.filter((r) => r.source === 'cloud_firestore');
+  let cloudUpdated = 0;
+  let cloudSkipped = 0;
+
+  if (cloudRecords.length > 0) {
+    const batch = writeBatch(db);
+    let batchWrites = 0;
+
+    for (const rec of cloudRecords) {
+      if (params.action === 'status_update' && params.status) {
+        if (
+          (rec.status === ApplicationRecordStatus.VISA_ISSUED ||
+            rec.status === ApplicationRecordStatus.REJECTED) &&
+          !params.isSuperAdmin
+        ) {
+          cloudSkipped += 1;
+          continue;
+        }
+        const trackingKey =
+          rec.trackingKey || computeTrackingKey(rec.referenceId, rec.phoneNumber);
+        const entry: ApplicationHistoryEntry = {
+          id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          timestampIso: nowIso,
+          actorEmail: (params.actorEmail || BOOTSTRAPPED_SUPER_ADMIN_EMAIL).slice(0, 120),
+          actorRoleAr: (params.actorRoleAr || 'فريق الإدارة').slice(0, 60),
+          actionType: 'status_change',
+          summaryAr: `تحديث جماعي للحالة إلى «${getApplicationStatusLabel(params.status)}»`,
+          ...(cleanReason ? { note: cleanReason } : {}),
+        };
+        const nextHistory = sanitizeHistoryEntries([entry, ...(rec.statusHistory || [])]);
+        batch.update(doc(db, 'applications', rec.id), {
+          status: params.status,
+          statusHistory: nextHistory,
+          updatedAt: serverTimestamp(),
+        });
+        batch.update(doc(db, 'applicationTracking', trackingKey), {
+          status: params.status,
+          updatedAt: serverTimestamp(),
+        });
+        cloudUpdated += 1;
+        batchWrites += 1;
+      } else if (params.action === 'soft_delete') {
+        if (
+          (rec.status === ApplicationRecordStatus.VISA_ISSUED ||
+            rec.payment?.status === 'confirmed') &&
+          !params.isSuperAdmin
+        ) {
+          cloudSkipped += 1;
+          continue;
+        }
+        const trackingKey =
+          rec.trackingKey || computeTrackingKey(rec.referenceId, rec.phoneNumber);
+        const sdMeta: SoftDeleteMetadata = {
+          deletedAtIso: nowIso.slice(0, 35),
+          deletedByEmail: (params.actorEmail || BOOTSTRAPPED_SUPER_ADMIN_EMAIL).slice(0, 160),
+          deletedByRole: (params.actorRole || AdminRole.SUPER_ADMIN).slice(0, 40),
+          deleteReason: cleanReason,
+          originalStatus: rec.status,
+        };
+        const entry: ApplicationHistoryEntry = {
+          id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          timestampIso: nowIso,
+          actorEmail: (params.actorEmail || BOOTSTRAPPED_SUPER_ADMIN_EMAIL).slice(0, 120),
+          actorRoleAr: (params.actorRoleAr || 'فريق الإدارة').slice(0, 60),
+          actionType: 'soft_delete',
+          summaryAr: 'نقل جماعي إلى سلة المحذوفات',
+          note: cleanReason,
+        };
+        const nextHistory = sanitizeHistoryEntries([entry, ...(rec.statusHistory || [])]);
+        batch.update(doc(db, 'applications', rec.id), {
+          softDelete: sdMeta,
+          statusHistory: nextHistory,
+          updatedAt: serverTimestamp(),
+        });
+        batch.update(doc(db, 'applicationTracking', trackingKey), {
+          isTrashed: true,
+          updatedAt: serverTimestamp(),
+        });
+        cloudUpdated += 1;
+        batchWrites += 1;
+      }
+    }
+
+    if (batchWrites > 0) {
+      await batch.commit();
+    }
+  }
+
+  const ids = params.records.map((r) => r.id);
+  const response = await fetch('/api/admin/applications/bulk', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${params.idToken}`,
+    },
+    body: JSON.stringify({
+      ids,
+      action: params.action,
+      ...(params.status ? { status: params.status } : {}),
+      ...(cleanReason ? { reason: cleanReason } : {}),
+    }),
+  });
+  const body = (await response.json()) as {
+    ok?: boolean;
+    updatedCount?: number;
+    skippedCount?: number;
+    error?: string;
+  };
+  if (!response.ok || !body.ok) {
+    if (cloudUpdated === 0) {
+      throw new Error(body.error || 'تعذر تنفيذ الإجراء الجماعي على الخادم');
+    }
+  }
+  return {
+    updatedCount: Math.max(cloudUpdated, body.updatedCount ?? 0),
+    skippedCount: Math.max(cloudSkipped, body.skippedCount ?? 0),
+  };
+}
+
+export async function recordStaffRevocationAudit(
+  idToken: string | null,
+  email: string,
+  role: string
+): Promise<void> {
+  if (!idToken) return;
+  try {
+    await fetch('/api/admin/staff/revoke-audit', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ email, role }),
+    });
+  } catch {
+    // Non-blocking audit call
+  }
 }

@@ -3,12 +3,15 @@
  *
  * - Communicates ONLY with our first-party Express endpoint (`/api/events/dispatch`).
  * - NEVER touches, imports, or stores Meta Access Tokens in browser code.
+ * - Blocks dispatch on non-production origins unless an explicit `META_TEST_EVENT_CODE`
+ *   sandbox test code is configured for intentional CAPI QA testing.
  * - Forwards ONLY non-PII event parameters, matching `event_id`, `_fbp`, `_fbc`, and
- *   confirmed `referenceId` (for backend verification on `Lead` / `SubmitApplication`).
+ *   confirmed `referenceId` (for server verification & EMQ enrichment on `Lead`).
  */
 
 import { TRACKING_CONFIG } from './config';
 import { isCategoryAllowed } from './consentManager';
+import { getBrowserTrackingPolicy, isValidMetaTestEventCode } from './domainPolicy';
 import { TrackableEventName } from './events';
 import { readFbpCookie } from './metaPixel';
 import { sanitizeTrackingParams } from './piiGuard';
@@ -39,6 +42,15 @@ export async function dispatchServerConversionEvent(params: {
   if (!TRACKING_CONFIG.META_CAPI_ENABLED) return false;
   if (!isCategoryAllowed('marketing')) return false;
 
+  // Enforce environment isolation on frontend before issuing CAPI bridge request
+  const policy = getBrowserTrackingPolicy();
+  const hasExplicitClientTestCode = isValidMetaTestEventCode(
+    TRACKING_CONFIG.META_TEST_EVENT_CODE
+  );
+  if (!policy.isProductionOrigin && !hasExplicitClientTestCode) {
+    return false;
+  }
+
   const dedupeKey = `${params.eventName}:${params.eventId}`;
   if (dispatchedCapiKeys.has(dedupeKey)) {
     return false;
@@ -54,7 +66,9 @@ export async function dispatchServerConversionEvent(params: {
     fbp: readFbpCookie(),
     fbc: attribution.fbc,
     referenceId: params.referenceId,
-    testEventCode: TRACKING_CONFIG.META_TEST_EVENT_CODE || undefined,
+    testEventCode: hasExplicitClientTestCode
+      ? TRACKING_CONFIG.META_TEST_EVENT_CODE
+      : undefined,
     marketingConsent: true,
   };
 
@@ -67,8 +81,17 @@ export async function dispatchServerConversionEvent(params: {
       body: JSON.stringify(payload),
       keepalive: true,
     });
-    return response.ok;
+    if (!response.ok) {
+      dispatchedCapiKeys.delete(dedupeKey);
+      return false;
+    }
+    return true;
   } catch {
+    dispatchedCapiKeys.delete(dedupeKey);
     return false;
   }
+}
+
+export function resetCapiClientForTesting(): void {
+  dispatchedCapiKeys.clear();
 }

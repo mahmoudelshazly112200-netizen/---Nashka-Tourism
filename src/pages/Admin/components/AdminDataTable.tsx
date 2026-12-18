@@ -4,10 +4,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Columns3,
+  Inbox,
   Rows3,
   Rows4,
 } from 'lucide-react';
-import { NashkaIcon } from '../../../components/ui/NashkaIcon';
+import { AdminButton, EmptyState, ErrorState, LoadingState } from '../../../components/admin';
 
 export interface AdminTableColumn<T> {
   key: string;
@@ -28,9 +29,16 @@ interface AdminDataTableProps<T> {
   getRowKey: (row: T) => string;
   isLoading?: boolean;
   loadingText?: string;
+  errorMessage?: string | null;
+  onRetry?: () => void;
   emptyTitle?: string;
   emptyDescription?: string;
   toolbar?: React.ReactNode;
+  bulkToolbar?: React.ReactNode;
+  enableSelection?: boolean;
+  selectedKeys?: Set<string>;
+  onToggleSelectKey?: (key: string) => void;
+  onToggleSelectPage?: (pageKeys: string[], selectAll: boolean) => void;
   defaultPageSize?: 15 | 25 | 50 | 100;
   densityStorageKey?: string;
   columnsStorageKey?: string;
@@ -47,9 +55,16 @@ export function AdminDataTable<T>({
   getRowKey,
   isLoading = false,
   loadingText = 'جاري تحميل البيانات...',
+  errorMessage = null,
+  onRetry,
   emptyTitle = 'لا توجد نتائج مطابقة',
   emptyDescription = 'جرّب تعديل معايير البحث أو إزالة الفلاتر الحالية.',
   toolbar,
+  bulkToolbar,
+  enableSelection = false,
+  selectedKeys,
+  onToggleSelectKey,
+  onToggleSelectPage,
   defaultPageSize = 25,
   densityStorageKey = 'nashka_admin_table_density_v1',
   columnsStorageKey,
@@ -154,8 +169,16 @@ export function AdminDataTable<T>({
     return sortedData.slice(start, start + pageSize);
   }, [sortedData, safePage, pageSize]);
 
-  const rowHeightClass = density === 'compact' ? 'h-[44px]' : 'h-[52px]';
-  const cellPadClass = density === 'compact' ? 'px-3 py-1.5' : 'px-3.5 py-2.5';
+  const pageKeys = useMemo(() => pageSlice.map((row) => getRowKey(row)), [pageSlice, getRowKey]);
+  const allPageSelected =
+    enableSelection &&
+    pageKeys.length > 0 &&
+    Boolean(selectedKeys) &&
+    pageKeys.every((k) => selectedKeys!.has(k));
+
+  // §11 Table Row Heights (44px compact, 48px comfortable)
+  const rowHeightClass = density === 'compact' ? 'h-[44px]' : 'h-[48px]';
+  const cellPadClass = density === 'compact' ? 'px-3 py-1.5' : 'px-3.5 py-2';
 
   const handleSortClick = (col: AdminTableColumn<T>) => {
     if (!col.sortValue) return;
@@ -168,22 +191,24 @@ export function AdminDataTable<T>({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-[#DFE5EC] overflow-hidden shadow-[var(--shadow-card)]">
+    <div className="admin-card overflow-hidden">
       {/* Unified Table Control Bar */}
-      <div className="p-3.5 sm:p-4 border-b border-[#DFE5EC] bg-[#F7F8FB] flex flex-col gap-3">
+      <div className="p-4 border-b border-[var(--admin-border)] bg-[var(--admin-surface-muted)] flex flex-col gap-3">
         {toolbar && <div className="w-full">{toolbar}</div>}
+        {bulkToolbar && <div className="w-full">{bulkToolbar}</div>}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#4B5565]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--admin-text-secondary)]">
           <div className="flex items-center gap-2">
             <span className="font-semibold">
-              إجمالي السجلات: <strong className="font-nums text-[#1B1C54]">{totalItems}</strong>
+              إجمالي السجلات:{' '}
+              <strong className="font-nums text-[var(--admin-primary-dark)]">{totalItems}</strong>
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 relative">
             {/* Density Switcher */}
             <div
-              className="hidden md:inline-flex items-center rounded-xl border border-[#DFE5EC] bg-white p-0.5"
+              className="hidden md:inline-flex items-center rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] p-0.5"
               role="group"
               aria-label="كثافة الجدول"
             >
@@ -191,46 +216,46 @@ export function AdminDataTable<T>({
                 type="button"
                 onClick={() => toggleDensity('comfortable')}
                 className={[
-                  'px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors',
+                  'px-2.5 py-1 rounded text-[12px] font-semibold flex items-center gap-1 cursor-pointer admin-transition',
                   density === 'comfortable'
-                    ? 'bg-[#2E2F7F] text-white'
-                    : 'text-[#4B5565] hover:bg-[#EDF1F6]',
+                    ? 'bg-[var(--admin-primary)] text-white'
+                    : 'text-[var(--admin-text-secondary)] hover:bg-[var(--admin-surface-subtle)]',
                 ].join(' ')}
                 title="عرض مريح"
               >
-                <NashkaIcon icon={Rows3} size="sm" tone="inherit" />
+                <Rows3 size={14} aria-hidden="true" />
                 <span>مريح</span>
               </button>
               <button
                 type="button"
                 onClick={() => toggleDensity('compact')}
                 className={[
-                  'px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors',
+                  'px-2.5 py-1 rounded text-[12px] font-semibold flex items-center gap-1 cursor-pointer admin-transition',
                   density === 'compact'
-                    ? 'bg-[#2E2F7F] text-white'
-                    : 'text-[#4B5565] hover:bg-[#EDF1F6]',
+                    ? 'bg-[var(--admin-primary)] text-white'
+                    : 'text-[var(--admin-text-secondary)] hover:bg-[var(--admin-surface-subtle)]',
                 ].join(' ')}
                 title="عرض مضغوط"
               >
-                <NashkaIcon icon={Rows4} size="sm" tone="inherit" />
+                <Rows4 size={14} aria-hidden="true" />
                 <span>مكثف</span>
               </button>
             </div>
 
-            {/* Optional Column Visibility Picker */}
+            {/* Secondary Optional Column Visibility Picker */}
             {optionalColumns.length > 0 && (
               <div className="hidden md:block relative">
                 <button
                   type="button"
                   onClick={() => setColumnsPopoverOpen((prev) => !prev)}
-                  className="px-2.5 py-1.5 min-h-[34px] rounded-xl border border-[#DFE5EC] bg-white hover:bg-[#EDF1F6] text-[11px] font-bold text-[#1B1C54] inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-2.5 py-1.5 min-h-[34px] rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-subtle)] text-[12px] font-semibold text-[var(--admin-primary-dark)] inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <NashkaIcon icon={Columns3} size="sm" tone="primary" />
+                  <Columns3 size={14} aria-hidden="true" />
                   <span>الأعمدة</span>
                 </button>
                 {columnsPopoverOpen && (
-                  <div className="absolute left-0 top-full mt-1.5 w-56 rounded-xl border border-[#DFE5EC] bg-white shadow-xl p-2.5 z-[var(--z-dropdown)] space-y-1.5 text-right">
-                    <p className="text-[11px] font-bold text-[#4B5565] pb-1 border-b border-[#EDF1F6]">
+                  <div className="absolute left-0 top-full mt-1.5 w-56 rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface)] shadow-[var(--admin-shadow-popover)] p-2.5 z-40 space-y-1.5 text-right">
+                    <p className="text-[12px] font-bold text-[var(--admin-text-secondary)] pb-1 border-b border-[var(--admin-border)]">
                       إظهار / إخفاء الأعمدة الاختيارية
                     </p>
                     {optionalColumns.map((col) => {
@@ -238,14 +263,14 @@ export function AdminDataTable<T>({
                       return (
                         <label
                           key={col.key}
-                          className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-[#F7F8FB] cursor-pointer text-xs font-semibold text-[#161616]"
+                          className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-[var(--admin-radius-btn)] hover:bg-[var(--admin-surface-muted)] cursor-pointer text-[13px] font-semibold text-[var(--admin-text-primary)]"
                         >
                           <span>{col.header}</span>
                           <input
                             type="checkbox"
                             checked={visible}
                             onChange={() => toggleColumnVisibility(col.key)}
-                            className="w-4 h-4 accent-[#2E2F7F] rounded"
+                            className="w-4 h-4 accent-[var(--admin-primary)] rounded"
                           />
                         </label>
                       );
@@ -256,7 +281,7 @@ export function AdminDataTable<T>({
             )}
 
             {/* Page Size Selector */}
-            <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#4B5565]">
+            <label className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--admin-text-secondary)]">
               <span>عرض:</span>
               <select
                 value={pageSize}
@@ -265,7 +290,7 @@ export function AdminDataTable<T>({
                   setPageSize(val);
                   setCurrentPage(1);
                 }}
-                className="h-8 rounded-lg border border-[#DFE5EC] bg-white px-2 text-[11px] font-bold font-nums text-[#1B1C54]"
+                className="h-8 rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 text-[12px] font-bold font-nums text-[var(--admin-primary-dark)]"
               >
                 {PAGE_SIZE_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
@@ -278,35 +303,47 @@ export function AdminDataTable<T>({
         </div>
       </div>
 
-      {/* Loading State */}
-      {isLoading ? (
-        <div className="p-10 text-center text-sm text-[#4B5565] space-y-2">
-          <div className="w-8 h-8 border-2 border-[#2E2F7F]/25 border-t-[#2E2F7F] rounded-full animate-spin mx-auto" />
-          <p className="font-semibold">{loadingText}</p>
+      {/* Explicit States: Error / Loading / Empty / Data */}
+      {errorMessage ? (
+        <div className="p-5">
+          <ErrorState message={errorMessage} onRetry={onRetry} />
         </div>
+      ) : isLoading ? (
+        <LoadingState label={loadingText} rows={5} />
       ) : totalItems === 0 ? (
-        <div className="p-10 text-center space-y-1.5">
-          <p className="text-sm font-bold text-[#1B1C54]">{emptyTitle}</p>
-          <p className="text-xs text-[#4B5565]">{emptyDescription}</p>
-        </div>
+        <EmptyState icon={Inbox} title={emptyTitle} description={emptyDescription} />
       ) : (
         <>
           {/* Mobile Cards Fallback (< 768px) */}
           {renderMobileCard && (
-            <div className="md:hidden divide-y divide-[#DFE5EC]">
-              {pageSlice.map((row) => (
-                <div key={getRowKey(row)} className="p-3.5">
-                  {renderMobileCard(row)}
-                </div>
-              ))}
+            <div className="md:hidden divide-y divide-[var(--admin-border)]">
+              {pageSlice.map((row) => {
+                const rowKey = getRowKey(row);
+                return (
+                  <div key={rowKey} className="p-4">
+                    {renderMobileCard(row)}
+                  </div>
+                );
+              })}
             </div>
           )}
 
-          {/* Enterprise Desktop / Tablet Table (>= 768px or always if no mobile card) */}
-          <div className={renderMobileCard ? 'hidden md:block overflow-x-auto' : 'overflow-x-auto'}>
+          {/* Enterprise Desktop / Tablet Table */}
+          <div className={renderMobileCard ? 'hidden md:block overflow-x-auto max-h-[70vh]' : 'overflow-x-auto max-h-[70vh]'}>
             <table className="w-full table-fixed text-right border-collapse">
-              <thead>
-                <tr className="bg-[#F7F8FB] border-b border-[#DFE5EC] text-[12px] font-bold text-[#4B5565]">
+              <thead className="sticky top-0 z-10 bg-[var(--admin-surface-muted)]">
+                <tr className="border-b border-[var(--admin-border)] text-[12px] font-bold text-[var(--admin-text-secondary)]">
+                  {enableSelection && (
+                    <th className="w-[44px] px-3 py-3 text-center">
+                      <input
+                        type="checkbox"
+                        aria-label="تحديد جميع سجلات الصفحة"
+                        checked={allPageSelected}
+                        onChange={(e) => onToggleSelectPage?.(pageKeys, e.target.checked)}
+                        className="w-4 h-4 accent-[var(--admin-primary)] rounded cursor-pointer"
+                      />
+                    </th>
+                  )}
                   {visibleColumns.map((col) => {
                     const alignClass =
                       col.align === 'center'
@@ -328,13 +365,17 @@ export function AdminDataTable<T>({
                           <button
                             type="button"
                             onClick={() => handleSortClick(col)}
-                            className="inline-flex items-center gap-1 hover:text-[#2E2F7F] cursor-pointer"
+                            className="inline-flex items-center gap-1 hover:text-[var(--admin-primary)] cursor-pointer"
                           >
                             <span>{col.header}</span>
-                            <NashkaIcon
-                              icon={ArrowDownUp}
-                              size="sm"
-                              tone={isSorted ? 'primary' : 'muted'}
+                            <ArrowDownUp
+                              size={14}
+                              className={
+                                isSorted
+                                  ? 'text-[var(--admin-primary)]'
+                                  : 'text-[var(--admin-text-secondary)]'
+                              }
+                              aria-hidden="true"
                             />
                           </button>
                         ) : (
@@ -345,22 +386,38 @@ export function AdminDataTable<T>({
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EDF1F6]">
+              <tbody className="divide-y divide-[var(--admin-border)]">
                 {pageSlice.map((row) => {
-                  const selected = isRowSelected ? isRowSelected(row) : false;
+                  const rowKey = getRowKey(row);
+                  const checked = Boolean(selectedKeys?.has(rowKey));
+                  const selected = checked || (isRowSelected ? isRowSelected(row) : false);
                   return (
                     <tr
-                      key={getRowKey(row)}
+                      key={rowKey}
                       onClick={onRowClick ? () => onRowClick(row) : undefined}
                       className={[
                         rowHeightClass,
-                        'text-sm transition-colors',
+                        'text-[13px] admin-transition',
                         onRowClick ? 'cursor-pointer' : '',
                         selected
-                          ? 'bg-[#EEF1FA]'
-                          : 'hover:bg-[#F7F8FB]',
+                          ? 'bg-[var(--admin-primary-tint)]'
+                          : 'hover:bg-[var(--admin-surface-muted)]',
                       ].join(' ')}
                     >
+                      {enableSelection && (
+                        <td
+                          className="w-[44px] px-3 py-2 text-center align-middle"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            type="checkbox"
+                            aria-label="تحديد الصف"
+                            checked={checked}
+                            onChange={() => onToggleSelectKey?.(rowKey)}
+                            className="w-4 h-4 accent-[var(--admin-primary)] rounded cursor-pointer"
+                          />
+                        </td>
+                      )}
                       {visibleColumns.map((col) => {
                         const alignClass =
                           col.align === 'center'
@@ -391,33 +448,33 @@ export function AdminDataTable<T>({
 
           {/* Pagination Footer */}
           {totalItems > pageSize || totalPages > 1 ? (
-            <div className="px-4 py-3 border-t border-[#DFE5EC] bg-[#F7F8FB] flex flex-wrap items-center justify-between gap-3 text-xs text-[#4B5565]">
+            <div className="px-4 py-3 border-t border-[var(--admin-border)] bg-[var(--admin-surface-muted)] flex flex-wrap items-center justify-between gap-3 text-[12px] text-[var(--admin-text-secondary)]">
               <p className="font-medium font-nums">
                 عرض {(safePage - 1) * pageSize + 1} – {Math.min(safePage * pageSize, totalItems)} من{' '}
                 {totalItems}
               </p>
               <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
+                <AdminButton
+                  variant="secondary"
+                  size="sm"
+                  leadingIcon={ChevronRight}
                   disabled={safePage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="px-2.5 py-1.5 min-h-[34px] rounded-lg border border-[#DFE5EC] bg-white hover:bg-[#EDF1F6] disabled:opacity-40 font-bold text-[#1B1C54] inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
                 >
-                  <NashkaIcon icon={ChevronRight} size="sm" tone="primary" />
-                  <span>السابق</span>
-                </button>
-                <span className="px-2.5 font-nums font-bold text-[#1B1C54]">
+                  السابق
+                </AdminButton>
+                <span className="px-2.5 font-nums font-bold text-[var(--admin-primary-dark)]">
                   {safePage} / {totalPages}
                 </span>
-                <button
-                  type="button"
+                <AdminButton
+                  variant="secondary"
+                  size="sm"
+                  trailingIcon={ChevronLeft}
                   disabled={safePage >= totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-2.5 py-1.5 min-h-[34px] rounded-lg border border-[#DFE5EC] bg-white hover:bg-[#EDF1F6] disabled:opacity-40 font-bold text-[#1B1C54] inline-flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
                 >
-                  <span>التالي</span>
-                  <NashkaIcon icon={ChevronLeft} size="sm" tone="primary" />
-                </button>
+                  التالي
+                </AdminButton>
               </div>
             </div>
           ) : null}

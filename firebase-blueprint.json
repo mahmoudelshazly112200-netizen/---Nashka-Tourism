@@ -133,6 +133,14 @@
           "type": "object",
           "description": "Single-send Make.com WhatsApp Business Cloud API order confirmation delivery status and metadata."
         },
+        "qualification": {
+          "type": "object",
+          "description": "Verified sales qualification state and QualifiedLead CAPI dispatch status."
+        },
+        "payment": {
+          "type": "object",
+          "description": "Confirmed EGP payment details and Purchase CAPI dispatch status."
+        },
         "internalNotes": {
           "type": "string",
           "description": "Internal staff-only operational notes never exposed to tracking queries.",
@@ -167,6 +175,10 @@
         "applicants": {
           "type": "array",
           "description": "Bounded per-applicant tracking list (max 20) for group submissions."
+        },
+        "softDelete": {
+          "type": "object",
+          "description": "Optional non-destructive soft-delete metadata when moved to trash."
         },
         "createdAtIso": {
           "type": "string",
@@ -350,6 +362,10 @@
           "description": "Optional reason when personal photo replacement is requested.",
           "minLength": 0,
           "maxLength": 300
+        },
+        "isTrashed": {
+          "type": "boolean",
+          "description": "Marks the tracking projection as hidden when the parent application is moved to Trash."
         },
         "createdAtIso": {
           "type": "string",
@@ -591,6 +607,10 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "softDelete": {
+          "type": "object",
+          "description": "Optional non-destructive soft-delete metadata when moved to trash."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -695,8 +715,13 @@
             "document_viewed",
             "csv_exported",
             "staff_role_change",
+            "staff_revoked",
             "testimonial_change",
-            "diagnostics_run"
+            "diagnostics_run",
+            "soft_delete",
+            "restore_record",
+            "permanent_purge",
+            "bulk_action"
           ],
           "minLength": 8,
           "maxLength": 32

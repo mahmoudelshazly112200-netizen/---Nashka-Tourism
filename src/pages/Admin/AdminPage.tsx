@@ -8,7 +8,11 @@ import {
   LogOut,
   ShieldAlert,
 } from 'lucide-react';
-import { AdminLayout, AdminTabKey } from '../../components/layout/AdminLayout';
+import {
+  AdminLayout,
+  AdminSettingsSubTab,
+  AdminTabKey,
+} from '../../components/layout/AdminLayout';
 import { FirestoreErrorBoundary } from '../../components/common/FirestoreErrorBoundary';
 import {
   FirebaseAdminAuthProvider,
@@ -16,16 +20,25 @@ import {
 } from '../../context/AdminAuthContext';
 import { BOOTSTRAPPED_SUPER_ADMIN_EMAIL } from '../../firebase';
 import {
+  bulkUpdateAdminApplications,
+  confirmAdminApplicationPayment,
   deleteStaffDirectoryEntry,
   deriveAdminCustomers,
   fetchAdminApplicationsFromApi,
   fetchAdminProgressiveLeads,
+  fetchAdminTrashItems,
   fetchProtectedAdminDocumentBlob,
+  purgeAdminTrashItem,
+  qualifyAdminApplication,
   recordAdminAuditEvent,
+  recordStaffRevocationAudit,
+  restoreAdminTrashItem,
   retryAdminWhatsappConfirmation,
   saveStaffDirectoryEntry,
+  softDeleteAdminRecord,
   subscribeToAdminApplications,
   subscribeToStaffDirectory,
+  subscribeToTrashedCloudApplications,
   updateCloudApplicationDetails,
   updateCloudApplicationStatus,
   updateCloudDocumentStatus,
@@ -33,11 +46,14 @@ import {
 import {
   AdminApplicationRecord,
   AdminCustomerSummary,
+  AdminDocumentItem,
   AdminRole,
+  AdminTrashItem,
   ApplicationApplicantItem,
   ApplicationRecordStatus,
   AssignableStaffRole,
   DocumentVerificationStatus,
+  PaymentConfirmationSource,
   ProgressiveLeadRecord,
   StaffDirectoryEntry,
 } from '../../types/admin';
@@ -49,23 +65,28 @@ import {
 import { Button } from '../../components/ui/Button';
 import { NashkaIcon } from '../../components/ui/NashkaIcon';
 import { NashkaLogo } from '../../components/ui/NashkaLogo';
+import { NotificationProvider, InlineAlert } from '../../components/admin';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { ActiveInlinePreview } from './components/InlineDocumentViewer';
 import { OperationsOverviewTab } from './components/OperationsOverviewTab';
 import { ActiveCustomerFilter, ApplicationsTab } from './components/ApplicationsTab';
 import { CustomersTab } from './components/CustomersTab';
 import { DocumentsReviewTab } from './components/DocumentsReviewTab';
-import { RolesTab } from './components/RolesTab';
-import { IntegrationsTab } from './components/IntegrationsTab';
 import { TestimonialsTab } from './components/TestimonialsTab';
-import { AuditLogTab } from './components/AuditLogTab';
+import {
+  SETTINGS_SUBTAB_META,
+  SettingsWorkspaceTab,
+} from './components/SettingsWorkspaceTab';
 import {
   createTestimonial,
   deleteTestimonial,
   reorderTestimonials,
+  restoreTestimonial,
   seedStarterTestimonials,
+  softDeleteTestimonial,
   subscribeToAdminTestimonials,
   subscribeToPublicTestimonials,
+  subscribeToTrashedTestimonials,
   toggleTestimonialVisibility,
   updateTestimonial,
 } from '../../services/testimonialService';
@@ -96,6 +117,7 @@ function AdminWorkspaceContent() {
   } = useAdminAuth();
 
   const [activeTab, setActiveTab] = useState<AdminTabKey>('overview');
+  const [settingsSubTab, setSettingsSubTab] = useState<AdminSettingsSubTab>('team');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | ApplicationRecordStatus>('all');
   const [customerFilter, setCustomerFilter] = useState<ActiveCustomerFilter | null>(null);
@@ -105,6 +127,7 @@ function AdminWorkspaceContent() {
   const [selectedApplicationId, setSelectedApplicationId] = useState<string | null>(null);
 
   const [inlinePreview, setInlinePreview] = useState<ActiveInlinePreview | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [isOpeningDocKey, setIsOpeningDocKey] = useState<string | null>(null);
 
   const [staffEntries, setStaffEntries] = useState<StaffDirectoryEntry[]>([]);
@@ -119,11 +142,45 @@ function AdminWorkspaceContent() {
     null
   );
   const [testimonials, setTestimonials] = useState<CustomerTestimonial[]>([]);
+  const [trashedTestimonials, setTrashedTestimonials] = useState<CustomerTestimonial[]>([]);
   const [isLoadingTestimonials, setIsLoadingTestimonials] = useState(true);
   const [testimonialFeedback, setTestimonialFeedback] = useState<{
     type: 'ok' | 'err';
     text: string;
   } | null>(null);
+
+  const [serverTrashItems, setServerTrashItems] = useState<AdminTrashItem[]>([]);
+  const [cloudTrashedAppItems, setCloudTrashedAppItems] = useState<AdminTrashItem[]>([]);
+  const [isLoadingTrash, setIsLoadingTrash] = useState(false);
+  const [trashError, setTrashError] = useState<string | null>(null);
+
+  const refreshServerRecordsIfNonSuper = useCallback(async () => {
+    if (isSuperAdmin) return;
+    try {
+      const token = await getIdToken();
+      const apiRecords = await fetchAdminApplicationsFromApi(token);
+      setRecords(apiRecords.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    } catch {
+      // Retain existing optimistic state if refresh fails temporarily
+    }
+  }, [isSuperAdmin, getIdToken]);
+
+  const refreshServerTrash = useCallback(async () => {
+    if (!(isSuperAdmin || permissions.restoreTrash || permissions.softDeleteRecords)) return;
+    setIsLoadingTrash(true);
+    setTrashError(null);
+    try {
+      const token = await getIdToken();
+      const items = await fetchAdminTrashItems(token);
+      setServerTrashItems(items);
+    } catch (err) {
+      setTrashError(
+        err instanceof Error ? err.message : 'تعذر تحميل سلة المحذوفات من الخادم'
+      );
+    } finally {
+      setIsLoadingTrash(false);
+    }
+  }, [getIdToken, isSuperAdmin, permissions.restoreTrash, permissions.softDeleteRecords]);
 
   useEffect(() => {
     if (!authReady || !user || !isAuthorizedAdmin) {
@@ -131,6 +188,9 @@ function AdminWorkspaceContent() {
       setStaffEntries([]);
       setProgressiveLeads([]);
       setTestimonials([]);
+      setTrashedTestimonials([]);
+      setServerTrashItems([]);
+      setCloudTrashedAppItems([]);
       setIsLoading(false);
       setIsLoadingTestimonials(false);
       return;
@@ -232,13 +292,45 @@ function AdminWorkspaceContent() {
           }
         );
 
+    const unsubscribeTrashedApps = isSuperAdmin
+      ? subscribeToTrashedCloudApplications((items) => {
+          if (!cancelled) {
+            setCloudTrashedAppItems(items);
+          }
+        })
+      : () => {};
+
+    const unsubscribeTrashedTestimonials = isSuperAdmin
+      ? subscribeToTrashedTestimonials((items) => {
+          if (!cancelled) {
+            setTrashedTestimonials(items);
+          }
+        })
+      : () => {};
+
+    if (isSuperAdmin || permissions.restoreTrash || permissions.softDeleteRecords) {
+      void refreshServerTrash();
+    }
+
     return () => {
       cancelled = true;
       if (unsubscribeApps) unsubscribeApps();
       unsubscribeStaff();
       unsubscribeTestimonials();
+      unsubscribeTrashedApps();
+      unsubscribeTrashedTestimonials();
     };
-  }, [authReady, user, isAuthorizedAdmin, isSuperAdmin, permissions.manageCustomers, getIdToken]);
+  }, [
+    authReady,
+    user,
+    isAuthorizedAdmin,
+    isSuperAdmin,
+    permissions.manageCustomers,
+    permissions.restoreTrash,
+    permissions.softDeleteRecords,
+    getIdToken,
+    refreshServerTrash,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -252,6 +344,43 @@ function AdminWorkspaceContent() {
     () => deriveAdminCustomers(records, progressiveLeads),
     [records, progressiveLeads]
   );
+
+  const trashItems = useMemo<AdminTrashItem[]>(() => {
+    const merged = new Map<string, AdminTrashItem>();
+
+    // 1. Server backend trash items
+    for (const item of serverTrashItems) {
+      merged.set(`${item.recordType}:${item.recordId}`, item);
+    }
+
+    // 2. Cloud Firestore trashed apps/documents override duplicate mirror keys
+    for (const item of cloudTrashedAppItems) {
+      merged.set(`${item.recordType}:${item.recordId}`, item);
+    }
+
+    // 3. Cloud Firestore trashed testimonials
+    for (const tst of trashedTestimonials) {
+      if (!tst.softDelete) continue;
+      merged.set(`testimonial:${tst.id}`, {
+        id: `cloud_tst:${tst.id}`,
+        recordType: 'testimonial',
+        recordId: tst.id,
+        displayName: tst.customerName,
+        subtitleAr: `تقييم عميل (${tst.rating} نجوم)`,
+        deletedAtIso: tst.softDelete.deletedAtIso,
+        deletedByEmail: tst.softDelete.deletedByEmail,
+        deletedByRole: tst.softDelete.deletedByRole,
+        deletedByRoleAr: tst.softDelete.deletedByRole,
+        deleteReason: tst.softDelete.deleteReason,
+        canPurge: true,
+        source: 'cloud_firestore',
+      });
+    }
+
+    return Array.from(merged.values()).sort((a, b) =>
+      b.deletedAtIso.localeCompare(a.deletedAtIso)
+    );
+  }, [serverTrashItems, cloudTrashedAppItems, trashedTestimonials]);
 
   const filteredApplications = useMemo(() => {
     return records.filter((rec) => {
@@ -301,9 +430,15 @@ function AdminWorkspaceContent() {
   }, [records]);
 
   const canExportApplicationsCsv =
-    isSuperAdmin || permissions.manageCustomers || permissions.updateApplicationStatus;
+    isSuperAdmin ||
+    permissions.exportData ||
+    permissions.manageCustomers ||
+    permissions.updateApplicationStatus;
+
+  const canSoftDeleteRecords = isSuperAdmin || permissions.softDeleteRecords;
 
   const closeInlinePreview = useCallback(() => {
+    setPreviewError(null);
     setInlinePreview((prev) => {
       if (prev?.blobUrl) {
         URL.revokeObjectURL(prev.blobUrl);
@@ -363,6 +498,7 @@ function AdminWorkspaceContent() {
     fileName: string
   ) => {
     setActionError('');
+    setPreviewError(null);
     const docKey = `${appId}-${docType}`;
     setIsOpeningDocKey(docKey);
     try {
@@ -388,9 +524,9 @@ function AdminWorkspaceContent() {
         };
       });
     } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : 'تعذر فتح معاينة المستند المرفوع'
-      );
+      const msg =
+        err instanceof Error ? err.message : 'تعذر فتح معاينة المستند المرفوع';
+      setPreviewError(msg);
     } finally {
       setIsOpeningDocKey(null);
     }
@@ -560,12 +696,14 @@ function AdminWorkspaceContent() {
     setStaffFeedback(null);
     try {
       await deleteStaffDirectoryEntry(entry.staffKey);
-      setStaffFeedback({ type: 'ok', text: `تمت إزالة ${entry.email} من فريق العمل` });
+      setStaffFeedback({ type: 'ok', text: `تم سحب صلاحية ${entry.email} مع بقاء سجل النشاط محفوظاً` });
+      const token = await getIdToken();
+      await recordStaffRevocationAudit(token, entry.email, entry.role);
       void emitAuditEvent({
-        actionType: 'staff_role_change',
+        actionType: 'staff_revoked',
         targetType: 'staff',
         targetId: entry.email,
-        summaryAr: `إزالة عضو الفريق ${entry.displayName} (${entry.email})`,
+        summaryAr: `سحب صلاحية عضو الفريق ${entry.displayName} (${entry.email})`,
       });
     } catch {
       setStaffFeedback({ type: 'err', text: 'تعذر إزالة عضو الفريق من قاعدة البيانات' });
@@ -652,20 +790,38 @@ function AdminWorkspaceContent() {
     }
   };
 
-  const handleDeleteTestimonial = async (id: string): Promise<void> => {
-    if (!isSuperAdmin) return;
+  const handleSoftDeleteTestimonial = async (
+    item: CustomerTestimonial,
+    reason: string
+  ): Promise<boolean> => {
+    if (!user || !isSuperAdmin) return false;
     setTestimonialFeedback(null);
     try {
-      await deleteTestimonial(id);
-      setTestimonialFeedback({ type: 'ok', text: 'تم حذف التقييم بنجاح.' });
-      void emitAuditEvent({
-        actionType: 'testimonial_change',
-        targetType: 'testimonial',
-        targetId: id,
-        summaryAr: `حذف تقييم عميل (${id})`,
+      await softDeleteTestimonial({
+        item,
+        reason,
+        actorUid: user.uid,
+        actorEmail: user.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+        actorRole: adminRole || AdminRole.SUPER_ADMIN,
       });
-    } catch {
-      setTestimonialFeedback({ type: 'err', text: 'تعذر حذف التقييم من قاعدة البيانات.' });
+      setTestimonialFeedback({
+        type: 'ok',
+        text: `تم نقل تقييم «${item.customerName}» إلى سلة المحذوفات.`,
+      });
+      void emitAuditEvent({
+        actionType: 'soft_delete',
+        targetType: 'testimonial',
+        targetId: item.id,
+        summaryAr: `نقل تقييم العميل «${item.customerName}» إلى سلة المحذوفات`,
+        note: reason,
+      });
+      return true;
+    } catch (err) {
+      setTestimonialFeedback({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'تعذر نقل التقييم إلى سلة المحذوفات.',
+      });
+      return false;
     }
   };
 
@@ -844,6 +1000,284 @@ function AdminWorkspaceContent() {
     }
   };
 
+  const handleSoftDeleteApplication = async (
+    record: AdminApplicationRecord,
+    reason: string
+  ): Promise<boolean> => {
+    if (!canSoftDeleteRecords) {
+      setActionError('ليس لديك صلاحية نقل السجلات إلى سلة المحذوفات');
+      return false;
+    }
+    setActionError('');
+    try {
+      const token = await getIdToken();
+      await softDeleteAdminRecord({
+        recordType: 'application',
+        recordId: record.id,
+        reason,
+        applicationRecord: record,
+        actorEmail: user?.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+        actorRole: adminRole || AdminRole.SUPER_ADMIN,
+        actorRoleAr: adminRoleLabelAr,
+        idToken: token,
+      });
+      setRecords((prev) => prev.filter((r) => r.id !== record.id));
+      if (selectedApplicationId === record.id) {
+        setSelectedApplicationId(null);
+      }
+      void refreshServerTrash();
+      return true;
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'تعذر نقل الطلب إلى سلة المحذوفات'
+      );
+      return false;
+    }
+  };
+
+  const handleBulkStatusUpdate = async (
+    selectedRecords: AdminApplicationRecord[],
+    nextStatus: ApplicationRecordStatus,
+    reason?: string
+  ): Promise<boolean> => {
+    if (!permissions.updateApplicationStatus) {
+      setActionError('ليس لديك صلاحية التحديث الجماعي لحالة الطلبات');
+      return false;
+    }
+    setActionError('');
+    try {
+      const token = await getIdToken();
+      await bulkUpdateAdminApplications({
+        records: selectedRecords,
+        action: 'status_update',
+        status: nextStatus,
+        reason,
+        actorEmail: user?.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+        actorRole: adminRole || AdminRole.SUPER_ADMIN,
+        actorRoleAr: adminRoleLabelAr,
+        isSuperAdmin,
+        idToken: token,
+      });
+      const updatedIds = new Set(selectedRecords.map((r) => r.id));
+      setRecords((prev) =>
+        prev.map((item) =>
+          updatedIds.has(item.id)
+            ? isSuperAdmin ||
+              (item.status !== ApplicationRecordStatus.VISA_ISSUED &&
+                item.status !== ApplicationRecordStatus.REJECTED)
+              ? { ...item, status: nextStatus }
+              : item
+            : item
+        )
+      );
+      await refreshServerRecordsIfNonSuper();
+      return true;
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'تعذر تنفيذ التحديث الجماعي للحالات'
+      );
+      return false;
+    }
+  };
+
+  const handleBulkSoftDelete = async (
+    selectedRecords: AdminApplicationRecord[],
+    reason: string
+  ): Promise<boolean> => {
+    if (!canSoftDeleteRecords) {
+      setActionError('ليس لديك صلاحية النقل الجماعي إلى سلة المحذوفات');
+      return false;
+    }
+    setActionError('');
+    try {
+      const token = await getIdToken();
+      await bulkUpdateAdminApplications({
+        records: selectedRecords,
+        action: 'soft_delete',
+        reason,
+        actorEmail: user?.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+        actorRole: adminRole || AdminRole.SUPER_ADMIN,
+        actorRoleAr: adminRoleLabelAr,
+        isSuperAdmin,
+        idToken: token,
+      });
+      const removedIds = new Set(
+        selectedRecords
+          .filter(
+            (r) =>
+              isSuperAdmin ||
+              (r.status !== ApplicationRecordStatus.VISA_ISSUED &&
+                r.payment?.status !== 'confirmed')
+          )
+          .map((r) => r.id)
+      );
+      setRecords((prev) => prev.filter((item) => !removedIds.has(item.id)));
+      void refreshServerTrash();
+      return true;
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'تعذر نقل الطلبات المحددة إلى سلة المحذوفات'
+      );
+      return false;
+    }
+  };
+
+  const handleSoftDeleteCustomerOrLead = async (
+    customer: AdminCustomerSummary,
+    reason: string
+  ): Promise<boolean> => {
+    if (!canSoftDeleteRecords) {
+      setActionError('ليس لديك صلاحية نقل العملاء إلى سلة المحذوفات');
+      return false;
+    }
+    setActionError('');
+    try {
+      const token = await getIdToken();
+      if (customer.isLeadOnly && customer.leadId) {
+        await softDeleteAdminRecord({
+          recordType: 'lead',
+          recordId: customer.leadId,
+          reason,
+          actorEmail: user?.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+          actorRole: adminRole || AdminRole.SUPER_ADMIN,
+          actorRoleAr: adminRoleLabelAr,
+          idToken: token,
+        });
+        setProgressiveLeads((prev) => prev.filter((l) => l.id !== customer.leadId));
+      } else {
+        await softDeleteAdminRecord({
+          recordType: 'customer',
+          recordId: customer.id,
+          reason,
+          customerSnapshot: customer,
+          actorEmail: user?.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+          actorRole: adminRole || AdminRole.SUPER_ADMIN,
+          actorRoleAr: adminRoleLabelAr,
+          idToken: token,
+        });
+      }
+      void refreshServerTrash();
+      return true;
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'تعذر نقل ملف العميل إلى سلة المحذوفات'
+      );
+      return false;
+    }
+  };
+
+  const handleSoftDeleteDocument = async (
+    record: AdminApplicationRecord,
+    docItem: AdminDocumentItem,
+    reason: string
+  ): Promise<boolean> => {
+    if (!canSoftDeleteRecords) {
+      setActionError('ليس لديك صلاحية نقل المستندات إلى سلة المحذوفات');
+      return false;
+    }
+    setActionError('');
+    try {
+      const token = await getIdToken();
+      await softDeleteAdminRecord({
+        recordType: 'document',
+        recordId: docItem.id,
+        parentApplicationId: record.id,
+        reason,
+        applicationRecord: record,
+        actorEmail: user?.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+        actorRole: adminRole || AdminRole.SUPER_ADMIN,
+        actorRoleAr: adminRoleLabelAr,
+        idToken: token,
+      });
+      setRecords((prev) =>
+        prev.map((item) =>
+          item.id === record.id
+            ? { ...item, documents: item.documents.filter((d) => d.id !== docItem.id) }
+            : item
+        )
+      );
+      if (inlinePreview?.documentId === docItem.id) {
+        closeInlinePreview();
+      }
+      void refreshServerTrash();
+      return true;
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'تعذر نقل المستند إلى سلة المحذوفات'
+      );
+      return false;
+    }
+  };
+
+  const handleRestoreTrashItem = async (item: AdminTrashItem): Promise<boolean> => {
+    if (!(isSuperAdmin || permissions.restoreTrash)) return false;
+    setActionError('');
+    try {
+      const token = await getIdToken();
+      if (item.recordType === 'testimonial') {
+        await restoreTestimonial(
+          item.recordId,
+          user?.uid || BOOTSTRAPPED_SUPER_ADMIN_EMAIL
+        );
+        void emitAuditEvent({
+          actionType: 'restore_record',
+          targetType: 'testimonial',
+          targetId: item.recordId,
+          summaryAr: `استعادة تقييم «${item.displayName}» من سلة المحذوفات`,
+        });
+      } else {
+        await restoreAdminTrashItem({
+          item,
+          idToken: token,
+          actorEmail: user?.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+          actorRoleAr: adminRoleLabelAr,
+        });
+      }
+      await Promise.all([refreshServerTrash(), refreshServerRecordsIfNonSuper()]);
+      if (item.recordType === 'lead' && permissions.manageCustomers) {
+        const leads = await fetchAdminProgressiveLeads(token);
+        setProgressiveLeads(leads);
+      }
+      return true;
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'تعذر استعادة السجل من سلة المحذوفات'
+      );
+      return false;
+    }
+  };
+
+  const handlePurgeTrashItem = async (item: AdminTrashItem): Promise<boolean> => {
+    if (!isSuperAdmin || !permissions.permanentPurge) return false;
+    setActionError('');
+    try {
+      const token = await getIdToken();
+      if (item.recordType === 'testimonial') {
+        await deleteTestimonial(item.recordId);
+        void emitAuditEvent({
+          actionType: 'permanent_purge',
+          targetType: 'testimonial',
+          targetId: item.recordId,
+          summaryAr: `حذف نهائي دائم لتقييم العميل «${item.displayName}»`,
+        });
+      } else {
+        await purgeAdminTrashItem({
+          item,
+          idToken: token,
+          actorEmail: user?.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL,
+          actorRoleAr: adminRoleLabelAr,
+        });
+      }
+      await refreshServerTrash();
+      return true;
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'تعذر تنفيذ الحذف النهائي الدائم'
+      );
+      return false;
+    }
+  };
+
   const canRetryWhatsappConfirmation =
     isSuperAdmin || permissions.updateApplicationStatus || permissions.manageCustomers;
 
@@ -880,18 +1314,90 @@ function AdminWorkspaceContent() {
     }
   };
 
+  const canQualifyApplication =
+    isSuperAdmin || permissions.updateApplicationStatus || permissions.manageCustomers;
+
+  const handleQualifyApplication = async (
+    record: AdminApplicationRecord,
+    options?: { note?: string; retryCapiOnly?: boolean }
+  ): Promise<boolean> => {
+    if (!canQualifyApplication) {
+      setActionError('ليس لديك صلاحية تأهيل العملاء مبيعياً');
+      return false;
+    }
+    setActionError('');
+    try {
+      const token = await getIdToken();
+      const result = await qualifyAdminApplication(record, token, options);
+      setRecords((prev) =>
+        prev.map((item) =>
+          item.id === record.id
+            ? {
+                ...item,
+                qualification: result.qualification,
+                statusHistory: result.statusHistory,
+              }
+            : item
+        )
+      );
+      return true;
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'تعذر تنفيذ تأهيل العميل مبيعياً'
+      );
+      return false;
+    }
+  };
+
+  const handleConfirmApplicationPayment = async (
+    record: AdminApplicationRecord,
+    payload: {
+      paidAmountEgp: number;
+      paymentSource: PaymentConfirmationSource;
+      paymentReference: string;
+      retryCapiOnly?: boolean;
+    }
+  ): Promise<boolean> => {
+    if (!permissions.managePayments) {
+      setActionError('ليس لديك صلاحية تأكيد السداد المالي للطلبات');
+      return false;
+    }
+    setActionError('');
+    try {
+      const token = await getIdToken();
+      const result = await confirmAdminApplicationPayment(record, token, payload);
+      setRecords((prev) =>
+        prev.map((item) =>
+          item.id === record.id
+            ? {
+                ...item,
+                payment: result.payment,
+                statusHistory: result.statusHistory,
+              }
+            : item
+        )
+      );
+      return true;
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'تعذر تأكيد السداد على الخادم'
+      );
+      return false;
+    }
+  };
+
   // 1. Auth Loading State
   if (!authReady) {
     return (
       <div
         dir="rtl"
-        className="min-h-screen bg-[#0D105A] text-white flex items-center justify-center p-6"
+        className="nashka-admin-root min-h-screen bg-[var(--admin-primary-dark)] text-white flex items-center justify-center p-6"
       >
         <div className="text-center space-y-4">
           <div className="flex justify-center">
             <NashkaLogo variant="dark" size="lg" />
           </div>
-          <p className="text-sm font-semibold text-[#C5E5FF]">
+          <p className="text-[14px] font-semibold text-white/80">
             جاري التحقق من جلسة الإدارة المعتمدة...
           </p>
         </div>
@@ -904,22 +1410,22 @@ function AdminWorkspaceContent() {
     return (
       <div
         dir="rtl"
-        className="min-h-screen bg-[#1B1C54] flex flex-col items-center justify-center px-4 py-12 font-cairo"
+        className="nashka-admin-root min-h-screen bg-[var(--admin-primary-dark)] flex flex-col items-center justify-center px-4 py-12"
       >
-        <div className="w-full max-w-md bg-white rounded-2xl border border-[#DFE5EC] p-4 sm:p-8 shadow-2xl space-y-5 sm:space-y-6 text-right">
+        <div className="w-full max-w-md bg-[var(--admin-surface)] rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] p-5 sm:p-8 space-y-6 text-right">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <NashkaLogo variant="light" size="sm" />
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-btn)] bg-[#F7F8FB] border border-[#DFE5EC] text-[#2E2F7F] text-[12px] font-bold whitespace-nowrap shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--admin-radius-btn)] bg-[var(--admin-surface-muted)] border border-[var(--admin-border)] text-[var(--admin-primary)] text-[12px] font-bold whitespace-nowrap shrink-0">
               <NashkaIcon icon={Lock} size="sm" tone="primary" />
               <span>بوابة داخلية محمية</span>
             </span>
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-xl sm:text-2xl font-bold text-[#161616] leading-[1.35]">
+            <h1 className="text-[22px] font-bold text-[var(--admin-text-primary)] leading-[1.35]">
               تسجيل دخول إدارة نشكا للسياحة
             </h1>
-            <p className="text-sm text-[#4B5565] leading-relaxed">
+            <p className="text-[14px] text-[var(--admin-text-secondary)] leading-relaxed">
               هذه البوابة مخصصة حصرياً لإدارة طلبات التأشيرة السياحية ومراجعة المستندات عبر الحساب
               الإداري المعتمد لدى الشركة
             </p>
@@ -928,7 +1434,7 @@ function AdminWorkspaceContent() {
           {authError && (
             <div
               role="alert"
-              className="rounded-xl border border-[#DC3545]/35 bg-[#FDECEE] p-3.5 flex items-start gap-2.5 text-xs sm:text-sm font-semibold text-[#DC3545]"
+              className="rounded-[var(--admin-radius-btn)] border border-[var(--admin-danger-border)] bg-[var(--admin-danger-bg)] p-3.5 flex items-start gap-2.5 text-[13px] font-semibold text-[var(--admin-danger)]"
             >
               <NashkaIcon icon={AlertCircle} size="sm" tone="destructive" className="mt-0.5" />
               <span>{authError}</span>
@@ -941,7 +1447,7 @@ function AdminWorkspaceContent() {
             size="md"
             fullWidth
             leadingIcon={LogIn}
-            className="px-3 sm:px-4 text-[13px] sm:text-sm"
+            className="px-4 text-[14px]"
             isLoading={isSigningIn}
             onClick={() => void signInWithGoogle()}
           >
@@ -950,11 +1456,11 @@ function AdminWorkspaceContent() {
             </span>
           </Button>
 
-          <div className="pt-4 border-t border-[#DFE5EC] flex items-center justify-between gap-3 text-xs text-[#4B5565]">
+          <div className="pt-4 border-t border-[var(--admin-border)] flex items-center justify-between gap-3 text-[12px] text-[var(--admin-text-secondary)]">
             <span>الوصول بالرابط المباشر فقط</span>
             <Link
               to="/"
-              className="inline-flex items-center gap-2 font-bold text-[#2E2F7F] hover:text-[#947221] transition-colors min-h-[44px]"
+              className="inline-flex items-center gap-2 font-bold text-[var(--admin-primary)] hover:text-[var(--admin-gold-text)] transition-colors min-h-[44px]"
             >
               <NashkaIcon icon={ArrowRight} size="sm" tone="primary" />
               <span>العودة للصفحة الرئيسية</span>
@@ -970,29 +1476,29 @@ function AdminWorkspaceContent() {
     return (
       <div
         dir="rtl"
-        className="min-h-screen bg-[#1B1C54] flex flex-col items-center justify-center px-4 py-12 font-cairo"
+        className="nashka-admin-root min-h-screen bg-[var(--admin-primary-dark)] flex flex-col items-center justify-center px-4 py-12"
       >
-        <div className="w-full max-w-md bg-white rounded-2xl border border-[#DC3545]/35 p-6 sm:p-8 shadow-2xl space-y-6 text-right">
+        <div className="w-full max-w-md bg-[var(--admin-surface)] rounded-[var(--admin-radius-card)] border border-[var(--admin-danger-border)] p-6 sm:p-8 space-y-6 text-right">
           <div className="flex items-center justify-between gap-3">
             <NashkaLogo variant="light" size="sm" />
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-[var(--radius-btn)] bg-[#FDECEE] text-[#DC3545] text-xs font-bold">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-[var(--admin-radius-btn)] bg-[var(--admin-danger-bg)] text-[var(--admin-danger)] text-[12px] font-bold">
               <NashkaIcon icon={ShieldAlert} size="sm" tone="destructive" />
               <span>وصول مرفوض (403)</span>
             </span>
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-xl font-bold text-[#161616] leading-[1.35]">
+            <h1 className="text-[20px] font-bold text-[var(--admin-text-primary)] leading-[1.35]">
               غير مصرح لهذا الحساب بالوصول
             </h1>
-            <p className="text-sm text-[#4B5565] leading-relaxed">
+            <p className="text-[14px] text-[var(--admin-text-secondary)] leading-relaxed">
               الحساب المسجل حالياً{' '}
-              <span className="font-en font-bold text-[#161616]" dir="ltr">
+              <span className="font-en font-bold text-[var(--admin-text-primary)]" dir="ltr">
                 ({user.email})
               </span>{' '}
               لا يمتلك صلاحية الدخول إلى لوحة إدارة طلبات نشكا للسياحة. يقتصر الوصول على البريد
               الإداري المعتمد{' '}
-              <span className="font-en font-bold text-[#2E2F7F]" dir="ltr">
+              <span className="font-en font-bold text-[var(--admin-primary)]" dir="ltr">
                 {BOOTSTRAPPED_SUPER_ADMIN_EMAIL}
               </span>{' '}
               أو حسابات الموظفين المصرح بها في دليل الفريق
@@ -1026,143 +1532,161 @@ function AdminWorkspaceContent() {
     );
   }
 
+  const activeSettingsLabelAr =
+    activeTab === 'settings'
+      ? SETTINGS_SUBTAB_META.find((s) => s.key === settingsSubTab)?.labelAr
+      : undefined;
+
   // 4. Verified Authorized Admin Workspace
   return (
-    <AdminLayout
-      activeTab={activeTab}
-      onSelectTab={(tab) => {
-        closeInlinePreview();
-        setActiveTab(tab);
-      }}
-      sessionCount={records.length}
-      pendingDocsCount={pendingDocsCount}
-      adminEmail={user.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL}
-      adminRoleLabelAr={adminRoleLabelAr}
-      onSignOut={() => void signOutAdmin()}
-    >
-      <div className="space-y-5">
-        {actionError && (
-          <div
-            role="alert"
-            className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 flex items-center gap-3 text-sm font-semibold text-[#991B1B]"
-          >
-            <NashkaIcon icon={AlertCircle} size="md" tone="destructive" />
-            <span>{actionError}</span>
-          </div>
-        )}
+    <NotificationProvider>
+      <AdminLayout
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          closeInlinePreview();
+          setActiveTab(tab);
+        }}
+        newSubmissionsCount={pendingReviewCount}
+        pendingDocsCount={pendingDocsCount}
+        adminEmail={user.email || BOOTSTRAPPED_SUPER_ADMIN_EMAIL}
+        adminRoleLabelAr={adminRoleLabelAr}
+        settingsSectionLabelAr={activeSettingsLabelAr}
+        onSignOut={() => void signOutAdmin()}
+      >
+        <div className="space-y-5">
+          {actionError && (
+            <InlineAlert type="error" title="تنبيه تشغيلي" message={actionError} />
+          )}
 
-        {activeTab === 'overview' && (
-          <OperationsOverviewTab
-            records={records}
-            customers={customers}
-            isLoading={isLoading}
-            onSelectTab={(tab) => {
-              closeInlinePreview();
-              setActiveTab(tab);
-            }}
-            onOpenApplication={handleOpenApplicationFromAnywhere}
-            onFilterNewSubmissions={handleFilterNewSubmissions}
-          />
-        )}
+          {activeTab === 'overview' && (
+            <OperationsOverviewTab
+              records={records}
+              customers={customers}
+              isLoading={isLoading}
+              onSelectTab={(tab) => {
+                closeInlinePreview();
+                setActiveTab(tab);
+              }}
+              onOpenApplication={handleOpenApplicationFromAnywhere}
+              onFilterNewSubmissions={handleFilterNewSubmissions}
+            />
+          )}
 
-        {activeTab === 'applications' && (
-          <ApplicationsTab
-            records={records}
-            filteredApplications={filteredApplications}
-            pendingReviewCount={pendingReviewCount}
-            isLoading={isLoading}
-            searchQuery={searchQuery}
-            statusFilter={statusFilter}
-            customerFilter={customerFilter}
-            selectedApplication={selectedApplication}
-            staffEntries={staffEntries}
-            canUpdateApplicationStatus={permissions.updateApplicationStatus}
-            canReviewDocuments={permissions.reviewDocuments}
-            canRetryWhatsappConfirmation={canRetryWhatsappConfirmation}
-            canExportCsv={canExportApplicationsCsv}
-            isSuperAdmin={isSuperAdmin}
-            inlinePreview={inlinePreview}
-            isOpeningDocKey={isOpeningDocKey}
-            onSearchChange={setSearchQuery}
-            onStatusFilterChange={setStatusFilter}
-            onClearCustomerFilter={() => setCustomerFilter(null)}
-            onSelectApplication={setSelectedApplicationId}
-            onExportCsv={handleExportApplicationsCsv}
-            onStatusUpdate={handleStatusUpdate}
-            onUpdateApplicationDetails={handleUpdateApplicationDetails}
-            onRetryWhatsappConfirmation={handleRetryWhatsappConfirmation}
-            onOpenDocumentPreview={handleOpenDocumentPreview}
-            onCloseDocumentPreview={closeInlinePreview}
-            onDocumentReviewUpdate={handleDocumentReviewUpdate}
-          />
-        )}
+          {activeTab === 'applications' && (
+            <ApplicationsTab
+              records={records}
+              filteredApplications={filteredApplications}
+              pendingReviewCount={pendingReviewCount}
+              isLoading={isLoading}
+              searchQuery={searchQuery}
+              statusFilter={statusFilter}
+              customerFilter={customerFilter}
+              selectedApplication={selectedApplication}
+              staffEntries={staffEntries}
+              canUpdateApplicationStatus={permissions.updateApplicationStatus}
+              canReviewDocuments={permissions.reviewDocuments}
+              canRetryWhatsappConfirmation={canRetryWhatsappConfirmation}
+              canQualifyApplication={canQualifyApplication}
+              canManagePayments={permissions.managePayments}
+              canSoftDeleteRecords={canSoftDeleteRecords}
+              canExportCsv={canExportApplicationsCsv}
+              isSuperAdmin={isSuperAdmin}
+              inlinePreview={inlinePreview}
+              previewError={previewError}
+              isOpeningDocKey={isOpeningDocKey}
+              onSearchChange={setSearchQuery}
+              onStatusFilterChange={setStatusFilter}
+              onClearCustomerFilter={() => setCustomerFilter(null)}
+              onSelectApplication={setSelectedApplicationId}
+              onExportCsv={handleExportApplicationsCsv}
+              onStatusUpdate={handleStatusUpdate}
+              onUpdateApplicationDetails={handleUpdateApplicationDetails}
+              onRetryWhatsappConfirmation={handleRetryWhatsappConfirmation}
+              onQualifyApplication={handleQualifyApplication}
+              onConfirmApplicationPayment={handleConfirmApplicationPayment}
+              onSoftDeleteApplication={handleSoftDeleteApplication}
+              onBulkStatusUpdate={handleBulkStatusUpdate}
+              onBulkSoftDelete={handleBulkSoftDelete}
+              onOpenDocumentPreview={handleOpenDocumentPreview}
+              onCloseDocumentPreview={closeInlinePreview}
+              onDocumentReviewUpdate={handleDocumentReviewUpdate}
+            />
+          )}
 
-        {activeTab === 'customers' && (
-          <CustomersTab
-            customers={customers}
-            records={records}
-            progressiveLeads={progressiveLeads}
-            canManageCustomers={permissions.manageCustomers}
-            onOpenCustomerOrders={handleOpenCustomerOrders}
-            onOpenApplication={handleOpenApplicationFromAnywhere}
-            onExportCsv={handleExportCustomersCsv}
-          />
-        )}
+          {activeTab === 'customers' && (
+            <CustomersTab
+              customers={customers}
+              records={records}
+              progressiveLeads={progressiveLeads}
+              canManageCustomers={permissions.manageCustomers}
+              canSoftDeleteRecords={canSoftDeleteRecords}
+              onOpenCustomerOrders={handleOpenCustomerOrders}
+              onOpenApplication={handleOpenApplicationFromAnywhere}
+              onExportCsv={handleExportCustomersCsv}
+              onSoftDeleteCustomerOrLead={handleSoftDeleteCustomerOrLead}
+            />
+          )}
 
-        {activeTab === 'documents' && (
-          <DocumentsReviewTab
-            records={records}
-            canReviewDocuments={permissions.reviewDocuments}
-            inlinePreview={inlinePreview}
-            isOpeningDocKey={isOpeningDocKey}
-            onOpenDocumentPreview={handleOpenDocumentPreview}
-            onCloseDocumentPreview={closeInlinePreview}
-            onDocumentReviewUpdate={handleDocumentReviewUpdate}
-          />
-        )}
+          {activeTab === 'documents' && (
+            <DocumentsReviewTab
+              records={records}
+              canReviewDocuments={permissions.reviewDocuments}
+              canSoftDeleteRecords={canSoftDeleteRecords}
+              inlinePreview={inlinePreview}
+              previewError={previewError}
+              isOpeningDocKey={isOpeningDocKey}
+              onOpenDocumentPreview={handleOpenDocumentPreview}
+              onCloseDocumentPreview={closeInlinePreview}
+              onDocumentReviewUpdate={handleDocumentReviewUpdate}
+              onSoftDeleteDocument={handleSoftDeleteDocument}
+            />
+          )}
 
-        {activeTab === 'testimonials' && (
-          <TestimonialsTab
-            testimonials={testimonials}
-            canManageTestimonials={isSuperAdmin}
-            isLoading={isLoadingTestimonials}
-            feedback={testimonialFeedback}
-            onSaveTestimonial={handleSaveTestimonial}
-            onToggleVisibility={handleToggleTestimonialVisibility}
-            onReorderTestimonials={handleReorderTestimonials}
-            onDeleteTestimonial={handleDeleteTestimonial}
-            onSeedStarterTestimonials={handleSeedStarterTestimonials}
-          />
-        )}
+          {activeTab === 'testimonials' && (
+            <TestimonialsTab
+              testimonials={testimonials}
+              canManageTestimonials={isSuperAdmin}
+              isLoading={isLoadingTestimonials}
+              feedback={testimonialFeedback}
+              onSaveTestimonial={handleSaveTestimonial}
+              onToggleVisibility={handleToggleTestimonialVisibility}
+              onReorderTestimonials={handleReorderTestimonials}
+              onSoftDeleteTestimonial={handleSoftDeleteTestimonial}
+              onSeedStarterTestimonials={handleSeedStarterTestimonials}
+            />
+          )}
 
-        {activeTab === 'roles' && (
-          <RolesTab
-            canManageUsers={permissions.manageUsersAndRoles}
-            staffEntries={staffEntries}
-            staffEmailInput={staffEmailInput}
-            staffNameInput={staffNameInput}
-            staffRoleInput={staffRoleInput}
-            isSavingStaff={isSavingStaff}
-            staffFeedback={staffFeedback}
-            onStaffEmailChange={setStaffEmailInput}
-            onStaffNameChange={setStaffNameInput}
-            onStaffRoleChange={setStaffRoleInput}
-            onSaveStaffMember={handleSaveStaffMember}
-            onUpdateStaffRole={handleUpdateStaffRole}
-            onRemoveStaffMember={handleRemoveStaffMember}
-          />
-        )}
-
-        {activeTab === 'integrations' && <IntegrationsTab />}
-
-        {activeTab === 'audit' && (
-          <AuditLogTab
-            getIdToken={getIdToken}
-            onOpenApplication={handleOpenApplicationFromAnywhere}
-          />
-        )}
-      </div>
-    </AdminLayout>
+          {activeTab === 'settings' && (
+            <SettingsWorkspaceTab
+              activeSubTab={settingsSubTab}
+              onSelectSubTab={setSettingsSubTab}
+              permissions={permissions}
+              isSuperAdmin={isSuperAdmin}
+              getIdToken={getIdToken}
+              onOpenApplication={handleOpenApplicationFromAnywhere}
+              staffEntries={staffEntries}
+              staffEmailInput={staffEmailInput}
+              staffNameInput={staffNameInput}
+              staffRoleInput={staffRoleInput}
+              isSavingStaff={isSavingStaff}
+              staffFeedback={staffFeedback}
+              onStaffEmailChange={setStaffEmailInput}
+              onStaffNameChange={setStaffNameInput}
+              onStaffRoleChange={setStaffRoleInput}
+              onSaveStaffMember={handleSaveStaffMember}
+              onUpdateStaffRole={handleUpdateStaffRole}
+              onRemoveStaffMember={handleRemoveStaffMember}
+              trashItems={trashItems}
+              isLoadingTrash={isLoadingTrash}
+              trashError={trashError}
+              onRefreshTrash={() => void refreshServerTrash()}
+              onRestoreTrashItem={handleRestoreTrashItem}
+              onPurgeTrashItem={handlePurgeTrashItem}
+            />
+          )}
+        </div>
+      </AdminLayout>
+    </NotificationProvider>
   );
 }
 

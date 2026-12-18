@@ -180,13 +180,14 @@ export function useApplicationForm() {
     [formData]
   );
 
-  const captureStepOneLead = useCallback(() => {
+  const captureStepOneLead = useCallback((websiteHoneypot?: string) => {
     void saveProgressiveLead({
       leadSessionId: progressiveLeadSessionIdRef.current,
       fullName: formData.fullName,
       phoneNumber: formData.phoneNumber,
       nationality: formData.nationality,
       currentProfession: formData.currentProfession,
+      websiteHoneypot,
     });
   }, [
     formData.fullName,
@@ -196,7 +197,7 @@ export function useApplicationForm() {
   ]);
 
   const handleSubmit = useCallback(
-    async (event: React.FormEvent<HTMLFormElement>) => {
+    async (event: React.FormEvent<HTMLFormElement>, websiteHoneypot?: string) => {
       event.preventDefault();
 
       // Prevent duplicate submission
@@ -221,7 +222,8 @@ export function useApplicationForm() {
         const submissionResult = await submitVisaApplication(
           formData,
           progressiveLeadSessionIdRef.current,
-          clientSubmissionIdRef.current
+          clientSubmissionIdRef.current,
+          websiteHoneypot
         );
         setOutcome(submissionResult);
       } finally {

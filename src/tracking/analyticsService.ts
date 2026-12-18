@@ -1,12 +1,11 @@
 /**
  * Google Analytics 4 (GA4) & Google Tag Manager (GTM) Service — NASHKA TOURISM
  *
+ * - Enforces production domain policy (`sauditouristvisa.online` / `www.sauditouristvisa.online`)
+ *   so preview, localhost, *.run.app, and Google AI Studio sessions do not pollute ad/analytics data.
  * - Respects GTM already installed in `index.html` and prevents duplicate GTM script or `gtm.start` pushes.
  * - Never mixes direct `gtag.js` script loading when GTM is active, preventing duplicate event hits.
  * - Implements Google Consent Mode v2 (`default` = denied until explicit analytics/marketing grant).
- * - Pushes non-PII, deduplicated canonical GA4 events (`page_view`, `view_content`, `form_start`,
- *   `form_submit_attempt`, `form_error`, `generate_lead`, `whatsapp_click`, `phone_click`, `cta_click`)
- *   ONLY when `TRACKING_ENABLED`, `GA4_ENABLED`, and `analytics` consent are all granted.
  */
 
 import {
@@ -15,6 +14,7 @@ import {
   TRACKING_CONFIG,
 } from './config';
 import { getConsentState, isCategoryAllowed } from './consentManager';
+import { getBrowserTrackingPolicy } from './domainPolicy';
 import { GA4_EVENT_NAME_MAP, TrackableEventName } from './events';
 import { sanitizeTrackingParams } from './piiGuard';
 
@@ -95,11 +95,14 @@ export function syncGoogleConsentMode(): void {
 
   ensureDataLayerAndGtag();
   const consent = getConsentState();
+  const policy = getBrowserTrackingPolicy();
   const analyticsGranted =
+    policy.isProductionOrigin &&
     TRACKING_CONFIG.TRACKING_ENABLED &&
     TRACKING_CONFIG.GA4_ENABLED &&
     (!TRACKING_CONFIG.CONSENT_REQUIRED || (consent.decision !== 'pending' && consent.analytics));
   const marketingGranted =
+    policy.isProductionOrigin &&
     TRACKING_CONFIG.TRACKING_ENABLED &&
     (!TRACKING_CONFIG.CONSENT_REQUIRED || (consent.decision !== 'pending' && consent.marketing));
 
@@ -120,9 +123,9 @@ export function syncGoogleConsentMode(): void {
 function initDirectGa4FallbackIfEligible(): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
   if (!TRACKING_CONFIG.TRACKING_ENABLED || !TRACKING_CONFIG.GA4_ENABLED) return false;
+  if (!getBrowserTrackingPolicy().isProductionOrigin) return false;
   if (!isCategoryAllowed('analytics')) return false;
 
-  // CRITICAL: Do NOT load gtag.js alongside GTM to avoid duplicate GA4 event firing.
   if (isGtmActiveInRuntime()) {
     return false;
   }
@@ -163,6 +166,7 @@ function initDirectGa4FallbackIfEligible(): boolean {
 function initGtmIfEligible(): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
   if (!TRACKING_CONFIG.TRACKING_ENABLED) return false;
+  if (!getBrowserTrackingPolicy().isProductionOrigin) return false;
 
   const containerId = TRACKING_CONFIG.GTM_CONTAINER_ID || detectDomGtmContainerId();
   if (!isValidGtmContainerId(containerId)) return false;
@@ -174,7 +178,6 @@ function initGtmIfEligible(): boolean {
     window.__nashkaGtmInitializedIds = new Set<string>();
   }
 
-  // If GTM is already loaded via index.html, NEVER inject a second script or duplicate gtm.start.
   const existingGtmScript =
     document.getElementById(GTM_SCRIPT_ID) ||
     document.querySelector('script[src*="googletagmanager.com/gtm.js?id="]');
@@ -184,7 +187,6 @@ function initGtmIfEligible(): boolean {
     return true;
   }
 
-  // Dynamic fallback ONLY if GTM was omitted from index.html and user opted into analytics/marketing
   const allowAnyOptional = isCategoryAllowed('analytics') || isCategoryAllowed('marketing');
   if (!allowAnyOptional) return false;
 
@@ -218,8 +220,8 @@ export function trackAnalyticsEvent(params: {
 }): boolean {
   if (typeof window === 'undefined') return false;
   if (!TRACKING_CONFIG.TRACKING_ENABLED || !TRACKING_CONFIG.GA4_ENABLED) return false;
+  if (!getBrowserTrackingPolicy().isProductionOrigin) return false;
 
-  // Strictly block GA4 / Google Analytics events until analytics consent is granted
   const analyticsAllowed = isCategoryAllowed('analytics');
   if (!analyticsAllowed) return false;
 
@@ -237,7 +239,6 @@ export function trackAnalyticsEvent(params: {
   const safeData = sanitizeTrackingParams(params.customData);
   const ga4EventName = GA4_EVENT_NAME_MAP[params.eventName];
 
-  // Primary channel: GTM dataLayer push with exact GA4 event names (single clean path when GTM is active)
   if (gtmReady) {
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({
@@ -249,7 +250,6 @@ export function trackAnalyticsEvent(params: {
       ...safeData,
     });
   } else if (directGa4Ready && typeof window.gtag === 'function') {
-    // Direct GA4 fallback ONLY when GTM is absent and Measurement ID is explicitly supplied
     window.gtag('event', ga4EventName, {
       ...safeData,
       event_id: params.eventId,

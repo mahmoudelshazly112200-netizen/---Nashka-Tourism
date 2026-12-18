@@ -20,8 +20,7 @@ import {
 } from '../../../types/admin';
 import { formatFileSize } from '../../../utils/formatters';
 import { DocumentStatusBadge } from '../../../components/ui/StatusBadge';
-import { Button } from '../../../components/ui/Button';
-import { NashkaIcon } from '../../../components/ui/NashkaIcon';
+import { AdminButton, ErrorState, InlineAlert, LoadingState } from '../../../components/admin';
 
 export interface ActiveInlinePreview {
   applicationId: string;
@@ -38,6 +37,8 @@ interface InlineDocumentViewerProps {
   application: AdminApplicationRecord | null;
   documentItem: AdminDocumentItem | null;
   isLoadingPreview: boolean;
+  previewError?: string | null;
+  onRetryPreview?: () => void;
   canReviewDocuments: boolean;
   hideDecisionControls?: boolean;
   onPrevDoc?: () => void;
@@ -65,6 +66,8 @@ export function InlineDocumentViewer({
   application,
   documentItem,
   isLoadingPreview,
+  previewError = null,
+  onRetryPreview,
   canReviewDocuments,
   hideDecisionControls = false,
   onPrevDoc,
@@ -93,27 +96,40 @@ export function InlineDocumentViewer({
 
   if (isLoadingPreview) {
     return (
-      <div className="bg-white rounded-2xl border border-[#DFE5EC] p-6 min-h-[380px] flex flex-col items-center justify-center text-center gap-3">
-        <NashkaIcon icon={Eye} size="lg" tone="primary" />
-        <p className="text-sm font-bold text-[#1B1C54]">جاري تحميل معاينة المستند الآمنة...</p>
-        <p className="text-xs text-[#4B5565]">يتم التحقق من صلاحية الجلسة وتجهيز الملف للمعاينة</p>
+      <div className="admin-card p-6 min-h-[420px] flex flex-col items-center justify-center">
+        <LoadingState label="جاري تحميل معاينة المستند الآمنة..." rows={3} />
+      </div>
+    );
+  }
+
+  if (previewError) {
+    return (
+      <div className="admin-card p-6 min-h-[420px] flex items-center justify-center">
+        <ErrorState
+          title="تعذر تحميل معاينة المستند"
+          message={previewError}
+          onRetry={onRetryPreview}
+        />
       </div>
     );
   }
 
   if (!preview || !application || !documentItem) {
     return (
-      <div className="bg-[#F7F8FB] rounded-2xl border border-dashed border-[#C6CBEB] p-6 min-h-[380px] flex flex-col items-center justify-center text-center gap-2.5">
-        <NashkaIcon icon={FileText} size="lg" tone="muted" />
-        <p className="text-sm font-bold text-[#1B1C54]">لوحة معاينة المستندات</p>
-        <p className="text-xs text-[#4B5565] max-w-xs leading-[1.65]">
-          اختر أي مستند من قائمة المراجعة لعرضه هنا مع أدوات التكبير والتدوير والاعتماد الفوري
+      <div className="admin-card p-6 min-h-[420px] flex flex-col items-center justify-center text-center gap-2.5 bg-[var(--admin-surface-muted)]">
+        <Eye size={28} className="text-[var(--admin-text-secondary)]" aria-hidden="true" />
+        <p className="text-[14px] font-bold text-[var(--admin-primary-dark)]">
+          لوحة معاينة المستندات
+        </p>
+        <p className="text-[13px] text-[var(--admin-text-secondary)] max-w-xs leading-relaxed">
+          اختر أي مستند من قائمة المراجعة لعرضه هنا مع أدوات التكبير والتدوير والاعتماد.
         </p>
       </div>
     );
   }
 
   const handleApprove = async () => {
+    if (!preview || previewError) return;
     setLocalError('');
     setIsSubmitting(true);
     try {
@@ -155,15 +171,18 @@ export function InlineDocumentViewer({
   const isPdf = preview.mimeType === 'application/pdf';
 
   return (
-    <div className="bg-white rounded-2xl border border-[#DFE5EC] shadow-xs overflow-hidden flex flex-col">
+    <div className="admin-card overflow-hidden flex flex-col">
       {/* Header & Viewer Controls Toolbar */}
-      <div className="px-4 py-3 bg-[#F7F8FB] border-b border-[#DFE5EC] flex flex-wrap items-center justify-between gap-2.5">
+      <div className="px-4 py-3 bg-[var(--admin-surface-muted)] border-b border-[var(--admin-border)] flex flex-wrap items-center justify-between gap-2.5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-bold text-[#1B1C54]">{documentItem.labelAr}</h3>
+            <FileText size={16} className="text-[var(--admin-primary)] shrink-0" aria-hidden="true" />
+            <h3 className="text-[14px] font-bold text-[var(--admin-primary-dark)]">
+              {documentItem.labelAr}
+            </h3>
             <DocumentStatusBadge status={documentItem.verificationStatus} />
           </div>
-          <p className="text-[11px] text-[#4B5565] font-nums truncate text-right mt-0.5" dir="ltr">
+          <p className="text-[12px] text-[var(--admin-text-secondary)] font-nums truncate text-right mt-0.5" dir="ltr">
             {documentItem.fileName} ({formatFileSize(documentItem.fileSizeBytes)})
           </p>
         </div>
@@ -179,11 +198,11 @@ export function InlineDocumentViewer({
                 }}
                 aria-label="تصغير"
                 title="تصغير"
-                className="w-8 h-8 rounded-lg border border-[#DFE5EC] bg-white hover:bg-[#EDF1F6] text-[#1B1C54] flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-subtle)] text-[var(--admin-primary-dark)] flex items-center justify-center cursor-pointer"
               >
-                <NashkaIcon icon={ZoomOut} size="sm" tone="primary" />
+                <ZoomOut size={16} aria-hidden="true" />
               </button>
-              <span className="text-[11px] font-nums font-bold text-[#1B1C54] w-11 text-center">
+              <span className="text-[12px] font-nums font-bold text-[var(--admin-primary-dark)] w-12 text-center">
                 {fitToWidth ? 'ملاءمة' : `${zoomPercent}%`}
               </span>
               <button
@@ -194,18 +213,18 @@ export function InlineDocumentViewer({
                 }}
                 aria-label="تكبير"
                 title="تكبير"
-                className="w-8 h-8 rounded-lg border border-[#DFE5EC] bg-white hover:bg-[#EDF1F6] text-[#1B1C54] flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-subtle)] text-[var(--admin-primary-dark)] flex items-center justify-center cursor-pointer"
               >
-                <NashkaIcon icon={ZoomIn} size="sm" tone="primary" />
+                <ZoomIn size={16} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => setRotationDeg((d) => (d + 90) % 360)}
                 aria-label="تدوير 90 درجة"
                 title="تدوير 90 درجة"
-                className="w-8 h-8 rounded-lg border border-[#DFE5EC] bg-white hover:bg-[#EDF1F6] text-[#1B1C54] flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-subtle)] text-[var(--admin-primary-dark)] flex items-center justify-center cursor-pointer"
               >
-                <NashkaIcon icon={RotateCw} size="sm" tone="primary" />
+                <RotateCw size={16} aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -216,9 +235,9 @@ export function InlineDocumentViewer({
                 }}
                 aria-label="ملاءمة للعرض"
                 title="ملاءمة للعرض"
-                className="w-8 h-8 rounded-lg border border-[#DFE5EC] bg-white hover:bg-[#EDF1F6] text-[#1B1C54] flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-subtle)] text-[var(--admin-primary-dark)] flex items-center justify-center cursor-pointer"
               >
-                <NashkaIcon icon={Maximize2} size="sm" tone="primary" />
+                <Maximize2 size={16} aria-hidden="true" />
               </button>
             </>
           )}
@@ -230,20 +249,20 @@ export function InlineDocumentViewer({
                 disabled={!hasPrevDoc}
                 onClick={onPrevDoc}
                 aria-label="المستند السابق"
-                title="السابق"
-                className="w-8 h-8 rounded-lg border border-[#DFE5EC] bg-white hover:bg-[#EDF1F6] disabled:opacity-40 text-[#1B1C54] flex items-center justify-center cursor-pointer disabled:cursor-not-allowed"
+                title="المستند السابق"
+                className="w-8 h-8 rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-subtle)] disabled:opacity-40 text-[var(--admin-primary-dark)] flex items-center justify-center cursor-pointer disabled:cursor-not-allowed"
               >
-                <NashkaIcon icon={ArrowRight} size="sm" tone="primary" />
+                <ArrowRight size={16} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 disabled={!hasNextDoc}
                 onClick={onNextDoc}
                 aria-label="المستند التالي"
-                title="التالي"
-                className="w-8 h-8 rounded-lg border border-[#DFE5EC] bg-white hover:bg-[#EDF1F6] disabled:opacity-40 text-[#1B1C54] flex items-center justify-center cursor-pointer disabled:cursor-not-allowed"
+                title="المستند التالي"
+                className="w-8 h-8 rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-subtle)] disabled:opacity-40 text-[var(--admin-primary-dark)] flex items-center justify-center cursor-pointer disabled:cursor-not-allowed"
               >
-                <NashkaIcon icon={ArrowLeft} size="sm" tone="primary" />
+                <ArrowLeft size={16} aria-hidden="true" />
               </button>
             </div>
           )}
@@ -253,9 +272,9 @@ export function InlineDocumentViewer({
             download={preview.fileName}
             aria-label="تنزيل نسخة المستند"
             title="تنزيل"
-            className="h-8 px-2.5 rounded-lg border border-[#DFE5EC] bg-white hover:bg-[#EDF1F6] text-xs font-bold text-[#1B1C54] inline-flex items-center gap-1"
+            className="h-8 px-2.5 rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-subtle)] text-[12px] font-semibold text-[var(--admin-primary-dark)] inline-flex items-center gap-1"
           >
-            <NashkaIcon icon={Download} size="sm" tone="primary" />
+            <Download size={15} aria-hidden="true" />
             <span className="hidden sm:inline">تنزيل</span>
           </a>
 
@@ -263,20 +282,21 @@ export function InlineDocumentViewer({
             type="button"
             onClick={onClosePreview}
             aria-label="إغلاق المعاينة"
-            className="w-8 h-8 rounded-lg border border-[#DFE5EC] bg-white text-[#4B5565] hover:text-[#2E2F7F] flex items-center justify-center cursor-pointer"
+            title="إغلاق"
+            className="w-8 h-8 rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-text-secondary)] hover:text-[var(--admin-primary)] flex items-center justify-center cursor-pointer"
           >
-            <NashkaIcon icon={X} size="sm" tone="inherit" />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
       </div>
 
       {/* Stage Area */}
-      <div className="p-4 bg-[#EDF1F6]/65 border-b border-[#DFE5EC] flex items-center justify-center min-h-[340px] max-h-[540px] overflow-auto">
+      <div className="p-4 bg-[var(--admin-surface-subtle)] border-b border-[var(--admin-border)] flex items-center justify-center min-h-[380px] max-h-[560px] overflow-auto">
         {isPdf ? (
           <iframe
             src={preview.blobUrl}
             title={preview.labelAr}
-            className="w-full h-[460px] rounded-lg border border-[#DFE5EC] bg-white"
+            className="w-full h-[480px] rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)]"
           />
         ) : (
           <div className="flex items-center justify-center p-2">
@@ -288,44 +308,45 @@ export function InlineDocumentViewer({
                 transformOrigin: 'center center',
               }}
               className={[
-                'object-contain rounded-lg border border-[#DFE5EC] bg-white shadow-sm transition-transform duration-150',
-                fitToWidth ? 'max-w-full max-h-[460px]' : 'max-w-none max-h-none',
+                'object-contain rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] admin-transition',
+                fitToWidth ? 'max-w-full max-h-[480px]' : 'max-w-none max-h-none',
               ].join(' ')}
             />
           </div>
         )}
       </div>
 
-      {/* Replacement Notice */}
+      {/* Saved Replacement Reason Banner */}
       {documentItem.verificationStatus === DocumentVerificationStatus.REPLACEMENT_REQUIRED &&
         documentItem.replacementReason && (
-          <div className="px-4 py-2.5 bg-[#FEF2F2] border-b border-[#FECACA] text-xs text-[#991B1B] font-semibold flex items-start gap-2">
-            <NashkaIcon icon={AlertCircle} size="sm" tone="destructive" className="mt-0.5 shrink-0" />
-            <span>سبب طلب الاستبدال المسجل: {documentItem.replacementReason}</span>
+          <div className="p-3 border-b border-[var(--admin-border)]">
+            <InlineAlert
+              type="error"
+              title="سبب طلب الاستبدال المسجل"
+              message={documentItem.replacementReason}
+            />
           </div>
         )}
 
       {/* Optional Embedded Decision Controls (used inside ApplicationsTab inline view) */}
       {!hideDecisionControls && (
-        <div className="p-4 space-y-3 bg-white">
+        <div className="p-4 space-y-3 bg-[var(--admin-surface)]">
           {canReviewDocuments ? (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <Button
-                  type="button"
+                <AdminButton
                   variant="primary"
                   size="md"
                   fullWidth
                   leadingIcon={Check}
-                  isLoading={isSubmitting}
+                  loading={isSubmitting}
+                  disabled={!preview || Boolean(previewError)}
                   onClick={() => void handleApprove()}
-                  className="min-h-[44px]"
                 >
-                  <span>اعتماد المستند</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
+                  اعتماد المستند
+                </AdminButton>
+                <AdminButton
+                  variant="danger"
                   size="md"
                   fullWidth
                   disabled={isSubmitting}
@@ -333,20 +354,19 @@ export function InlineDocumentViewer({
                     setLocalError('');
                     setShowReplaceForm((prev) => !prev);
                   }}
-                  className="min-h-[44px]"
                 >
-                  <span>طلب استبدال</span>
-                </Button>
+                  طلب استبدال
+                </AdminButton>
               </div>
 
               {showReplaceForm && (
                 <form
                   onSubmit={(e) => void handleConfirmReplace(e)}
-                  className="p-3.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] space-y-2.5"
+                  className="p-3.5 rounded-[var(--admin-radius-card)] bg-[var(--admin-danger-bg)] border border-[var(--admin-danger-border)] space-y-2.5"
                 >
                   <label
                     htmlFor={`inline-replace-reason-${documentItem.id}`}
-                    className="block text-xs font-bold text-[#991B1B]"
+                    className="block text-[12px] font-bold text-[var(--admin-danger)]"
                   >
                     سبب طلب الاستبدال
                   </label>
@@ -356,7 +376,7 @@ export function InlineDocumentViewer({
                         key={preset}
                         type="button"
                         onClick={() => setReplacementReason(preset)}
-                        className="px-2 py-1 rounded-md bg-white border border-[#FECACA] text-[11px] font-bold text-[#991B1B] hover:bg-[#FEE2E2] cursor-pointer"
+                        className="px-2 py-1 rounded-[var(--admin-radius-btn)] bg-[var(--admin-surface)] border border-[var(--admin-danger-border)] text-[12px] font-semibold text-[var(--admin-danger)] cursor-pointer"
                       >
                         {preset}
                       </button>
@@ -369,34 +389,33 @@ export function InlineDocumentViewer({
                     onChange={(e) => setReplacementReason(e.target.value)}
                     maxLength={300}
                     placeholder="اكتب السبب الواضح لإبلاغ العميل..."
-                    className="w-full min-h-[42px] px-3 py-2 rounded-lg border border-[#FECACA] bg-white text-sm text-[#161616] focus:outline-none focus:border-[#991B1B]"
+                    className="admin-field w-full h-10 px-3 text-[13px]"
                   />
-                  {localError && <p className="text-xs font-bold text-[#991B1B]">{localError}</p>}
+                  {localError && (
+                    <p className="text-[12px] font-semibold text-[var(--admin-danger)] flex items-center gap-1">
+                      <AlertCircle size={14} aria-hidden="true" />
+                      <span>{localError}</span>
+                    </p>
+                  )}
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="submit"
-                      variant="destructive"
-                      size="sm"
-                      isLoading={isSubmitting}
-                    >
+                    <AdminButton type="submit" variant="danger" size="sm" loading={isSubmitting}>
                       تأكيد طلب الاستبدال
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
+                    </AdminButton>
+                    <AdminButton
+                      variant="secondary"
                       size="sm"
                       onClick={() => setShowReplaceForm(false)}
                     >
                       إلغاء
-                    </Button>
+                    </AdminButton>
                   </div>
                 </form>
               )}
             </>
           ) : (
-            <p className="text-xs font-semibold text-[#4B5565]">
+            <p className="text-[12px] font-semibold text-[var(--admin-text-secondary)]">
               عرض للمعاينة فقط — صلاحية اعتماد أو طلب استبدال المستندات مخصصة لمراجع المستندات
-              ومدير العمليات
+              ومدير العمليات.
             </p>
           )}
         </div>

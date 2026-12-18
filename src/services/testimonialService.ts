@@ -1,6 +1,7 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDocs,
   limit,
@@ -18,6 +19,7 @@ import {
   handleFirestoreError,
   OperationType,
 } from '../firebase';
+import { SoftDeleteMetadata } from '../types/admin';
 import { CustomerTestimonial, TestimonialFormInput } from '../types/testimonial';
 import portraitMan40s from '../assets/images/testimonial_egyptian_man_40s_1797362385948.jpg';
 import portraitWoman30s from '../assets/images/testimonial_egyptian_woman_30s_1797362384326.jpg';
@@ -104,6 +106,10 @@ export const DEV_PREVIEW_TESTIMONIALS: readonly CustomerTestimonial[] = [
 export const FEATURED_CUSTOMER_TESTIMONIALS = DEV_PREVIEW_TESTIMONIALS;
 
 function mapDocToTestimonial(id: string, raw: Record<string, unknown>): CustomerTestimonial {
+  const softDelete =
+    raw.softDelete && typeof raw.softDelete === 'object'
+      ? (raw.softDelete as SoftDeleteMetadata)
+      : undefined;
   return {
     id,
     customerName: typeof raw.customerName === 'string' ? raw.customerName : '',
@@ -119,6 +125,7 @@ function mapDocToTestimonial(id: string, raw: Record<string, unknown>): Customer
         : 0,
     isVisible: raw.isVisible === true,
     consentConfirmed: raw.consentConfirmed === true,
+    ...(softDelete ? { softDelete } : {}),
   };
 }
 
@@ -177,9 +184,9 @@ export function subscribeToPublicTestimonials(
   void getDocs(q)
     .then((snapshot) => {
       if (cancelled) return;
-      const items = snapshot.docs.map((snap) =>
-        mapDocToTestimonial(snap.id, snap.data() as Record<string, unknown>)
-      );
+      const items = snapshot.docs
+        .map((snap) => mapDocToTestimonial(snap.id, snap.data() as Record<string, unknown>))
+        .filter((item) => !item.softDelete && item.isVisible && item.consentConfirmed);
       onData(sortTestimonials(items));
     })
     .catch((error) => {
@@ -206,9 +213,9 @@ export function subscribeToAdminTestimonials(
   return onSnapshot(
     q,
     (snapshot) => {
-      const items = snapshot.docs.map((snap) =>
-        mapDocToTestimonial(snap.id, snap.data() as Record<string, unknown>)
-      );
+      const items = snapshot.docs
+        .map((snap) => mapDocToTestimonial(snap.id, snap.data() as Record<string, unknown>))
+        .filter((item) => !item.softDelete);
       onData(sortTestimonials(items));
     },
     (error) => {
@@ -218,6 +225,29 @@ export function subscribeToAdminTestimonials(
       } catch {
         // Error surfaced cleanly via onError callback
       }
+    }
+  );
+}
+
+export function subscribeToTrashedTestimonials(
+  onData: (items: CustomerTestimonial[]) => void
+): () => void {
+  const q = query(
+    collection(db, TESTIMONIALS_COLLECTION),
+    where('ownerAdminEmail', '==', BOOTSTRAPPED_SUPER_ADMIN_EMAIL),
+    limit(100)
+  );
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const items = snapshot.docs
+        .map((snap) => mapDocToTestimonial(snap.id, snap.data() as Record<string, unknown>))
+        .filter((item) => Boolean(item.softDelete));
+      onData(sortTestimonials(items));
+    },
+    () => {
+      // Non-fatal fallback
     }
   );
 }
@@ -333,6 +363,50 @@ export async function reorderTestimonials(
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, TESTIMONIALS_COLLECTION);
+  }
+}
+
+export async function softDeleteTestimonial(params: {
+  item: CustomerTestimonial;
+  reason: string;
+  actorUid: string;
+  actorEmail: string;
+  actorRole: string;
+}): Promise<void> {
+  const cleanReason = params.reason.trim().slice(0, 300);
+  if (cleanReason.length < 4) {
+    throw new Error('يرجى كتابة سبب واضح لا يقل عن 4 أحرف لنقل التقييم لسلة المحذوفات.');
+  }
+  const docPath = `${TESTIMONIALS_COLLECTION}/${params.item.id}`;
+  const sdMeta: SoftDeleteMetadata = {
+    deletedAtIso: new Date().toISOString().slice(0, 35),
+    deletedByEmail: params.actorEmail.slice(0, 160),
+    deletedByRole: params.actorRole.slice(0, 40),
+    deleteReason: cleanReason,
+    originalStatus: params.item.isVisible ? 'visible' : 'hidden',
+  };
+  try {
+    await updateDoc(doc(db, TESTIMONIALS_COLLECTION, params.item.id), {
+      softDelete: sdMeta,
+      isVisible: false,
+      updatedByUid: params.actorUid,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, docPath);
+  }
+}
+
+export async function restoreTestimonial(id: string, actorUid: string): Promise<void> {
+  const docPath = `${TESTIMONIALS_COLLECTION}/${id}`;
+  try {
+    await updateDoc(doc(db, TESTIMONIALS_COLLECTION, id), {
+      softDelete: deleteField(),
+      updatedByUid: actorUid,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, docPath);
   }
 }
 

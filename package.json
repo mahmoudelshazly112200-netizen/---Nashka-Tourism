@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/utils/validation.test.ts src/tracking/tracking.test.ts",
+    "test": "tsx --test src/utils/validation.test.ts src/tracking/tracking.test.ts src/utils/adminV1.test.ts",
     "postinstall": "find node_modules -name '*.map' -delete 2>/dev/null || true; rm -rf node_modules/lucide-react/dist/umd node_modules/@firebase/auth/dist/cordova node_modules/@firebase/auth/dist/rn node_modules/@firebase/firestore/dist/*.rn.* 2>/dev/null || true"
   },
   "dependencies": {

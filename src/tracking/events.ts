@@ -6,6 +6,7 @@ export const META_STANDARD_EVENTS = {
   PAGE_VIEW: 'PageView',
   VIEW_CONTENT: 'ViewContent',
   LEAD: 'Lead',
+  PURCHASE: 'Purchase',
   SUBMIT_APPLICATION: 'SubmitApplication',
   CONTACT: 'Contact',
   INITIATE_CHECKOUT: 'InitiateCheckout',
@@ -20,6 +21,7 @@ export const CUSTOM_EVENTS = {
   FORM_ERROR: 'FormError',
   FORM_SUBMIT_ATTEMPT: 'FormSubmitAttempt',
   CTA_CLICK: 'CTA_Click',
+  QUALIFIED_LEAD: 'QualifiedLead',
 } as const;
 
 export type MetaStandardEventName =
@@ -33,6 +35,8 @@ export const GA4_EVENT_NAME_MAP: Record<TrackableEventName, string> = {
   PageView: 'page_view',
   ViewContent: 'view_content',
   Lead: 'generate_lead',
+  QualifiedLead: 'qualified_lead',
+  Purchase: 'purchase',
   SubmitApplication: 'submit_application',
   Contact: 'contact',
   InitiateCheckout: 'begin_checkout',
@@ -74,4 +78,26 @@ export function generateTrackingEventId(prefix = 'evt'): string {
   }
   const randomPart = Math.random().toString(36).slice(2, 10);
   return `${cleanPrefix}_${Date.now().toString(36)}_${randomPart}`;
+}
+
+export function buildOrderConversionEventId(
+  eventType: 'Lead' | 'QualifiedLead' | 'Purchase' | 'SubmitApplication',
+  referenceId: string
+): string {
+  const cleanRef = referenceId
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '');
+  if (!cleanRef) {
+    return generateTrackingEventId(eventType.toLowerCase());
+  }
+
+  const prefixMap: Record<typeof eventType, string> = {
+    Lead: 'lead',
+    QualifiedLead: 'qlead',
+    Purchase: 'purch',
+    SubmitApplication: 'app',
+  };
+
+  return `${prefixMap[eventType]}_${cleanRef}`;
 }

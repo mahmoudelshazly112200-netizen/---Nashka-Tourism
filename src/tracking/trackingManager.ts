@@ -2,16 +2,22 @@
  * Central Tracking Orchestrator — NASHKA TOURISM
  *
  * Coordinates Meta Pixel, Server-Side Meta Conversions API, GA4/GTM, UTM Attribution,
- * Consent Management, Deduplication, and PII Protection across the entire SPA.
+ * Consent Management, Event ID Deduplication, Domain Isolation, and PII Protection.
  */
 
 import { VISA_SERVICE_CONFIG } from '../constants/brand';
-import { initGoogleAnalyticsAndTagManager, syncGoogleConsentMode, trackAnalyticsEvent } from './analyticsService';
+import {
+  initGoogleAnalyticsAndTagManager,
+  syncGoogleConsentMode,
+  trackAnalyticsEvent,
+} from './analyticsService';
 import { dispatchServerConversionEvent } from './capiClient';
 import { TRACKING_CONFIG } from './config';
 import { ConsentState, isCategoryAllowed } from './consentManager';
+import { getBrowserTrackingPolicy } from './domainPolicy';
 import {
   ActionTrackingMetadata,
+  buildOrderConversionEventId,
   ConfirmedConversionInput,
   CUSTOM_EVENTS,
   FormErrorTrackingMetadata,
@@ -19,7 +25,11 @@ import {
   META_STANDARD_EVENTS,
   TrackableEventName,
 } from './events';
-import { initMetaPixel, revokeMetaPixelConsent, trackMetaPixelEvent } from './metaPixel';
+import {
+  initMetaPixel,
+  revokeMetaPixelConsent,
+  trackMetaPixelEvent,
+} from './metaPixel';
 import { sanitizeTrackingParams } from './piiGuard';
 import {
   captureLandingAttribution,
@@ -32,6 +42,7 @@ const ACTION_THROTTLE_MS = 650;
 
 let lastTrackedPageRouteKey = '';
 let lastTrackedViewContentRouteKey = '';
+let hasTrackedFormViewInSession = false;
 let pendingInitialRoute: { pathname: string; search: string } | null = null;
 const lastActionTimestamps = new Map<string, number>();
 const memoryDispatchedConversions = new Set<string>();
@@ -41,7 +52,13 @@ function isAdminRoute(pathname: string): boolean {
 }
 
 function isServiceContentRoute(pathname: string): boolean {
-  return pathname === '/' || pathname === '/apply' || pathname === '/faq';
+  return (
+    pathname === '/' ||
+    pathname === '/apply' ||
+    pathname === '/faq' ||
+    pathname === '/saudi-electronic-tourist-visa' ||
+    pathname === '/umrah-visa'
+  );
 }
 
 function readStoredDispatchedConversions(): Set<string> {
@@ -66,7 +83,10 @@ function markConversionDispatched(referenceId: string): void {
     const existing = readStoredDispatchedConversions();
     existing.add(referenceId);
     const trimmed = Array.from(existing).slice(-25);
-    window.sessionStorage.setItem(CONFIRMED_CONVERSIONS_STORAGE_KEY, JSON.stringify(trimmed));
+    window.sessionStorage.setItem(
+      CONFIRMED_CONVERSIONS_STORAGE_KEY,
+      JSON.stringify(trimmed)
+    );
   } catch {
     // Ignore storage errors
   }
@@ -91,6 +111,7 @@ function dispatchUnifiedEvent(options: {
   eventName: TrackableEventName;
   isStandardMeta: boolean;
   eventIdPrefix: string;
+  explicitEventId?: string;
   params?: Record<string, unknown>;
   sendToCapi?: boolean;
   confirmedReferenceId?: string;
@@ -106,7 +127,8 @@ function dispatchUnifiedEvent(options: {
     return null;
   }
 
-  const eventId = generateTrackingEventId(options.eventIdPrefix);
+  const eventId =
+    options.explicitEventId || generateTrackingEventId(options.eventIdPrefix);
   const utmParams = getAttributionEventParams();
   const mergedParams = sanitizeTrackingParams({
     service_line: 'saudi_tourist_visa',
@@ -153,14 +175,17 @@ export function initializeTrackingSession(pathname: string, search: string): voi
   });
 
   if (isAdminRoute(pathname)) return;
-
   if (!TRACKING_CONFIG.TRACKING_ENABLED) return;
 
+  const policy = getBrowserTrackingPolicy();
   syncGoogleConsentMode();
-  if (isCategoryAllowed('marketing')) {
+  if (policy.allowBrowserPixel && isCategoryAllowed('marketing')) {
     initMetaPixel();
   }
-  if (isCategoryAllowed('analytics') || isCategoryAllowed('marketing')) {
+  if (
+    policy.isProductionOrigin &&
+    (isCategoryAllowed('analytics') || isCategoryAllowed('marketing'))
+  ) {
     initGoogleAnalyticsAndTagManager();
   }
 }
@@ -169,13 +194,19 @@ export function handleTrackingConsentUpdated(state: ConsentState): void {
   syncAttributionStorageWithConsent();
   syncGoogleConsentMode();
 
-  if (state.marketing && TRACKING_CONFIG.TRACKING_ENABLED) {
+  const policy = getBrowserTrackingPolicy();
+
+  if (state.marketing && TRACKING_CONFIG.TRACKING_ENABLED && policy.allowBrowserPixel) {
     initMetaPixel();
   } else {
     revokeMetaPixelConsent();
   }
 
-  if ((state.analytics || state.marketing) && TRACKING_CONFIG.TRACKING_ENABLED) {
+  if (
+    (state.analytics || state.marketing) &&
+    TRACKING_CONFIG.TRACKING_ENABLED &&
+    policy.isProductionOrigin
+  ) {
     initGoogleAnalyticsAndTagManager();
   }
 
@@ -212,13 +243,19 @@ export function trackPageView(pathname: string, search = ''): string | null {
   lastTrackedPageRouteKey = routeKey;
   pendingInitialRoute = null;
 
+  // Reset form view guard when navigating away from /apply so returning tracks FormView once
+  if (pathname !== '/apply') {
+    hasTrackedFormViewInSession = false;
+  }
+
   return dispatchUnifiedEvent({
     eventName: META_STANDARD_EVENTS.PAGE_VIEW,
     isStandardMeta: true,
     eventIdPrefix: 'pv',
     params: {
       page_path: pathname,
-      page_title: typeof document !== 'undefined' ? document.title.slice(0, 120) : undefined,
+      page_title:
+        typeof document !== 'undefined' ? document.title.slice(0, 120) : undefined,
     },
     sendToCapi: true,
   });
@@ -242,6 +279,8 @@ export function trackViewContent(pathname: string): string | null {
       ? 'Saudi Tourist Visa Application Form'
       : pathname === '/faq'
       ? 'Saudi Tourist Visa FAQ'
+      : pathname === '/umrah-visa'
+      ? 'Umrah & Visit Information Guide'
       : 'Saudi Tourist Visa Landing Page';
 
   return dispatchUnifiedEvent({
@@ -358,7 +397,10 @@ export function trackEmailClick(meta: ActionTrackingMetadata): void {
 }
 
 export function trackFormView(stepNumber = 1): string | null {
-  return dispatchUnifiedEvent({
+  if (hasTrackedFormViewInSession) {
+    return null;
+  }
+  const eventId = dispatchUnifiedEvent({
     eventName: CUSTOM_EVENTS.FORM_VIEW,
     isStandardMeta: false,
     eventIdPrefix: 'fv',
@@ -369,6 +411,14 @@ export function trackFormView(stepNumber = 1): string | null {
       event_source: 'apply_page',
     },
   });
+  if (eventId) {
+    hasTrackedFormViewInSession = true;
+  }
+  return eventId;
+}
+
+export function resetFormViewTracking(): void {
+  hasTrackedFormViewInSession = false;
 }
 
 export function trackFormStart(stepNumber = 1): string | null {
@@ -424,6 +474,12 @@ export function trackFormSubmitAttempt(applicantsCount: number): string | null {
   });
 }
 
+/**
+ * Fires ONLY `Lead` (never duplicate SubmitApplication, and NEVER Purchase)
+ * ONLY after confirmed server/database save with a real `referenceId`.
+ * Uses deterministic order-scoped `event_id` (`lead_<REF>`) so Pixel and Server CAPI
+ * deduplicate identically even across retries or refreshes.
+ */
 export function trackConfirmedConversion(input: ConfirmedConversionInput): {
   dispatched: boolean;
   leadEventId: string | null;
@@ -445,8 +501,10 @@ export function trackConfirmedConversion(input: ConfirmedConversionInput): {
       ? input.applicantsCount
       : 1;
 
+  const deterministicLeadEventId = buildOrderConversionEventId('Lead', cleanRef);
+
   // Note: referenceId is NEVER put inside `params` sent to Pixel/GA4;
-  // it is passed separately solely for server-side verification inside /api/events/dispatch.
+  // it is passed separately solely for server-side verification & EMQ enrichment inside /api/events/dispatch.
   const conversionParams = {
     content_name: 'Saudi Tourist Visa Application',
     content_category: 'Visa Service',
@@ -462,30 +520,23 @@ export function trackConfirmedConversion(input: ConfirmedConversionInput): {
     eventName: META_STANDARD_EVENTS.LEAD,
     isStandardMeta: true,
     eventIdPrefix: 'lead',
-    params: conversionParams,
-    sendToCapi: true,
-    confirmedReferenceId: cleanRef,
-  });
-
-  const submitAppEventId = dispatchUnifiedEvent({
-    eventName: META_STANDARD_EVENTS.SUBMIT_APPLICATION,
-    isStandardMeta: true,
-    eventIdPrefix: 'app',
+    explicitEventId: deterministicLeadEventId,
     params: conversionParams,
     sendToCapi: true,
     confirmedReferenceId: cleanRef,
   });
 
   return {
-    dispatched: Boolean(leadEventId || submitAppEventId),
+    dispatched: Boolean(leadEventId),
     leadEventId,
-    submitAppEventId,
+    submitAppEventId: null,
   };
 }
 
 export function resetTrackingRuntimeForTesting(): void {
   lastTrackedPageRouteKey = '';
   lastTrackedViewContentRouteKey = '';
+  hasTrackedFormViewInSession = false;
   pendingInitialRoute = null;
   lastActionTimestamps.clear();
   memoryDispatchedConversions.clear();

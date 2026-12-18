@@ -1,0 +1,127 @@
+/* ============================================================================
+   NASHKA — ADMIN DESIGN & OPERATIONS SYSTEM V1.0 (§02–§05, §14)
+   Strictly scoped to .nashka-admin-root so public customer pages stay untouched.
+   ============================================================================ */
+
+.nashka-admin-root {
+  /* §02 Color System */
+  --admin-primary: #2E2F7F;
+  --admin-primary-hover: #232466;
+  --admin-primary-dark: #1B1C54;
+  --admin-gold: #C9A13B;
+  --admin-gold-text: #947221;
+  --admin-gold-soft: #FBF7EC;
+
+  --admin-bg: #F7F8FB;
+  --admin-surface: #FFFFFF;
+  --admin-surface-muted: #F8FAFC;
+  --admin-surface-subtle: #F1F5F9;
+
+  --admin-text-primary: #161616;
+  --admin-text-secondary: #64748B;
+  --admin-border: #E2E8F0;
+  --admin-border-strong: #CBD5E1;
+
+  --admin-success: #15803D;
+  --admin-success-bg: #ECFDF5;
+  --admin-success-border: #BBF7D0;
+
+  --admin-warning: #B45309;
+  --admin-warning-bg: #FFFBEB;
+  --admin-warning-border: #FDE68A;
+
+  --admin-danger: #B91C1C;
+  --admin-danger-bg: #FEF2F2;
+  --admin-danger-border: #FECACA;
+
+  --admin-info: #2563EB;
+  --admin-info-bg: #EFF6FF;
+  --admin-info-border: #BFDBFE;
+
+  --admin-neutral-bg: #F1F5F9;
+  --admin-neutral-text: #475569;
+
+  --admin-primary-tint: #EEF0FA;
+  --admin-primary-border: #C7CBEF;
+
+  /* §03 Typography System */
+  --admin-font-ar: 'Cairo', system-ui, -apple-system, sans-serif;
+  --admin-font-en: 'Inter', 'Cairo', system-ui, -apple-system, sans-serif;
+
+  /* §04 Spacing System (4px base grid) */
+  --admin-space-1: 4px;
+  --admin-space-2: 8px;
+  --admin-space-3: 12px;
+  --admin-space-4: 16px;
+  --admin-space-5: 20px;
+  --admin-space-6: 24px;
+  --admin-space-8: 32px;
+  --admin-space-10: 40px;
+  --admin-space-12: 48px;
+
+  /* §05 Layout System */
+  --admin-sidebar-open: 240px;
+  --admin-sidebar-collapsed: 72px;
+  --admin-topbar-height: 64px;
+  --admin-radius-card: 12px;
+  --admin-radius-btn: 8px;
+  --admin-radius-field: 8px;
+
+  /* §08 Subtle Elevation */
+  --admin-shadow-none: none;
+  --admin-shadow-subtle: 0 1px 2px rgba(22, 22, 22, 0.04);
+  --admin-shadow-popover: 0 10px 28px rgba(15, 23, 42, 0.10);
+
+  /* §14 Motion System (150ms–200ms subtle transitions) */
+  --admin-duration-fast: 150ms;
+  --admin-duration-base: 200ms;
+  --admin-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  font-family: var(--admin-font-ar);
+  background-color: var(--admin-bg);
+  color: var(--admin-text-primary);
+  overflow-x: clip;
+}
+
+.nashka-admin-root .font-nums,
+.nashka-admin-root .font-en {
+  font-family: var(--admin-font-en);
+  font-variant-numeric: tabular-nums;
+}
+
+.nashka-admin-root .admin-transition {
+  transition-property: color, background-color, border-color, opacity, box-shadow, width;
+  transition-duration: var(--admin-duration-fast);
+  transition-timing-function: var(--admin-ease);
+}
+
+.nashka-admin-root .admin-card {
+  background-color: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-card);
+  box-shadow: var(--admin-shadow-subtle);
+}
+
+.nashka-admin-root .admin-field {
+  background-color: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-field);
+  color: var(--admin-text-primary);
+  font-size: 14px;
+  transition: border-color var(--admin-duration-fast) var(--admin-ease),
+    box-shadow var(--admin-duration-fast) var(--admin-ease);
+}
+
+.nashka-admin-root .admin-field:focus {
+  outline: none;
+  border-color: var(--admin-primary);
+  box-shadow: 0 0 0 2px rgba(46, 47, 127, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nashka-admin-root,
+  .nashka-admin-root * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

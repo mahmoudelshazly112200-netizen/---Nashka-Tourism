@@ -1,14 +1,16 @@
 /**
  * UTM & Ad Campaign Attribution Manager — NASHKA TOURISM
  *
- * - Captures utm_source, utm_medium, utm_campaign, utm_content, utm_term, and fbclid on entry.
+ * - Captures utm_source, utm_medium, utm_campaign, utm_content, utm_term,
+ *   fbclid, campaign_id, adset_id, and ad_id on entry.
+ * - Derives and preserves Meta `_fbc` (`fb.1.<timestamp_ms>.<fbclid>`) without mutating case.
  * - Maintains distinct First Touch and Last Touch attribution records.
  * - Keeps data in volatile memory while consent is pending; persists to storage ONLY
  *   when optional analytics/marketing consent is granted, and clears storage if rejected.
  */
 
 import { isCategoryAllowed } from './consentManager';
-import { sanitizeUtmValue } from './piiGuard';
+import { sanitizeAdIdentifierValue, sanitizeUtmValue } from './piiGuard';
 
 export interface AttributionTouch {
   utm_source?: string;
@@ -18,6 +20,10 @@ export interface AttributionTouch {
   utm_term?: string;
   fbclid?: string;
   fbc?: string;
+  campaign_id?: string;
+  adset_id?: string;
+  ad_id?: string;
+  placement?: string;
   landingPath?: string;
   referrerHost?: string;
   capturedAtIso: string;
@@ -27,6 +33,7 @@ export interface AttributionSnapshot {
   firstTouch: AttributionTouch | null;
   lastTouch: AttributionTouch | null;
   fbc?: string;
+  fbclid?: string;
 }
 
 const FIRST_TOUCH_KEY = 'nashka_utm_first_touch_v1';
@@ -56,6 +63,30 @@ function readCookieValue(name: string): string | undefined {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const match = new RegExp(`(?:^|;\\s*)${escaped}=([^;]+)`).exec(document.cookie);
   return match ? decodeURIComponent(match[1]) : undefined;
+}
+
+function writeCookieFbcIfConsented(fbc: string | undefined): void {
+  if (typeof document === 'undefined' || !fbc || !canPersistMarketingClickId()) return;
+  try {
+    const maxAgeSec = 90 * 24 * 60 * 60;
+    const isSecure = typeof window !== 'undefined' && window.location?.protocol === 'https:';
+    document.cookie = `_fbc=${encodeURIComponent(fbc)}; path=/; max-age=${maxAgeSec}; SameSite=Lax${
+      isSecure ? '; Secure' : ''
+    }`;
+  } catch {
+    // Ignore cookie write restriction errors
+  }
+}
+
+function clearFbcCookieIfRejected(): void {
+  if (typeof document === 'undefined') return;
+  try {
+    if (!canPersistMarketingClickId() && readCookieValue('_fbc')) {
+      document.cookie = '_fbc=; path=/; max-age=0; SameSite=Lax';
+    }
+  } catch {
+    // Ignore cookie clear errors
+  }
 }
 
 function readStoredTouch(storageKey: string): AttributionTouch | null {
@@ -101,7 +132,14 @@ function writeStoredTouch(storageKey: string, ttlMs: number, touch: AttributionT
 function writeSessionTouch(touch: AttributionTouch): void {
   if (typeof window === 'undefined') return;
   try {
-    window.sessionStorage.setItem(SESSION_TOUCH_KEY, JSON.stringify(touch));
+    const sanitizedForStorage: AttributionTouch = canPersistMarketingClickId()
+      ? touch
+      : {
+          ...touch,
+          fbclid: undefined,
+          fbc: undefined,
+        };
+    window.sessionStorage.setItem(SESSION_TOUCH_KEY, JSON.stringify(sanitizedForStorage));
   } catch {
     // Ignore sessionStorage errors
   }
@@ -116,6 +154,10 @@ function stripEmptyKeys(touch: AttributionTouch): AttributionTouch {
   if (touch.utm_term) result.utm_term = touch.utm_term;
   if (touch.fbclid) result.fbclid = touch.fbclid;
   if (touch.fbc) result.fbc = touch.fbc;
+  if (touch.campaign_id) result.campaign_id = touch.campaign_id;
+  if (touch.adset_id) result.adset_id = touch.adset_id;
+  if (touch.ad_id) result.ad_id = touch.ad_id;
+  if (touch.placement) result.placement = touch.placement;
   if (touch.landingPath) result.landingPath = touch.landingPath;
   if (touch.referrerHost) result.referrerHost = touch.referrerHost;
   return result;
@@ -134,10 +176,25 @@ function parseReferrerHost(referrer: string | undefined): string | undefined {
   }
 }
 
+export function sanitizeFbclidValue(raw: string | null | undefined): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim().slice(0, 250);
+  if (!trimmed) return undefined;
+  // Preserve exact case per Meta CAPI click ID rules; reject spaces, HTML, or email chars
+  if (!/^[A-Za-z0-9_.\-]+$/.test(trimmed)) {
+    return undefined;
+  }
+  return trimmed;
+}
+
+export function isValidMetaBrowserIdentifier(raw: string | undefined): boolean {
+  return Boolean(raw && /^fb\.\d+\.\d+\.[A-Za-z0-9_.\-]+$/.test(raw));
+}
+
 export function buildFbcFromFbclid(fbclid: string, timestampMs = Date.now()): string | undefined {
-  const clean = sanitizeUtmValue(fbclid, 120);
+  const clean = sanitizeFbclidValue(fbclid);
   if (!clean) return undefined;
-  return `fb.1.${timestampMs}.${clean}`;
+  return `fb.1.${Math.floor(timestampMs)}.${clean}`;
 }
 
 export function parseUtmTouchFromUrl(options?: {
@@ -160,13 +217,28 @@ export function parseUtmTouchFromUrl(options?: {
   const utm_campaign = sanitizeUtmValue(params.get('utm_campaign'));
   const utm_content = sanitizeUtmValue(params.get('utm_content'));
   const utm_term = sanitizeUtmValue(params.get('utm_term'));
-  const fbclid = sanitizeUtmValue(params.get('fbclid'), 140);
-  const fbcCookie = sanitizeUtmValue(readCookieValue('_fbc'), 160);
-  const fbc = fbcCookie || (fbclid ? buildFbcFromFbclid(fbclid, nowMs) : undefined);
+  const fbclid = sanitizeFbclidValue(params.get('fbclid'));
+  const campaign_id = sanitizeAdIdentifierValue(params.get('campaign_id'));
+  const adset_id = sanitizeAdIdentifierValue(params.get('adset_id'));
+  const ad_id = sanitizeAdIdentifierValue(params.get('ad_id'));
+  const placement = sanitizeUtmValue(params.get('placement'), 80);
+
+  const rawFbcCookie = readCookieValue('_fbc');
+  const fbcCookie = isValidMetaBrowserIdentifier(rawFbcCookie) ? rawFbcCookie : undefined;
+  const fbc = fbclid ? buildFbcFromFbclid(fbclid, nowMs) : fbcCookie;
   const referrerHost = parseReferrerHost(referrer);
 
   const hasExplicitCampaignParams = Boolean(
-    utm_source || utm_medium || utm_campaign || utm_content || utm_term || fbclid
+    utm_source ||
+      utm_medium ||
+      utm_campaign ||
+      utm_content ||
+      utm_term ||
+      fbclid ||
+      campaign_id ||
+      adset_id ||
+      ad_id ||
+      placement
   );
 
   const touch = stripEmptyKeys({
@@ -177,6 +249,10 @@ export function parseUtmTouchFromUrl(options?: {
     utm_term,
     fbclid,
     fbc,
+    campaign_id,
+    adset_id,
+    ad_id,
+    placement,
     landingPath: pathname.slice(0, 120),
     referrerHost,
     capturedAtIso: new Date(nowMs).toISOString(),
@@ -205,8 +281,12 @@ export function captureLandingAttribution(options?: {
 
   if (!memoryFirstTouch) {
     memoryFirstTouch = touch;
-  } else if (hasExplicitCampaignParams && !memoryFirstTouch.utm_source && !memoryFirstTouch.fbclid) {
-    // Upgrade initial direct/empty first-touch only if this session's landing carried no params
+  } else if (
+    hasExplicitCampaignParams &&
+    !memoryFirstTouch.utm_source &&
+    !memoryFirstTouch.fbclid &&
+    !memoryFirstTouch.campaign_id
+  ) {
     memoryFirstTouch = touch;
   }
 
@@ -221,6 +301,9 @@ export function captureLandingAttribution(options?: {
     if (memoryLastTouch) {
       writeStoredTouch(LAST_TOUCH_KEY, LAST_TOUCH_TTL_MS, memoryLastTouch);
       writeSessionTouch(memoryLastTouch);
+    }
+    if (touch.fbc) {
+      writeCookieFbcIfConsented(touch.fbc);
     }
   }
 
@@ -238,8 +321,11 @@ export function syncAttributionStorageWithConsent(): void {
     } catch {
       // Ignore storage cleanup errors
     }
+    clearFbcCookieIfRejected();
     return;
   }
+
+  clearFbcCookieIfRejected();
 
   if (memoryFirstTouch) {
     writeStoredTouch(FIRST_TOUCH_KEY, FIRST_TOUCH_TTL_MS, memoryFirstTouch);
@@ -247,6 +333,9 @@ export function syncAttributionStorageWithConsent(): void {
   if (memoryLastTouch) {
     writeStoredTouch(LAST_TOUCH_KEY, LAST_TOUCH_TTL_MS, memoryLastTouch);
     writeSessionTouch(memoryLastTouch);
+    if (memoryLastTouch.fbc) {
+      writeCookieFbcIfConsented(memoryLastTouch.fbc);
+    }
   }
 }
 
@@ -257,15 +346,20 @@ export function getAttributionSnapshot(): AttributionSnapshot {
   const lastTouch =
     memoryLastTouch ?? (persistedAllowed ? readStoredTouch(LAST_TOUCH_KEY) : null);
 
-  const cookieFbc = sanitizeUtmValue(readCookieValue('_fbc'), 160);
+  const rawCookieFbc = readCookieValue('_fbc');
+  const cookieFbc = isValidMetaBrowserIdentifier(rawCookieFbc) ? rawCookieFbc : undefined;
   const resolvedFbc = canPersistMarketingClickId()
-    ? cookieFbc || lastTouch?.fbc || firstTouch?.fbc
+    ? lastTouch?.fbc || cookieFbc || firstTouch?.fbc
+    : undefined;
+  const resolvedFbclid = canPersistMarketingClickId()
+    ? lastTouch?.fbclid || firstTouch?.fbclid
     : undefined;
 
   return {
     firstTouch,
     lastTouch,
     fbc: resolvedFbc,
+    fbclid: resolvedFbclid,
   };
 }
 
@@ -280,6 +374,10 @@ export function getAttributionEventParams(): Record<string, string> {
   if (active.utm_campaign) out.utm_campaign = active.utm_campaign;
   if (active.utm_content) out.utm_content = active.utm_content;
   if (active.utm_term) out.utm_term = active.utm_term;
+  if (active.campaign_id) out.campaign_id = active.campaign_id;
+  if (active.adset_id) out.adset_id = active.adset_id;
+  if (active.ad_id) out.ad_id = active.ad_id;
+  if (active.placement) out.placement = active.placement;
   return out;
 }
 
