@@ -13,16 +13,17 @@ import {
   RolePermissionMatrix,
 } from '../types/admin';
 
+import heroReceptionArchImg from '../assets/images/hero_saudi_reception_arch_1797633627077.jpg';
 import heroKingdomGatewayImg from '../assets/images/hero_featured_kingdom_gateway_1797256520213.jpg';
 import heroRiyadhPortraitImg from '../assets/images/hero_riyadh_kingdom_portrait_1794662637800.jpg';
 import umrahCourtyardImg from '../assets/images/umrah_custom_user.jpg';
-import makkahHaramImg from '../assets/images/makkah_haram_kaaba_1794659155936.jpg';
+import makkahHaramImg from '../assets/images/dest_makkah_sanctuary_editorial_1797633628457.jpg';
 import madinahMosqueImg from '../assets/images/madinah_prophets_mosque_1794659159543.jpg';
-import riyadhSkylineImg from '../assets/images/dest_riyadh_skyline_1794656707534.jpg';
+import riyadhSkylineImg from '../assets/images/dest_riyadh_twilight_editorial_1797633627596.jpg';
 import alulaRocksImg from '../assets/images/dest_alula_maraya_1794656707628.jpg';
 import alulaNatureImg from '../assets/images/hero_saudi_tourism_1794656705960.jpg';
 import shoppingBoulevardImg from '../assets/images/saudi_shopping_boulevard_1794659161007.jpg';
-import jeddahEventsImg from '../assets/images/dest_jeddah_redsea_1794656707699.jpg';
+import jeddahEventsImg from '../assets/images/dest_jeddah_albalad_editorial_1797633627880.jpg';
 import diriyahHeritageImg from '../assets/images/dest_diriyah_heritage_1794656709969.jpg';
 import familyHospitalityImg from '../assets/images/saudi_family_hospitality_1794682805497.jpg';
 import riyadhSeasonFestivalImg from '../assets/images/riyadh_season_festival_1794682805164.jpg';
@@ -32,6 +33,7 @@ import bankStatementSampleImg from '../assets/images/bank_statement_sample_17973
 
 export const GENERATED_IMAGES = {
   heroAmbassadorVisa: '/assets/aistudio/c7e5c66b-2560-48a5-9fa8-c7b6760cf820_9063390b.webp',
+  heroReceptionArch: heroReceptionArchImg,
   heroKingdomGateway: heroKingdomGatewayImg,
   heroRiyadhPortrait: heroRiyadhPortraitImg,
   umrahCourtyard: umrahCourtyardImg,
@@ -226,18 +228,25 @@ export const JOURNEY_SECTION_CONTENT = {
 
 export const JOURNEY_DESTINATIONS: JourneyDestinationCardItem[] = [
   {
+    id: 'dest-makkah',
+    city: 'مكة المكرمة',
+    landmark: 'المسجد الحرام',
+    imageUrl: GENERATED_IMAGES.makkahHaram,
+    objectPositionClass: 'object-[56%_44%]',
+  },
+  {
+    id: 'dest-madinah',
+    city: 'المدينة المنورة',
+    landmark: 'المسجد النبوي الشريف',
+    imageUrl: GENERATED_IMAGES.madinahMosque,
+    objectPositionClass: 'object-[42%_38%]',
+  },
+  {
     id: 'dest-riyadh',
     city: 'الرياض',
     landmark: 'الحداثة والحياة العصرية',
     imageUrl: GENERATED_IMAGES.riyadhSkyline,
-    objectPositionClass: 'object-[35%_42%]',
-  },
-  {
-    id: 'dest-jeddah',
-    city: 'جدة',
-    landmark: 'سحر البحر الأحمر',
-    imageUrl: GENERATED_IMAGES.jeddahEvents,
-    objectPositionClass: 'object-[58%_45%]',
+    objectPositionClass: 'object-[50%_46%]',
   },
   {
     id: 'dest-alula',
@@ -247,20 +256,41 @@ export const JOURNEY_DESTINATIONS: JourneyDestinationCardItem[] = [
     objectPositionClass: 'object-[48%_46%]',
   },
   {
-    id: 'dest-makkah',
-    city: 'مكة المكرمة',
-    landmark: 'المسجد الحرام',
-    imageUrl: GENERATED_IMAGES.makkahHaram,
-    objectPositionClass: 'object-[50%_38%]',
-  },
-  {
-    id: 'dest-madinah',
-    city: 'المدينة المنورة',
-    landmark: 'المسجد النبوي الشريف',
-    imageUrl: GENERATED_IMAGES.madinahMosque,
-    objectPositionClass: 'object-[32%_35%]',
+    id: 'dest-jeddah',
+    city: 'جدة',
+    landmark: 'سحر البحر الأحمر',
+    imageUrl: GENERATED_IMAGES.jeddahEvents,
+    objectPositionClass: 'object-[52%_42%]',
   },
 ];
+
+export const WHY_NASHKA_CONTENT = {
+  eyebrow: 'نشكا للسياحة',
+  title: 'لماذا يختار المسافرون نشكا؟',
+  subtitle: 'تنظيم واضح من اللحظة الأولى، ومراجعة دقيقة لكل تفصيلة في ملفك حتى تستلم تأشيرتك باطمئنان.',
+  pillars: [
+    {
+      id: 'precise-review',
+      title: 'مراجعة دقيقة قبل التقديم',
+      description: 'نفحص وضوح الجواز والصورة الشخصية ومطابقتهما للشروط لتفادي أي ملاحظات أو تأخير غير ضروري.',
+    },
+    {
+      id: 'transparent-cost',
+      title: 'وضوح تام في السعر والمشتملات',
+      description: 'السعر المعلن يشمل الرسوم الحكومية وخدمات التقديم والتأمين وحجز البصمة دون مصروفات مفاجئة.',
+    },
+    {
+      id: 'integrated-dossier',
+      title: 'تجهيز متكامل للملف',
+      description: 'نتولى تعبئة طلب إنجاز، تجهيز الحجوزات المطلوبة، توفير التأمين الطبي، وحجز موعد البصمة في تساهيل.',
+    },
+    {
+      id: 'direct-followup',
+      title: 'متابعة مباشرة برقم مرجعي',
+      description: 'تستلم رقم مرجع فوري لمتابعة حالة ملفك خطوة بخطوة مع تواصل مباشر عبر واتساب أو الهاتف.',
+    },
+  ],
+} as const;
 
 export const ALL_DESTINATIONS_GUIDE: JourneyDestinationCardItem[] = [
   ...JOURNEY_DESTINATIONS,

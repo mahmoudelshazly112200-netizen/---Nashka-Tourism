@@ -17,7 +17,7 @@ function createFirestoreClient() {
     return initializeFirestore(
       app,
       {
-        experimentalForceLongPolling: true,
+        experimentalAutoDetectLongPolling: true,
       },
       firebaseConfig.firestoreDatabaseId
     );
@@ -60,6 +60,14 @@ export interface FirestoreErrorInfo {
   };
 }
 
+function redactEmailForLog(value?: string | null): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  const atIndex = trimmed.indexOf('@');
+  if (atIndex <= 1) return '***';
+  return `${trimmed[0]}***${trimmed.slice(atIndex)}`;
+}
+
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
@@ -68,15 +76,14 @@ export function handleFirestoreError(
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid ?? null,
-      email: auth.currentUser?.email ?? null,
+      userId: auth.currentUser?.uid ? `${auth.currentUser.uid.slice(0, 6)}…` : null,
+      email: redactEmailForLog(auth.currentUser?.email),
       emailVerified: auth.currentUser?.emailVerified ?? null,
       isAnonymous: auth.currentUser?.isAnonymous ?? null,
       tenantId: auth.currentUser?.tenantId ?? null,
       providerInfo:
         auth.currentUser?.providerData?.map((provider) => ({
           providerId: provider.providerId,
-          email: provider.email,
         })) || [],
     },
     operationType,
@@ -86,7 +93,7 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-async function testConnection(): Promise<void> {
+async function testConnection(isRetry = false): Promise<void> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return;
   }
@@ -94,6 +101,10 @@ async function testConnection(): Promise<void> {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
+      if (!isRetry) {
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        return testConnection(true);
+      }
       console.error('Please check your Firebase configuration.');
     }
   }

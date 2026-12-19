@@ -76,6 +76,7 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
     scroll-padding-top: calc(var(--header-h) + 0.75rem);
     scroll-padding-bottom: 5.5rem;
   }
@@ -2003,27 +2004,27 @@
 
 @media (max-width: 1023px) {
   .nk-trust {
-    padding-block: var(--space-5) var(--space-8);
+    padding-block: var(--space-4) var(--space-6);
   }
 
   .nk-trust-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
+    gap: 14px;
   }
 
   .nk-trust-card {
-    min-height: 112px;
-    padding: var(--card-padding);
+    min-height: 98px;
+    padding: 14px 16px;
   }
 
   .nk-trust-icon {
-    width: 50px;
-    height: 50px;
+    width: 44px;
+    height: 44px;
   }
 
   .nk-trust-card--featured .nk-trust-icon {
-    width: 54px;
-    height: 54px;
+    width: 48px;
+    height: 48px;
   }
 
   .nk-visa-card {
@@ -2038,51 +2039,95 @@
 
 @media (max-width: 767px) {
   .nk-trust {
-    padding-block: var(--space-4) var(--space-8);
+    padding-block: 14px 24px;
   }
 
   .nk-trust-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
+    gap: 10px;
   }
 
   .nk-trust-card {
-    min-height: 112px;
-    padding: 14px;
+    min-height: 92px;
+    padding: 12px;
     align-content: space-between;
-    row-gap: var(--space-3);
+    column-gap: 8px;
+    row-gap: 8px;
   }
 
   .nk-trust-meta {
     grid-column: 1;
     grid-row: 1;
-    align-self: start;
-    padding-top: 4px;
+    align-self: center;
+    padding-top: 0;
+  }
+
+  .nk-trust-rule {
+    width: 18px;
+  }
+
+  .nk-trust-card--featured .nk-trust-rule {
+    width: 22px;
   }
 
   .nk-trust-icon {
     grid-column: 2;
     grid-row: 1;
-    align-self: start;
-    width: 44px;
-    height: 44px;
+    align-self: center;
+    width: 38px;
+    height: 38px;
   }
 
   .nk-trust-card--featured .nk-trust-icon {
-    width: 46px;
-    height: 46px;
+    width: 42px;
+    height: 42px;
   }
 
   .nk-trust-title {
     grid-column: 1 / -1;
     grid-row: 2;
     align-self: end;
-    font-size: clamp(0.9375rem, 0.88rem + 0.25vw, 1rem);
+    font-size: clamp(0.84375rem, 0.72rem + 0.5vw, 0.96875rem);
+    line-height: 1.3;
   }
 
   .nk-trust-card--featured .nk-trust-title {
-    font-size: clamp(0.9375rem, 0.88rem + 0.25vw, 1rem);
+    font-size: clamp(0.84375rem, 0.72rem + 0.5vw, 0.96875rem);
   }
+}
+
+@media (max-width: 359px) {
+  .nk-trust {
+    padding-block: 12px 20px;
+  }
+
+  .nk-trust-grid {
+    gap: 8px;
+  }
+
+  .nk-trust-card {
+    min-height: 86px;
+    padding: 10px;
+    row-gap: 6px;
+  }
+
+  .nk-trust-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .nk-trust-card--featured .nk-trust-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .nk-trust-title,
+  .nk-trust-card--featured .nk-trust-title {
+    font-size: 0.78125rem;
+  }
+}
+
+@media (max-width: 767px) {
 
   .nk-visa-stats {
     grid-template-columns: minmax(0, 1fr);
@@ -5085,6 +5130,1358 @@
   background-color: var(--comp-btn-gold-bg-active);
 }
 
+/* ==========================================================================
+   NASHKA — LUXURY RECEPTION HERO & ARCHITECTURAL EXPERIENCE LAYER
+   ========================================================================== */
+
+.hero--reception {
+  position: relative;
+  min-height: clamp(560px, 78svh, 760px);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: var(--color-primary-dark);
+  border-bottom: 1px solid rgba(201, 161, 59, 0.28);
+  padding-top: var(--header-h, 72px);
+}
+
+.hero__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hero__backdrop-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 42%;
+  filter: saturate(0.94) contrast(1.04);
+  transform: scale(1.015);
+  transition: transform 800ms var(--motion-ease-out);
+}
+
+.hero__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--gradient-hero-reception-scrim);
+}
+
+.hero__arcs {
+  opacity: 0.36;
+}
+
+.hero__inner--reception {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding-inline: var(--container-padding);
+  padding-block: clamp(28px, 1.5rem + 2vw, 56px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: clamp(28px, 1.5rem + 2.2vw, 68px);
+}
+
+.hero__content--reception {
+  max-width: 580px;
+  padding: 0;
+  align-self: center;
+  align-items: flex-start;
+  text-align: right;
+}
+
+.hero__eyebrow-group--reception {
+  margin-bottom: var(--space-3);
+}
+
+.hero__eyebrow-icon--gold {
+  color: var(--color-gold-star);
+}
+
+.hero__eyebrow--light {
+  color: var(--color-gold-star);
+  font-size: clamp(1rem, 0.9rem + 0.35vw, 1.1875rem);
+  font-weight: var(--fw-semibold);
+}
+
+.hero .hero__title--light {
+  font-family: var(--font-heading);
+  font-size: clamp(2.5rem, 1.8rem + 2.2vw, 4.1rem);
+  font-weight: var(--fw-bold);
+  line-height: 1.16;
+  color: var(--color-white);
+  margin-bottom: var(--space-3);
+  text-wrap: balance;
+}
+
+.hero__subtitle--light {
+  font-size: clamp(1.25rem, 1rem + 0.7vw, 1.75rem);
+  font-weight: var(--fw-semibold);
+  line-height: 1.35;
+  color: var(--color-ivory);
+  margin-bottom: var(--space-3);
+}
+
+.hero__description--light {
+  max-width: 44ch;
+  font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.125rem);
+  line-height: 1.7;
+  color: rgba(246, 242, 233, 0.88);
+}
+
+.hero__visual--desk {
+  width: 100%;
+  max-width: 430px;
+  justify-self: end;
+  align-self: center;
+}
+
+.hero__reception-card {
+  width: 100%;
+  padding: clamp(20px, 1.1rem + 1vw, 30px);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid var(--color-ivory-border);
+  box-shadow: 0 24px 60px -18px rgba(12, 14, 42, 0.52);
+  text-align: right;
+}
+
+.hero__reception-head {
+  margin-bottom: var(--space-4);
+}
+
+.hero__reception-rule {
+  display: block;
+  width: 36px;
+  height: 2px;
+  border-radius: var(--radius-full);
+  background: var(--color-gold);
+  margin-bottom: var(--space-3);
+}
+
+.hero__reception-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.1875rem, 1.05rem + 0.35vw, 1.375rem);
+  font-weight: var(--fw-bold);
+  line-height: 1.3;
+  color: var(--color-primary-dark);
+}
+
+.hero__reception-sub {
+  margin: var(--space-1) 0 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+}
+
+.hero__quick-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.hero__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hero__label {
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  font-weight: var(--fw-semibold);
+  color: var(--color-primary-dark);
+}
+
+.hero__input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border-radius: 12px;
+  border: 1px solid var(--color-ivory-border);
+  background: var(--color-ivory);
+  color: var(--color-text-primary);
+  font-size: 1rem;
+  line-height: 1.4;
+  transition: border-color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.hero__input--ltr {
+  direction: ltr;
+  text-align: right;
+  font-family: var(--font-nums);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.hero__input::placeholder {
+  color: var(--color-text-placeholder);
+}
+
+.hero__input:hover {
+  border-color: var(--color-gold);
+}
+
+.hero__input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background: var(--color-white);
+  box-shadow: 0 0 0 3px rgba(46, 47, 127, 0.14);
+}
+
+.hero__form-error {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: var(--fw-semibold);
+  color: var(--color-error-text);
+}
+
+.hero__cta--indigo {
+  width: 100%;
+  min-height: 52px;
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-white);
+  box-shadow: var(--shadow-btn-primary);
+  cursor: pointer;
+}
+
+.hero__cta--indigo:hover {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+.hero__no-payment-note {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.hero__no-payment-note strong {
+  color: var(--color-gold-accessible);
+  font-weight: var(--fw-bold);
+}
+
+@media (max-width: 1023px) {
+  .hero--reception {
+    min-height: auto;
+  }
+
+  .hero__scrim {
+    background: var(--gradient-hero-reception-mobile);
+  }
+
+  .hero__inner--reception {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    padding-block: var(--space-6) var(--space-8);
+  }
+
+  .hero__content--reception {
+    max-width: 100%;
+    align-items: center;
+    text-align: center;
+  }
+
+  .hero__eyebrow-group--reception {
+    align-items: center;
+  }
+
+  .hero__visual--desk {
+    justify-self: center;
+    max-width: 440px;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero__inner--reception {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-top: var(--space-5);
+    padding-bottom: var(--space-6);
+  }
+
+  .hero .hero__title--light {
+    font-size: clamp(2rem, 1.55rem + 2.2vw, 2.5rem);
+    margin-bottom: var(--space-1);
+  }
+
+  .hero__subtitle--light {
+    font-size: 1.125rem;
+    margin-bottom: var(--space-2);
+  }
+
+  .hero__description--light {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    max-width: 34ch;
+  }
+
+  .hero__reception-card {
+    padding: var(--space-4);
+    border-radius: 16px;
+  }
+
+  .hero__reception-head {
+    margin-bottom: var(--space-3);
+  }
+
+  .hero__reception-sub {
+    display: none;
+  }
+
+  .hero__quick-form {
+    gap: 10px;
+  }
+
+  .hero__input {
+    min-height: 44px;
+  }
+
+  .hero__cta--indigo {
+    min-height: 48px;
+  }
+}
+
+/* Warm Architectural Ivory Accents across Consultation & Dossier Sections */
+.nk-trust {
+  background: linear-gradient(180deg, var(--color-ivory) 0%, var(--color-white) 100%);
+  border-bottom: 1px solid var(--color-ivory-border);
+}
+
+.nk-trust-card {
+  background: var(--color-white);
+  border-color: var(--color-ivory-border);
+}
+
+.nk-visa {
+  background: linear-gradient(180deg, var(--color-white) 0%, var(--color-ivory) 55%, var(--color-white) 100%);
+}
+
+.nk-visa-card {
+  border-color: var(--color-ivory-border);
+}
+
+.nashka-documents .doc-stage--biometric {
+  background: linear-gradient(180deg, var(--color-ivory) 0%, var(--color-white) 100%);
+  border-color: var(--color-ivory-border);
+}
+
+/* Interactive Progressive Steps Rail */
+.nashka-steps .steps-rail {
+  --steps-progress: 20%;
+}
+
+.nashka-steps .step-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.nashka-steps .step-node:focus-visible .step-node__card {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.nashka-steps .step-node--reached .step-node__medallion {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 4px rgba(201, 161, 59, 0.14);
+}
+
+.nashka-steps .step-node--active .step-node__card {
+  border-color: var(--color-gold);
+  background: linear-gradient(180deg, var(--color-ivory) 0%, var(--color-white) 68%);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-3px);
+}
+
+.nashka-steps .step-node__card {
+  transition: transform var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+
+@media (min-width: 1024px) {
+  .nashka-steps .steps-rail {
+    position: relative;
+  }
+}
+
+/* ==========================================================================
+   NASHKA — WHY NASHKA EDITORIAL SPLIT (.nashka-why)
+   ========================================================================== */
+.nashka-why {
+  background: linear-gradient(180deg, var(--color-ivory) 0%, #FBF9F4 100%);
+  border-block: 1px solid var(--color-ivory-border);
+}
+
+.nk-why-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(28px, 1.5rem + 2vw, 64px);
+  align-items: center;
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+.nk-why-visual {
+  display: flex;
+  justify-content: center;
+}
+
+.nk-why-arch-frame {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  aspect-ratio: 4 / 5;
+  border-radius: 260px 260px 18px 18px;
+  overflow: hidden;
+  border: 1px solid var(--color-ivory-border);
+  box-shadow: 0 24px 52px -24px rgba(27, 28, 84, 0.28);
+  background: var(--color-primary-dark);
+}
+
+.nk-why-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 42%;
+  filter: saturate(0.95) contrast(1.03);
+  transition: transform 600ms var(--motion-ease-out);
+}
+
+.nk-why-arch-frame:hover .nk-why-img {
+  transform: scale(1.03);
+}
+
+.nk-why-arch-border {
+  position: absolute;
+  inset: 12px;
+  border-radius: 248px 248px 12px 12px;
+  border: 1px solid rgba(242, 201, 107, 0.45);
+  pointer-events: none;
+}
+
+.nk-why-content {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.nk-why-eyebrow {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-eyebrow);
+  font-weight: var(--fw-semibold);
+  color: var(--color-gold-accessible);
+}
+
+.nk-why-subtitle {
+  margin: var(--space-3) 0 0;
+  max-width: 48ch;
+  font-size: var(--text-body-lg);
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+}
+
+.nk-why-ledger {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-ivory-border);
+}
+
+.nk-why-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--color-ivory-border);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.nk-why-marker {
+  width: 8px;
+  height: 8px;
+  margin-top: 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-gold);
+  flex-shrink: 0;
+}
+
+.nk-why-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.nk-why-item-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  font-weight: var(--fw-bold);
+  color: var(--color-primary-dark);
+}
+
+.nk-why-item-desc {
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.nk-why-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+@media (min-width: 1024px) {
+  .nk-why-stage {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  }
+}
+
+/* ==========================================================================
+   NASHKA — INTERACTIVE SAUDI DESTINATIONS MAP (.nk-saudi-map-shell)
+   ========================================================================== */
+.nashka-journey {
+  background: var(--color-white);
+}
+
+.nashka-journey .nk-journey-explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+}
+
+.nk-saudi-map-shell {
+  padding: clamp(18px, 1rem + 0.9vw, 28px);
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--color-ivory) 0%, #FBF9F4 100%);
+  border: 1px solid var(--color-ivory-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.nk-saudi-map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.nk-saudi-map-kicker {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  font-weight: var(--fw-bold);
+  color: var(--color-primary-dark);
+}
+
+.nk-saudi-map-hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.nk-saudi-map-viewport {
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+}
+
+.nk-saudi-map-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.nk-saudi-map-route {
+  transition: stroke var(--dur) var(--ease), stroke-opacity var(--dur) var(--ease);
+}
+
+.nk-saudi-map-pin {
+  cursor: pointer;
+  outline: none;
+}
+
+.nk-saudi-map-pin__halo {
+  transition: r var(--dur) var(--ease), fill-opacity var(--dur) var(--ease);
+}
+
+.nk-saudi-map-label {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--color-primary-dark);
+  transition: fill var(--dur-fast) var(--ease);
+}
+
+.nk-saudi-map-label--active {
+  font-weight: 700;
+  fill: var(--color-gold-accessible);
+}
+
+.nk-saudi-map-pin:focus-visible .nk-saudi-map-pin__halo {
+  stroke: var(--color-primary);
+  stroke-width: 2;
+}
+
+.nk-saudi-map-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nk-saudi-map-tab {
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: 10px;
+  border: 1px solid var(--color-ivory-border);
+  background: var(--color-white);
+  color: var(--color-primary-dark);
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.nk-saudi-map-tab:hover {
+  border-color: var(--color-gold);
+}
+
+.nk-saudi-map-tab--active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-white);
+}
+
+.nk-saudi-map-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-ivory-border);
+}
+
+.nk-saudi-map-summary-region {
+  font-size: 0.8125rem;
+  font-weight: var(--fw-semibold);
+  color: var(--color-gold-accessible);
+}
+
+.nk-saudi-map-summary-city {
+  font-family: var(--font-heading);
+  font-size: 1.0625rem;
+  color: var(--color-primary-dark);
+}
+
+.nk-saudi-map-summary-desc {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+/* Harmonized editorial tonal grading across all destination photos */
+.nashka-journey .nk-journey-img {
+  filter: saturate(0.92) contrast(1.03);
+}
+
+.nashka-journey .nk-journey-card:hover .nk-journey-img {
+  transform: scale(1.045);
+}
+
+.nashka-journey .nk-journey-card:hover .nk-journey-rule {
+  width: 44px;
+}
+
+@media (min-width: 1024px) {
+  .nashka-journey .nk-journey-explorer {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    align-items: stretch;
+  }
+
+  .nk-saudi-map-shell {
+    justify-content: center;
+  }
+}
+
+/* Warm Ivory Refinement on FAQ open state */
+.nashka-faq .nk-faq-item--open {
+  background: var(--color-ivory);
+  border-color: var(--color-gold);
+}
+
+/* ==========================================================================
+   NASHKA SOVEREIGN EMBLEM SYSTEM (.nk-emblem) & TRUST COLONNADE (.nk-trust)
+   Clean luminous squircle tiles with bold sculpted solid-duotone emblems,
+   zero numbering, generous breathing room, and tactile satin-gold hover glow.
+   Tokens: #2E2F7F | #1B1C54 | #C9A13B | #FFFFFF | #F7F8FB | Cairo
+   ========================================================================== */
+
+.nk-emblem {
+  display: block;
+  width: 64%;
+  height: 64%;
+  overflow: visible;
+  --nk-emb-primary-start: #3C3E9A;
+  --nk-emb-primary-end: #1E1F5E;
+  --nk-emb-gold-start: #EBC86E;
+  --nk-emb-gold-end: #BD932E;
+  --nk-emb-cutout: #FFFFFF;
+  --nk-emb-ring: #F4F6FB;
+  --nk-emb-halo: rgba(46, 47, 127, 0.08);
+  --nk-emb-check-on-gold: #1B1C54;
+  --nk-emb-shield-start: #3C3E9A;
+  --nk-emb-shield-end: #1E1F5E;
+  --nk-emb-shield-check: #F5DA8E;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nk-emblem--dark {
+  --nk-emb-primary-start: #FFFFFF;
+  --nk-emb-primary-end: #DCE3F5;
+  --nk-emb-gold-start: #F6DC93;
+  --nk-emb-gold-end: #C9A13B;
+  --nk-emb-cutout: #1B1C54;
+  --nk-emb-ring: #24266B;
+  --nk-emb-halo: rgba(243, 216, 142, 0.14);
+  --nk-emb-check-on-gold: #1B1C54;
+  --nk-emb-shield-start: #F6DC93;
+  --nk-emb-shield-end: #C9A13B;
+  --nk-emb-shield-check: #1B1C54;
+}
+
+/* Trust Section Outer Canvas */
+.nk-trust {
+  position: relative;
+  z-index: 4;
+  background: linear-gradient(180deg, #F7F8FB 0%, #FFFFFF 100%);
+  padding-top: 0;
+  padding-bottom: clamp(28px, 1.25rem + 1.4vw, 52px);
+  border-bottom: 1px solid rgba(27, 28, 84, 0.07);
+  font-family: 'Cairo', Tahoma, Arial, sans-serif;
+}
+
+.nk-trust-pavilion {
+  position: relative;
+  margin-top: clamp(-42px, -1.5rem - 1.2vw, -28px);
+  border-radius: 22px;
+  background: #FFFFFF;
+  border: 1px solid rgba(201, 161, 59, 0.24);
+  box-shadow:
+    0 24px 52px -24px rgba(27, 28, 84, 0.2),
+    0 4px 16px -8px rgba(27, 28, 84, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  overflow: hidden;
+}
+
+.nk-trust-pavilion::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(201, 161, 59, 0.2) 18%,
+    rgba(201, 161, 59, 0.78) 50%,
+    rgba(201, 161, 59, 0.2) 82%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+.nk-trust .nk-trust-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Individual Pillar */
+.nk-trust .nk-trust-card {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+  min-height: 114px;
+  padding: clamp(22px, 1.1rem + 0.6vw, 28px) clamp(20px, 1rem + 0.6vw, 26px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #1B1C54;
+  text-align: right;
+  cursor: default;
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(var(--nk-trust-i, 0) * 65ms);
+}
+
+.nk-trust .nk-trust-card:nth-child(1) { --nk-trust-i: 0; }
+.nk-trust .nk-trust-card:nth-child(2) { --nk-trust-i: 1; }
+.nk-trust .nk-trust-card:nth-child(3) { --nk-trust-i: 2; }
+.nk-trust .nk-trust-card:nth-child(4) { --nk-trust-i: 3; }
+
+.nk-trust[data-revealed="false"] .nk-trust-card {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+}
+
+.nk-trust[data-revealed="true"] .nk-trust-card {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.nk-trust .nk-trust-card + .nk-trust-card {
+  border-inline-start: 1px solid rgba(27, 28, 84, 0.08);
+}
+
+/* Refined satin-gold top beam on hover */
+.nk-trust .nk-trust-card::after {
+  content: '';
+  position: absolute;
+  inset-inline: 24px;
+  top: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(201, 161, 59, 0.2), #C9A13B, rgba(201, 161, 59, 0.2));
+  opacity: 0;
+  transform: scaleX(0.28);
+  transform-origin: center;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.nk-trust .nk-trust-card:hover {
+  background: #F7F8FB;
+}
+
+.nk-trust .nk-trust-card:hover::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+/* Sleek Sculpted Squircle Tile */
+.nk-trust .nk-trust-icon {
+  grid-column: auto;
+  grid-row: auto;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+  background: linear-gradient(155deg, #FFFFFF 0%, #EEF1F9 100%);
+  border: 1px solid rgba(46, 47, 127, 0.1);
+  box-shadow:
+    0 10px 22px -12px rgba(27, 28, 84, 0.24),
+    0 2px 6px -2px rgba(27, 28, 84, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nk-trust .nk-trust-svg {
+  width: 66%;
+  height: 66%;
+}
+
+.nk-trust .nk-trust-card:hover .nk-trust-icon {
+  transform: translateY(-3px);
+  border-color: rgba(201, 161, 59, 0.52);
+  box-shadow:
+    0 14px 26px -12px rgba(46, 47, 127, 0.28),
+    0 0 0 3px rgba(201, 161, 59, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.nk-trust .nk-trust-card:hover .nk-emblem {
+  transform: scale(1.06);
+}
+
+/* Typography & Minimalist Expanding Gold Accent */
+.nk-trust .nk-trust-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nk-trust .nk-trust-title {
+  font-family: 'Cairo', Tahoma, Arial, sans-serif;
+  font-size: clamp(1rem, 0.9rem + 0.25vw, 1.125rem);
+  font-weight: 800;
+  line-height: 1.32;
+  color: inherit;
+}
+
+.nk-trust .nk-trust-accent-line {
+  display: block;
+  width: 24px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(201, 161, 59, 0.22), #C9A13B);
+  transform-origin: right center;
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 0.65;
+}
+
+.nk-trust .nk-trust-card:hover .nk-trust-accent-line {
+  width: 44px;
+  opacity: 1;
+}
+
+/* Featured Royal Niche Pillar — ضمان الإصدار */
+.nk-trust .nk-trust-card--featured {
+  background: linear-gradient(155deg, #2E2F7F 0%, #1B1C54 100%);
+  color: #FFFFFF;
+  border-inline-start-color: rgba(201, 161, 59, 0.32);
+}
+
+.nk-trust .nk-trust-card--featured::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(243, 216, 142, 0.16) 0%, transparent 70%);
+}
+
+.nk-trust .nk-trust-card--featured::after {
+  opacity: 0.9;
+  transform: scaleX(0.56);
+  background: linear-gradient(90deg, rgba(243, 216, 142, 0.25), #F3D88E, rgba(243, 216, 142, 0.25));
+}
+
+.nk-trust .nk-trust-card--featured:hover {
+  background: linear-gradient(155deg, #34358E 0%, #1F205F 100%);
+}
+
+.nk-trust .nk-trust-card--featured:hover::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.nk-trust .nk-trust-card--featured .nk-trust-icon {
+  width: 60px;
+  height: 60px;
+  background: linear-gradient(145deg, rgba(243, 216, 142, 0.22) 0%, rgba(201, 161, 59, 0.08) 100%);
+  border-color: rgba(243, 216, 142, 0.44);
+  box-shadow:
+    0 12px 26px -10px rgba(8, 10, 42, 0.55),
+    inset 0 1px 0 rgba(255, 245, 208, 0.42);
+}
+
+.nk-trust .nk-trust-card--featured:hover .nk-trust-icon {
+  border-color: rgba(246, 220, 147, 0.78);
+  box-shadow:
+    0 16px 30px -10px rgba(8, 10, 42, 0.65),
+    0 0 0 3px rgba(243, 216, 142, 0.14),
+    inset 0 1px 0 rgba(255, 245, 208, 0.6);
+}
+
+.nk-trust .nk-trust-card--featured .nk-trust-title {
+  font-size: clamp(1.0625rem, 0.96rem + 0.3vw, 1.2rem);
+  color: #FFFFFF;
+}
+
+.nk-trust .nk-trust-card--featured .nk-trust-accent-line {
+  width: 30px;
+  background: linear-gradient(90deg, rgba(243, 216, 142, 0.32), #F3D88E);
+  opacity: 0.9;
+}
+
+/* Tablet (721px–1023px): Balanced 2×2 Architectural Grid */
+@media (max-width: 1023px) {
+  .nk-trust {
+    padding-top: 0;
+    padding-bottom: 30px;
+  }
+
+  .nk-trust-pavilion {
+    margin-top: -26px;
+    border-radius: 18px;
+  }
+
+  .nk-trust .nk-trust-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nk-trust .nk-trust-card {
+    min-height: 104px;
+    padding: 18px 20px;
+    gap: 15px;
+  }
+
+  .nk-trust .nk-trust-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+  }
+
+  .nk-trust .nk-trust-card--featured .nk-trust-icon {
+    width: 54px;
+    height: 54px;
+  }
+
+  .nk-trust .nk-trust-card + .nk-trust-card {
+    border-inline-start: 0;
+  }
+
+  .nk-trust .nk-trust-card:nth-child(2n) {
+    border-inline-start: 1px solid rgba(27, 28, 84, 0.08);
+  }
+
+  .nk-trust .nk-trust-card:nth-child(n + 3) {
+    border-top: 1px solid rgba(27, 28, 84, 0.08);
+  }
+}
+
+/* Mobile Portrait (<= 720px): Refined 2×2 Emblem Cards on #F7F8FB */
+@media (max-width: 720px) and (orientation: portrait),
+       (max-width: 720px) and (min-height: 521px) {
+  .nk-trust {
+    background: linear-gradient(180deg, #F7F8FB 0%, #FFFFFF 100%);
+    padding-top: 0;
+    padding-bottom: 24px;
+    border-bottom: 1px solid rgba(27, 28, 84, 0.07);
+  }
+
+  .nk-trust-pavilion {
+    margin-top: -18px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .nk-trust-pavilion::before {
+    display: none;
+  }
+
+  .nk-trust .nk-trust-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .nk-trust .nk-trust-card,
+  .nk-trust .nk-trust-card + .nk-trust-card,
+  .nk-trust .nk-trust-card:nth-child(2n),
+  .nk-trust .nk-trust-card:nth-child(n + 3) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+    min-height: 118px;
+    padding: 16px 10px 14px;
+    border: 1px solid rgba(27, 28, 84, 0.08);
+    border-radius: 16px;
+    background: #FFFFFF;
+    color: #1B1C54;
+    box-shadow: 0 10px 24px -18px rgba(27, 28, 84, 0.22);
+  }
+
+  .nk-trust .nk-trust-card::after {
+    inset-inline: 20px;
+  }
+
+  .nk-trust .nk-trust-card:active {
+    transform: translateY(1px) scale(0.985);
+    border-color: rgba(201, 161, 59, 0.54);
+  }
+
+  .nk-trust .nk-trust-card.nk-trust-card--featured,
+  .nk-trust .nk-trust-card.nk-trust-card--featured:nth-child(n) {
+    background: linear-gradient(160deg, #2E2F7F 0%, #1B1C54 100%);
+    color: #FFFFFF;
+    border-color: rgba(201, 161, 59, 0.36);
+    box-shadow: 0 14px 28px -16px rgba(27, 28, 84, 0.42);
+  }
+
+  .nk-trust .nk-trust-card.nk-trust-card--featured:hover,
+  .nk-trust .nk-trust-card.nk-trust-card--featured:nth-child(n):hover {
+    background: linear-gradient(160deg, #34358E 0%, #1F205F 100%);
+  }
+
+  .nk-trust .nk-trust-body {
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .nk-trust .nk-trust-icon,
+  .nk-trust .nk-trust-card--featured .nk-trust-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 15px;
+  }
+
+  .nk-trust .nk-trust-title,
+  .nk-trust .nk-trust-card--featured .nk-trust-title {
+    font-size: clamp(0.875rem, 0.5rem + 2vw, 1.03125rem);
+    font-weight: 800;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  .nk-trust .nk-trust-accent-line {
+    width: 20px;
+    transform-origin: center;
+  }
+}
+
+/* Compact Phones (320px–359px) */
+@media (max-width: 359px) and (orientation: portrait),
+       (max-width: 359px) and (min-height: 521px) {
+  .nk-trust {
+    padding-bottom: 18px;
+  }
+
+  .nk-trust .nk-trust-grid {
+    gap: 10px;
+  }
+
+  .nk-trust .nk-trust-card,
+  .nk-trust .nk-trust-card + .nk-trust-card,
+  .nk-trust .nk-trust-card:nth-child(2n),
+  .nk-trust .nk-trust-card:nth-child(n + 3) {
+    min-height: 106px;
+    padding: 13px 8px 12px;
+    gap: 8px;
+    border-radius: 14px;
+  }
+
+  .nk-trust .nk-trust-icon,
+  .nk-trust .nk-trust-card--featured .nk-trust-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+  }
+
+  .nk-trust .nk-trust-title,
+  .nk-trust .nk-trust-card--featured .nk-trust-title {
+    font-size: 0.84375rem;
+    line-height: 1.28;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-trust *,
+  .nk-trust *::before,
+  .nk-trust *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .nk-trust[data-revealed="false"] .nk-trust-card {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Direct Floating WhatsApp Trigger (.nk-wa-fab)
+   Single focused action, refined motion without distracting pulses.
+   ========================================================================== */
+.nk-wa-fab {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nk-wa-fab:hover {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.nk-wa-fab:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* ==========================================================================
+   Service Coming Soon Sanctuary (.nk-soon)
+   Calm warm-ivory architectural presentation for services in development.
+   ========================================================================== */
+.nk-soon {
+  position: relative;
+  min-height: calc(100dvh - var(--comp-header-height) - 180px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(48px, 3rem + 3vw, 96px) var(--container-padding);
+  background: linear-gradient(180deg, var(--color-ivory) 0%, var(--color-white) 52%, var(--background) 100%);
+  overflow: hidden;
+}
+
+.nk-soon-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nk-soon-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 680px;
+  padding: clamp(32px, 1.8rem + 2.2vw, 56px) clamp(22px, 1.4rem + 2vw, 48px);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--color-ivory-border);
+  box-shadow: 0 24px 60px -30px rgba(27, 28, 84, 0.16);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.nk-soon-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-heading);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-gold-accessible);
+}
+
+.nk-soon-rule {
+  display: block;
+  width: 28px;
+  height: 1px;
+  background: var(--color-gold-border);
+}
+
+.nk-soon-emblem-wrap {
+  margin-top: 24px;
+  margin-bottom: 20px;
+}
+
+.nk-soon-emblem {
+  width: clamp(92px, 5rem + 2vw, 112px);
+  height: clamp(92px, 5rem + 2vw, 112px);
+  display: block;
+}
+
+.nk-soon-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.875rem, 1.5rem + 1.4vw, 2.625rem);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--primary-dark);
+  text-wrap: balance;
+}
+
+.nk-soon-desc {
+  margin: 14px 0 0;
+  max-width: 46ch;
+  font-size: clamp(1rem, 0.94rem + 0.25vw, 1.125rem);
+  line-height: 1.75;
+  color: var(--color-text-secondary);
+}
+
+.nk-soon-notes {
+  margin-top: 24px;
+  padding-top: 18px;
+  width: 100%;
+  border-top: 1px solid var(--color-ivory-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.nk-soon-sep {
+  color: var(--gold);
+}
+
+.nk-soon-actions {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.nk-soon-contact {
+  margin-top: 22px;
+}
+
+.nk-soon-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 12px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--primary);
+  text-decoration: none;
+  border-radius: 10px;
+  transition: color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nk-soon-whatsapp:hover {
+  color: var(--primary-dark);
+  background: var(--color-ivory);
+}
+
+@media (max-width: 520px) {
+  .nk-soon-actions > * {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nashka-img-shimmer {
     animation: none;
@@ -5115,4 +6512,989 @@
 
 #wit-chat-widget > #chat-window {
   max-height: calc(100dvh - 1.25rem) !important;
+}
+
+/* ==========================================================================
+   NASHKA — SOVEREIGN RECEPTION SALON HERO (.nk-salon)
+   Original architectural composition uniting luxury Saudi hospitality arch,
+   spiritual serenity (Makkah twilight), modern skyline (Riyadh), and a full
+   uncropped privacy-protected visa dossier with 3D gallery tilt & glint.
+   Brand Tokens: #2E2F7F | #1B1C54 | #C9A13B | #FFFFFF | Cairo | Inter
+   ========================================================================== */
+
+.nk-salon {
+  --nk-salon-primary: #2E2F7F;
+  --nk-salon-dark: #1B1C54;
+  --nk-salon-gold: #C9A13B;
+  --nk-salon-gold-soft: #F3D88E;
+  --nk-salon-white: #FFFFFF;
+  --nk-salon-px: 0;
+  --nk-salon-py: 0;
+  --nk-salon-sy: 0;
+  --nk-salon-gx: 50%;
+  --nk-salon-gy: 38%;
+
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  margin-top: var(--header-h, 64px);
+  overflow: hidden;
+  background: linear-gradient(150deg, #1B1C54 0%, #242670 46%, #161746 100%);
+  color: var(--nk-salon-white);
+  font-family: 'Cairo', Tahoma, Arial, sans-serif;
+  scroll-margin-top: var(--header-h, 64px);
+}
+
+.nk-salon *,
+.nk-salon *::before,
+.nk-salon *::after {
+  box-sizing: border-box;
+}
+
+/* Depth Layer 0: Architectural Reception Arch & Glowing Mosque/Kingdom Vista */
+.nk-salon__backdrop {
+  position: absolute;
+  inset: -4%;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.nk-salon__arch-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 42% 46%;
+  opacity: 0.68;
+  filter: saturate(1.06) brightness(0.76) contrast(1.05);
+  transform: translate3d(
+    calc(var(--nk-salon-px, 0) * -10px),
+    calc(var(--nk-salon-py, 0) * -6px + var(--nk-salon-sy, 0) * 28px),
+    0
+  ) scale(1.04);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.nk-salon__arcs {
+  z-index: 1;
+  opacity: 0.3;
+  --nk-shape-arc-gold: rgba(243, 216, 142, 0.72);
+  --nk-shape-arc-stroke: rgba(226, 229, 245, 0.55);
+}
+
+/* Calibrated royal-indigo veil keeping high contrast behind copy & golden warmth over the arch */
+.nk-salon__veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      270deg,
+      rgba(27, 28, 84, 0.94) 0%,
+      rgba(27, 28, 84, 0.86) 34%,
+      rgba(46, 47, 127, 0.54) 56%,
+      rgba(27, 28, 84, 0.42) 78%,
+      rgba(27, 28, 84, 0.72) 100%
+    ),
+    radial-gradient(ellipse 48% 58% at 28% 52%, rgba(201, 161, 59, 0.16) 0%, transparent 72%),
+    linear-gradient(
+      0deg,
+      rgba(27, 28, 84, 0.95) 0%,
+      rgba(27, 28, 84, 0.28) 22%,
+      transparent 48%,
+      rgba(27, 28, 84, 0.44) 100%
+    );
+}
+
+/* Content Grid: Editorial Command (Right) + Diplomatic Visa Showcase (Left) */
+.nk-salon__container {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1480px;
+  margin-inline: auto;
+  min-height: clamp(500px, min(2rem + 40vw, calc(100svh - var(--header-h, 72px) - 72px)), 740px);
+  padding: clamp(32px, 1.5rem + 2vw, 56px) clamp(20px, 1rem + 3.2vw, 68px) clamp(70px, 3rem + 2.4vw, 94px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  align-items: center;
+  gap: clamp(28px, 1.25rem + 3vw, 72px);
+}
+
+/* Editorial Column */
+.nk-salon__editorial {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: right;
+  max-width: 650px;
+  min-width: 0;
+  animation: nk-salon-arrive 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nk-salon__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 clamp(10px, 0.4rem + 0.8vw, 18px);
+  font-size: clamp(0.875rem, 0.72rem + 0.45vw, 1.0625rem);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--nk-salon-gold-soft);
+}
+
+.nk-salon__eyebrow-rule {
+  display: block;
+  width: clamp(26px, 1rem + 1.4vw, 44px);
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F3D88E 0%, #C9A13B 100%);
+}
+
+.nk-salon__title {
+  margin: 0 0 clamp(8px, 0.3rem + 0.75vw, 14px);
+  font-family: 'Cairo', Tahoma, Arial, sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.35rem, 1.15rem + 3.4vw, 4.5rem);
+  line-height: 1.16;
+  color: var(--nk-salon-white);
+  text-wrap: balance;
+  text-shadow: 0 8px 28px rgba(10, 12, 46, 0.42);
+}
+
+.nk-salon__tagline {
+  margin: 0 0 clamp(12px, 0.5rem + 0.8vw, 18px);
+  font-weight: 700;
+  font-size: clamp(1.375rem, 0.8rem + 1.45vw, 2.25rem);
+  line-height: 1.32;
+  color: rgba(255, 255, 255, 0.96);
+}
+
+.nk-salon__brand {
+  color: var(--nk-salon-gold-soft);
+  font-weight: 800;
+  position: relative;
+}
+
+.nk-salon__description {
+  margin: 0 0 clamp(14px, 0.55rem + 1vw, 22px);
+  max-width: 560px;
+  font-weight: 500;
+  font-size: clamp(0.96875rem, 0.78rem + 0.5vw, 1.1875rem);
+  line-height: 1.72;
+  color: rgba(244, 245, 255, 0.9);
+  text-wrap: pretty;
+}
+
+/* Unboxed typographic tourism + spiritual horizon line (zero pill boxes) */
+.nk-salon__pillars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 clamp(22px, 0.9rem + 1.6vw, 34px);
+  padding-top: 12px;
+  border-top: 1px solid rgba(243, 216, 142, 0.24);
+  font-size: clamp(0.875rem, 0.74rem + 0.3vw, 0.9875rem);
+  font-weight: 700;
+  color: rgba(243, 216, 142, 0.94);
+  line-height: 1.4;
+}
+
+.nk-salon__dot {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--nk-salon-gold);
+  opacity: 0.85;
+}
+
+/* Actions Row */
+.nk-salon__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(14px, 0.6rem + 1.1vw, 24px);
+  width: 100%;
+}
+
+.nk-salon__cta {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: clamp(52px, 2.8rem + 0.7vw, 60px);
+  padding: 12px clamp(26px, 1.2rem + 1.4vw, 38px);
+  border-radius: 999px;
+  border: 1.5px solid rgba(243, 216, 142, 0.56);
+  background: linear-gradient(135deg, #3F429F 0%, #2E2F7F 58%, #212264 100%);
+  color: var(--nk-salon-white);
+  font-family: 'Cairo', Tahoma, Arial, sans-serif;
+  font-size: clamp(1rem, 0.82rem + 0.45vw, 1.2rem);
+  font-weight: 800;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow:
+    0 16px 36px -10px rgba(10, 12, 48, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: transform 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 190ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nk-salon__cta::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(108deg, transparent 28%, rgba(243, 216, 142, 0.2) 50%, transparent 72%);
+  transform: translateX(-115%);
+  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.nk-salon__cta:hover {
+  transform: translateY(-2px);
+  border-color: rgba(243, 216, 142, 0.92);
+  box-shadow:
+    0 20px 40px -10px rgba(10, 12, 48, 0.7),
+    0 0 0 1px rgba(201, 161, 59, 0.25);
+  color: var(--nk-salon-white);
+}
+
+.nk-salon__cta:hover::before {
+  transform: translateX(115%);
+}
+
+.nk-salon__cta:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.nk-salon__cta:focus-visible {
+  outline: 3px solid var(--nk-salon-gold);
+  outline-offset: 3px;
+}
+
+.nk-salon__cta-arrow {
+  font-family: 'Inter', 'Cairo', Arial, sans-serif;
+  font-size: 1.15em;
+  line-height: 1;
+  color: var(--nk-salon-gold-soft);
+  transition: transform 190ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nk-salon__cta:hover .nk-salon__cta-arrow {
+  transform: translateX(-5px);
+}
+
+.nk-salon__secondary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 4px;
+  min-height: 44px;
+  color: rgba(244, 245, 255, 0.88);
+  font-size: clamp(0.9375rem, 0.8rem + 0.3vw, 1.03125rem);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 1px solid rgba(243, 216, 142, 0.28);
+  transition: color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nk-salon__secondary-link:hover {
+  color: var(--nk-salon-gold-soft);
+  border-color: var(--nk-salon-gold-soft);
+}
+
+.nk-salon__secondary-link:focus-visible {
+  outline: 2px solid var(--nk-salon-gold);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.nk-salon__secondary-arrow {
+  font-family: 'Inter', 'Cairo', Arial, sans-serif;
+  font-size: 0.95em;
+  color: var(--nk-salon-gold-soft);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nk-salon__secondary-link:hover .nk-salon__secondary-arrow {
+  transform: translateY(3px);
+}
+
+/* Diplomatic Visa Showcase Stage */
+.nk-salon__stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(14px, 1rem + 1.2vw, 28px) clamp(10px, 0.6rem + 1vw, 24px);
+  perspective: 1200px;
+}
+
+/* Quiet Editorial Depth Plates (Spiritual Makkah + Modern Riyadh) */
+.nk-salon__plate {
+  position: absolute;
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(243, 216, 142, 0.34);
+  background: var(--nk-salon-dark);
+  box-shadow: 0 22px 44px -18px rgba(8, 10, 42, 0.68);
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nk-salon__plate img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.86;
+  filter: saturate(0.95) brightness(0.86);
+}
+
+.nk-salon__plate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(27, 28, 84, 0.14) 0%, rgba(27, 28, 84, 0.56) 100%);
+}
+
+.nk-salon__plate--makkah {
+  z-index: 1;
+  top: 2%;
+  left: -4%;
+  width: clamp(128px, 6rem + 7.5vw, 206px);
+  aspect-ratio: 4 / 5;
+  transform: translate3d(
+    calc(var(--nk-salon-px, 0) * -14px),
+    calc(var(--nk-salon-py, 0) * -10px + var(--nk-salon-sy, 0) * -12px),
+    0
+  ) rotate(-4deg);
+}
+
+.nk-salon__plate--riyadh {
+  z-index: 1;
+  bottom: 12%;
+  right: -2%;
+  width: clamp(118px, 5.5rem + 7vw, 192px);
+  aspect-ratio: 4 / 3;
+  transform: translate3d(
+    calc(var(--nk-salon-px, 0) * 16px),
+    calc(var(--nk-salon-py, 0) * 10px + var(--nk-salon-sy, 0) * -18px),
+    0
+  ) rotate(3.5deg);
+}
+
+/* Full Uncropped Privacy-Protected Original Visa Dossier */
+.nk-salon__folio-wrap {
+  position: relative;
+  z-index: 3;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, clamp(256px, 12rem + 12vw, 376px));
+}
+
+.nk-salon__folio {
+  position: relative;
+  width: 100%;
+  padding: clamp(7px, 0.35rem + 0.35vw, 11px);
+  border-radius: 16px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(201, 161, 59, 0.18) 50%,
+    rgba(27, 28, 84, 0.42) 100%
+  );
+  border: 1px solid rgba(243, 216, 142, 0.46);
+  box-shadow:
+    0 34px 64px -20px rgba(8, 10, 42, 0.72),
+    0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+  transform:
+    rotateY(calc(var(--nk-salon-px, 0) * 5deg))
+    rotateX(calc(var(--nk-salon-py, 0) * -4deg))
+    translate3d(
+      calc(var(--nk-salon-px, 0) * 6px),
+      calc(var(--nk-salon-py, 0) * 5px + var(--nk-salon-sy, 0) * -16px),
+      0
+    );
+  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+  overflow: hidden;
+  animation: nk-salon-folio-arrive 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+}
+
+.nk-salon__visa-sheet {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 547 / 773;
+  background: #FFFFFF;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(27, 28, 84, 0.08);
+}
+
+.nk-salon__visa-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Surgical Privacy Protection Shields — conceal personal photo, QR code & MRZ string only */
+.nk-salon__redact {
+  position: absolute;
+  display: block;
+  border-radius: 3px;
+  background: rgba(244, 245, 251, 0.74);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.nk-salon__redact--photo {
+  top: 9.6%;
+  left: 5.2%;
+  width: 22.8%;
+  height: 18%;
+  background: rgba(238, 240, 248, 0.42);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.nk-salon__redact--qr {
+  top: 82.6%;
+  left: 42.8%;
+  width: 14.2%;
+  height: 8.8%;
+  background: rgba(246, 247, 252, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.nk-salon__redact--mrz {
+  top: 91.2%;
+  left: 19%;
+  width: 66%;
+  height: 6.8%;
+  background: rgba(246, 247, 252, 0.9);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Subtle embossed gallery sheen reacting to cursor */
+.nk-salon__glint {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    circle 220px at var(--nk-salon-gx, 50%) var(--nk-salon-gy, 38%),
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(243, 216, 142, 0.05) 36%,
+    transparent 70%
+  );
+  mix-blend-mode: soft-light;
+}
+
+@keyframes nk-salon-arrive {
+  from {
+    opacity: 0.94;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nk-salon-folio-arrive {
+  from {
+    opacity: 0.92;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Tablet (721px–1023px): Balanced two-column architectural framing */
+@media (min-width: 721px) and (max-width: 1023px) {
+  .nk-salon__container {
+    min-height: clamp(460px, min(2rem + 46vw, calc(100svh - var(--header-h, 64px) - 86px)), 590px);
+    padding: 32px clamp(20px, 1rem + 2.4vw, 40px) 66px;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 28px;
+  }
+
+  .nk-salon__title {
+    font-size: clamp(2.1rem, 1rem + 3.2vw, 3.1rem);
+  }
+
+  .nk-salon__tagline {
+    font-size: clamp(1.25rem, 0.7rem + 1.5vw, 1.65rem);
+  }
+
+  .nk-salon__folio-wrap {
+    width: min(100%, 288px);
+  }
+
+  .nk-salon__plate--makkah {
+    width: 120px;
+    left: -2%;
+    top: 4%;
+  }
+
+  .nk-salon__plate--riyadh {
+    width: 112px;
+    right: -2%;
+    bottom: 14%;
+  }
+}
+
+/* Phone Portrait (<= 720px): Vertical Sovereign Salon with full uncropped visa dossier */
+@media (max-width: 720px) and (orientation: portrait),
+       (max-width: 720px) and (min-height: 521px) {
+  .nk-salon__veil {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(27, 28, 84, 0.9) 0%,
+        rgba(46, 47, 127, 0.62) 34%,
+        rgba(27, 28, 84, 0.48) 60%,
+        rgba(27, 28, 84, 0.96) 100%
+      ),
+      radial-gradient(ellipse 84% 38% at 50% 48%, rgba(201, 161, 59, 0.16) 0%, transparent 72%);
+  }
+
+  .nk-salon__container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 0;
+    gap: 0;
+    padding: clamp(32px, 1.25rem + 4vw, 48px) clamp(14px, 0.4rem + 2.5vw, 22px) clamp(34px, 1.25rem + 3vw, 44px);
+  }
+
+  .nk-salon__editorial {
+    display: contents;
+  }
+
+  .nk-salon__eyebrow {
+    order: 1;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: clamp(0.8rem, 0.45rem + 1.6vw, 0.9375rem);
+  }
+
+  .nk-salon__eyebrow-rule {
+    width: 20px;
+  }
+
+  .nk-salon__title {
+    order: 2;
+    text-align: center;
+    font-size: clamp(2rem, 0.6rem + 7vw, 2.7rem);
+    line-height: 1.14;
+    margin-bottom: 2px;
+  }
+
+  .nk-salon__tagline {
+    order: 3;
+    text-align: center;
+    font-size: clamp(1.15rem, 0.4rem + 3.8vw, 1.55rem);
+    margin-bottom: 6px;
+  }
+
+  .nk-salon__pillars {
+    order: 4;
+    justify-content: center;
+    gap: 9px;
+    margin-bottom: 8px;
+    padding-top: 6px;
+    font-size: clamp(0.78125rem, 0.5rem + 1.1vw, 0.875rem);
+  }
+
+  .nk-salon__stage {
+    order: 5;
+    width: 100%;
+    padding: 4px 14px 18px;
+  }
+
+  .nk-salon__folio-wrap {
+    width: min(56vw, 224px);
+    gap: 7px;
+  }
+
+  .nk-salon__folio {
+    padding: 5px;
+    border-radius: 12px;
+    transform: translate3d(0, calc(var(--nk-salon-sy, 0) * -14px), 0);
+  }
+
+  .nk-salon__plate--makkah {
+    top: 8%;
+    left: 2%;
+    width: clamp(68px, 1rem + 16.5vw, 98px);
+    border-radius: 10px;
+    opacity: 0.78;
+    transform: translate3d(0, calc(var(--nk-salon-sy, 0) * -8px), 0) rotate(-6deg);
+  }
+
+  .nk-salon__plate--riyadh {
+    bottom: 18%;
+    right: 2%;
+    width: clamp(68px, 1rem + 16.5vw, 98px);
+    border-radius: 10px;
+    opacity: 0.78;
+    transform: translate3d(0, calc(var(--nk-salon-sy, 0) * -18px), 0) rotate(5deg);
+  }
+
+  .nk-salon__description {
+    order: 6;
+    text-align: center;
+    max-width: 36ch;
+    margin: 10px 0 14px;
+    font-size: clamp(0.84375rem, 0.5rem + 1.5vw, 0.9375rem);
+    line-height: 1.48;
+  }
+
+  .nk-salon__actions {
+    order: 7;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .nk-salon__cta {
+    width: min(100%, 380px);
+    min-height: 50px;
+    padding: 10px 22px;
+    font-size: clamp(1rem, 0.6rem + 2vw, 1.15rem);
+  }
+
+  .nk-salon__secondary-link {
+    padding: 4px 4px;
+    min-height: 36px;
+    font-size: 0.875rem;
+  }
+}
+
+/* Compact phone portrait (320px–359px) */
+@media (max-width: 359px) and (orientation: portrait),
+       (max-width: 359px) and (min-height: 521px) {
+  .nk-salon__container {
+    padding: 28px 12px 30px;
+  }
+
+  .nk-salon__title {
+    font-size: 1.875rem;
+  }
+
+  .nk-salon__tagline {
+    font-size: 1.09375rem;
+  }
+
+  .nk-salon__folio-wrap {
+    width: min(54vw, 182px);
+  }
+
+  .nk-salon__plate--makkah,
+  .nk-salon__plate--riyadh {
+    width: 58px;
+    opacity: 0.64;
+  }
+
+  .nk-salon__cta {
+    min-height: 46px;
+    font-size: 0.96875rem;
+  }
+}
+
+/* Short mobile & tablet landscape: keep side-by-side calm balance */
+@media (max-width: 1023px) and (max-height: 520px) and (orientation: landscape) {
+  .nk-salon__container {
+    min-height: clamp(320px, calc(100svh - var(--header-h, 64px) - 24px), 440px);
+    padding: 18px 28px 46px;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 24px;
+  }
+
+  .nk-salon__title {
+    font-size: clamp(1.85rem, 0.8rem + 3vw, 2.6rem);
+  }
+
+  .nk-salon__description,
+  .nk-salon__pillars {
+    margin-bottom: 12px;
+  }
+
+  .nk-salon__folio-wrap {
+    width: min(100%, 200px);
+  }
+
+  .nk-salon__plate {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-salon *,
+  .nk-salon *::before,
+  .nk-salon *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .nk-salon__arch-img,
+  .nk-salon__plate,
+  .nk-salon__folio {
+    transform: none !important;
+    will-change: auto;
+  }
+}
+
+/* ==========================================================================
+   NASHKA — HOMEPAGE SMOOTH SECTION FLOW & SCROLL CHOREOGRAPHY
+   Unifies all 11 homepage chapters into one continuous luxury journey:
+   - Smooth native scroll + RTL compositor-only header reading progress bar
+   - Class-driven architectural reveal choreography (.nk-reveal)
+   - Soft gradient seams & tapered satin-gold hairlines replacing hard cuts
+   - Calm top-threshold shimmer when jumping to a section from the header
+   ========================================================================== */
+
+/* 1. Razor-thin RTL Scroll Progress Hairline on Fixed Header */
+.nk-header-progress {
+  --nk-scroll-progress: 0;
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #F3D88E 0%, #C9A13B 45%, #2E2F7F 100%);
+  transform-origin: right center;
+  transform: scaleX(var(--nk-scroll-progress));
+  opacity: 0;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+  z-index: 2;
+}
+
+.nk-header-progress--visible {
+  opacity: 0.92;
+}
+
+/* 2. Architectural Entrance Choreography (.nk-reveal) */
+.nk-reveal {
+  transition-property: opacity, transform;
+  transition-duration: 660ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.nk-reveal[data-reveal-tier="0"] { transition-delay: 0ms; }
+.nk-reveal[data-reveal-tier="1"] { transition-delay: 85ms; }
+.nk-reveal[data-reveal-tier="2"] { transition-delay: 170ms; }
+
+.nk-reveal[data-revealed="false"] {
+  opacity: 0.001;
+  transform: translate3d(0, 22px, 0) scale(0.992);
+}
+
+.nk-reveal[data-revealed="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* 3. Continuous Homepage Surface Flow (.nk-home-flow) */
+.nk-home-flow {
+  position: relative;
+  overflow-x: clip;
+}
+
+/* Replace abrupt flat 1px dividers between homepage chapters with soft blended thresholds */
+.nk-home-flow > section:not(#hero):not(#trust) {
+  position: relative;
+  border-bottom-color: transparent;
+}
+
+/* Tapered satin-gold centerline seam bridging consecutive chapters */
+.nk-home-flow > section:not(#hero):not(#trust)::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 1px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(27, 28, 84, 0.06) 18%,
+    rgba(201, 161, 59, 0.34) 50%,
+    rgba(27, 28, 84, 0.06) 82%,
+    transparent 100%
+  );
+  opacity: 0.85;
+  transform-origin: center;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Soft vertical surface-blend veil melting each band into its neighbor */
+.nk-home-flow > section:not(#hero):not(#trust)::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: clamp(28px, 1.5rem + 1.4vw, 56px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Keep direct section content layered crisply above the blend veil */
+.nk-home-flow > section:not(#hero):not(#trust) > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Specific tonal bridges matching each neighboring pair on the homepage */
+.nk-home-flow #trust {
+  border-bottom-color: transparent;
+}
+
+.nk-home-flow #visa-details::before {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(201, 161, 59, 0.22) 50%,
+    transparent 100%
+  );
+  opacity: 0.55;
+}
+
+.nk-home-flow #visa-details::after {
+  background: linear-gradient(180deg, #FFFFFF 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+/* White canvas sections coming after subtle (#F7F8FB) or ivory bands */
+.nk-home-flow #visa-benefits::after,
+.nk-home-flow #steps::after,
+.nk-home-flow #faq::after {
+  background: linear-gradient(180deg, rgba(247, 248, 251, 0.9) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+/* Subtle (#F7F8FB) sections coming after white canvas bands */
+.nk-home-flow #documents::after,
+.nk-home-flow #pricing::after,
+.nk-home-flow #testimonials::after,
+.nk-home-flow #final-cta::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(247, 248, 251, 0) 100%);
+}
+
+/* Warm Ivory Sanctuary (#why-nashka) melting gently from cloud (#F7F8FB) into white (#journey) */
+.nk-home-flow #why-nashka {
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+}
+
+.nk-home-flow #why-nashka::after {
+  background: linear-gradient(180deg, rgba(247, 248, 251, 0.95) 0%, rgba(246, 242, 233, 0) 100%);
+}
+
+.nk-home-flow #journey::after {
+  background: linear-gradient(180deg, rgba(251, 249, 244, 0.96) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+/* Subtle royal-gold crown curve at the bottom of #final-cta bridging smoothly into the dark footer */
+.nk-home-flow #final-cta {
+  background: linear-gradient(180deg, #F7F8FB 0%, #EEF1F8 62%, #E6EAF5 100%);
+}
+
+/* Calm arrival shimmer when user navigates directly to a homepage section via header link */
+@keyframes nkSectionArrive {
+  0% {
+    opacity: 0.45;
+    transform: scaleX(0.32);
+  }
+  42% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0.85;
+    transform: scaleX(1);
+  }
+}
+
+.nk-home-flow > section[data-scroll-arrived="true"]::before {
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(201, 161, 59, 0.45) 18%,
+    #C9A13B 50%,
+    rgba(201, 161, 59, 0.45) 82%,
+    transparent 100%
+  );
+  animation: nkSectionArrive 950ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Also support smooth reveal arrival on dark-threshold Trust Colonnade jump */
+.nk-home-flow #trust[data-scroll-arrived="true"] .nk-trust-pavilion::before {
+  height: 3px;
+  opacity: 1;
+}
+
+@media (max-width: 767px) {
+  .nk-reveal[data-revealed="false"] {
+    transform: translate3d(0, 16px, 0);
+  }
+
+  .nk-reveal {
+    transition-duration: 540ms;
+  }
+
+  .nk-home-flow > section:not(#hero):not(#trust)::after {
+    height: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-reveal,
+  .nk-reveal[data-revealed="false"],
+  .nk-reveal[data-revealed="true"] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+
+  .nk-header-progress {
+    transition: none !important;
+  }
+
+  .nk-home-flow > section[data-scroll-arrived="true"]::before {
+    animation: none !important;
+  }
 }

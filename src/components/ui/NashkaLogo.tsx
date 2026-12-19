@@ -36,7 +36,7 @@ const MARK_SIZE_CLASSES: Record<NashkaLogoSize, string> = {
  * Official Nashka Tourism brand logo component using transparent PNG assets.
  * - `light`: Dark ink + Royal-Blue horizontal lockup on transparent PNG for light headers.
  * - `dark`: White-ink horizontal lockup on transparent PNG for Royal-Blue Footer / Admin Sidebar / Auth Gate.
- * - `mark`: Square standalone 'N' emblem (PROFILE_PICTURE-19).
+ * - `mark`: Square standalone 'N' emblem (`/assets/nashka-mark.png`).
  */
 export function NashkaLogo({
   variant = 'light',
@@ -63,7 +63,7 @@ export function NashkaLogo({
         ].join(' ')}
       >
         <img
-          src="/assets/aistudio/PROFILE_PICTURE-19_980081a6.jpg"
+          src="/assets/nashka-mark.png"
           alt="شعار نشكا للسياحة — Nashka Tourism"
           width={44}
           height={44}

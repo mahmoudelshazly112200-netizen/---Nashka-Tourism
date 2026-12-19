@@ -37,13 +37,15 @@ export function Navbar({
   const [activeSectionId, setActiveSectionId] = useState<string>('');
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  const progressRailRef = useRef<HTMLSpanElement>(null);
+  const arrivalTimerRef = useRef<number | null>(null);
+  const arrivalTargetRef = useRef<HTMLElement | null>(null);
   const wasMenuOpenRef = useRef(false);
   const location = useLocation();
   const navigate = useNavigate();
 
   const isHomeRoute = location.pathname === '/';
   const isHeroPage = isHomeRoute || hasDarkHero;
-  const isTrackRoute = location.pathname.startsWith('/track');
   const isHeroOverlay = hasDarkHero && !isScrolled;
   const isDarkNavbar = isHeroOverlay;
 
@@ -60,6 +62,16 @@ export function Navbar({
       setIsScrolled(scrollTop > 24);
       if (isHeroPage && scrollTop < 260) {
         setActiveSectionId('');
+      }
+      if (progressRailRef.current) {
+        const docHeight =
+          document.documentElement.scrollHeight - window.innerHeight;
+        const progress =
+          docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+        progressRailRef.current.style.setProperty(
+          '--nk-scroll-progress',
+          progress.toFixed(4)
+        );
       }
     };
 
@@ -78,6 +90,17 @@ export function Navbar({
       window.removeEventListener('resize', onScroll);
     };
   }, [isHeroPage, location.pathname]);
+
+  useEffect(() => {
+    return () => {
+      if (arrivalTimerRef.current !== null) {
+        window.clearTimeout(arrivalTimerRef.current);
+      }
+      if (arrivalTargetRef.current) {
+        arrivalTargetRef.current.removeAttribute('data-scroll-arrived');
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isHeroPage) {
@@ -188,6 +211,24 @@ export function Navbar({
       setActiveSectionId(targetId);
       element.scrollIntoView({ behavior: 'smooth', block: 'start' });
       window.history.replaceState(null, '', `${location.pathname}#${targetId}`);
+
+      if (arrivalTargetRef.current && arrivalTargetRef.current !== element) {
+        arrivalTargetRef.current.removeAttribute('data-scroll-arrived');
+      }
+      if (arrivalTimerRef.current !== null) {
+        window.clearTimeout(arrivalTimerRef.current);
+      }
+      element.removeAttribute('data-scroll-arrived');
+      void element.offsetWidth;
+      element.setAttribute('data-scroll-arrived', 'true');
+      arrivalTargetRef.current = element;
+      arrivalTimerRef.current = window.setTimeout(() => {
+        element.removeAttribute('data-scroll-arrived');
+        if (arrivalTargetRef.current === element) {
+          arrivalTargetRef.current = null;
+        }
+        arrivalTimerRef.current = null;
+      }, 1100);
     }
   };
 
@@ -336,59 +377,8 @@ export function Navbar({
             )}
           </div>
 
-          {/* Mobile (< 768px) Quick Action + Menu Toggle */}
-          <div className="md:hidden flex items-center gap-[8px] sm:gap-[12px] min-w-0 shrink">
-            {onHeaderCtaClick ? (
-              <button
-                type="button"
-                onClick={onHeaderCtaClick}
-                className={[
-                  'inline-flex items-center justify-center min-h-[var(--btn-h-sm)] px-[12px] py-[6px] rounded-[var(--comp-btn-radius)] type-btn-sm text-center min-w-0 cursor-pointer transition-colors duration-[var(--motion-duration-base)] focus-visible:outline-2 focus-visible:outline-offset-2',
-                  isDarkNavbar
-                    ? 'bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] text-[var(--comp-btn-gold-text)] focus-visible:outline-[var(--color-white)]'
-                    : 'bg-[var(--comp-btn-secondary-bg)] hover:bg-[var(--comp-btn-secondary-bg-hover)] text-[var(--comp-btn-secondary-text)] border border-[var(--color-secondary)] focus-visible:outline-[var(--color-primary)]',
-                ].join(' ')}
-              >
-                <span className="max-[359px]:hidden">{headerCtaLabel}</span>
-                <span className="hidden max-[359px]:inline">تأكيد الأهلية</span>
-              </button>
-            ) : headerCtaHref ? (
-              <a
-                href={headerCtaHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={[
-                  'inline-flex items-center justify-center min-h-[var(--btn-h-sm)] px-[12px] py-[6px] rounded-[var(--comp-btn-radius)] type-btn-sm text-center min-w-0 transition-colors duration-[var(--motion-duration-base)] focus-visible:outline-2 focus-visible:outline-offset-2',
-                  isDarkNavbar
-                    ? 'bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] text-[var(--comp-btn-gold-text)] focus-visible:outline-[var(--color-white)]'
-                    : 'bg-[var(--comp-btn-primary-bg)] hover:bg-[var(--comp-btn-primary-bg-hover)] text-[var(--comp-btn-primary-text)] focus-visible:outline-[var(--color-primary)]',
-                ].join(' ')}
-              >
-                {headerCtaLabel}
-              </a>
-            ) : (
-              <Link
-                to={isTrackRoute ? '/apply' : headerCtaTo}
-                onClick={() =>
-                  trackCtaClick({
-                    button_name: isTrackRoute ? 'header_apply_mobile' : 'header_track_mobile',
-                    button_location: 'navbar_mobile',
-                    section_name: 'header',
-                    event_source: 'navbar_mobile',
-                    target_path: isTrackRoute ? '/apply' : headerCtaTo,
-                  })
-                }
-                className={[
-                  'inline-flex items-center justify-center min-h-[var(--btn-h-sm)] h-[var(--btn-h-sm)] px-[16px] sm:px-[18px] py-[6px] rounded-[var(--comp-btn-radius)] type-btn-sm !font-bold text-center whitespace-nowrap min-w-0 transition-colors duration-[var(--motion-duration-base)] focus-visible:outline-2 focus-visible:outline-offset-2',
-                  isDarkNavbar
-                    ? 'bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] text-[var(--comp-btn-gold-text)] focus-visible:outline-[var(--color-white)]'
-                    : 'bg-[var(--comp-btn-secondary-bg)] hover:bg-[var(--comp-btn-secondary-bg-hover)] text-[var(--comp-btn-secondary-text)] border border-[var(--royal-100)] focus-visible:outline-[var(--color-primary)]',
-                ].join(' ')}
-              >
-                {isTrackRoute ? 'قدّم الآن' : headerCtaLabel}
-              </Link>
-            )}
-
+          {/* Mobile (< 768px) Clean Balanced Menu Toggle (Track Order lives inside the drawer) */}
+          <div className="md:hidden flex items-center shrink-0">
             <button
               ref={menuToggleRef}
               type="button"
@@ -411,6 +401,17 @@ export function Navbar({
             </button>
           </div>
         </div>
+        {isHeroPage && (
+          <span
+            ref={progressRailRef}
+            aria-hidden="true"
+            className={
+              isScrolled
+                ? 'nk-header-progress nk-header-progress--visible'
+                : 'nk-header-progress'
+            }
+          />
+        )}
       </header>
 
       {/* Clean Slide-Over Mobile Drawer */}

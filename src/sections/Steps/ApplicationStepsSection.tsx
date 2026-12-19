@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   APPLICATION_STEPS,
   APPLICATION_STEPS_HEADER,
@@ -9,6 +9,8 @@ import { STEP_ARTWORK_MAP } from './StepIcons';
 import { SignatureCornerOrbit } from '../../components/ui/NashkaSignatureShapes';
 
 export function ApplicationStepsSection() {
+  const [activeIndex, setActiveIndex] = useState<number>(0);
+
   return (
     <SectionWrapper
       id="steps"
@@ -32,13 +34,20 @@ export function ApplicationStepsSection() {
           dir="rtl"
           data-testid="steps-timeline"
           className="steps-rail"
+          style={{
+            ['--steps-progress' as string]: `${((activeIndex + 1) / APPLICATION_STEPS.length) * 100}%`,
+          }}
         >
           {APPLICATION_STEPS.map(({ stepNumber, title, description }, idx) => {
             const StepArtwork = STEP_ARTWORK_MAP[idx] ?? STEP_ARTWORK_MAP[STEP_ARTWORK_MAP.length - 1];
             const isFinalStep = idx === APPLICATION_STEPS.length - 1;
+            const isHighlighted = idx <= activeIndex;
+            const isCurrent = idx === activeIndex;
             const nodeClass = [
               'step-node',
               isFinalStep ? 'step-node--final' : idx % 2 === 1 ? 'step-node--elevated' : '',
+              isHighlighted ? 'step-node--reached' : '',
+              isCurrent ? 'step-node--active' : '',
             ]
               .filter(Boolean)
               .join(' ');
@@ -46,6 +55,11 @@ export function ApplicationStepsSection() {
             return (
               <li
                 key={stepNumber}
+                tabIndex={0}
+                data-active={isCurrent ? 'true' : 'false'}
+                onMouseEnter={() => setActiveIndex(idx)}
+                onFocus={() => setActiveIndex(idx)}
+                onClick={() => setActiveIndex(idx)}
                 className={nodeClass}
               >
                 <div className="step-node__track" aria-hidden="true">

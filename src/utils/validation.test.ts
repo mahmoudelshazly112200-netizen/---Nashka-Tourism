@@ -797,10 +797,9 @@ test('Public hero, CTA, and e-visa components obey unified H2, guarded font load
   // FinalCtaSection: unified H2 via .type-section-h2
   assert.ok(finalCta.includes('type-section-h2'));
 
-  // ElectronicTouristVisaPage: Arabic currency 'ج.م' is NOT wrapped inside a dir="ltr" container
-  assert.equal(/dir="ltr"[^>]*>[^<]*7,400[\s\S]{0,160}ج\.م/.test(evisaPage), false);
-  assert.ok(evisaPage.includes('var(--text-price-hero)'));
-  assert.ok(evisaPage.includes('type-prose'));
+  // ElectronicTouristVisaPage now renders the calm ServiceComingSoon experience
+  assert.ok(evisaPage.includes('ServiceComingSoon'));
+  assert.ok(evisaPage.includes('التأشيرة الإلكترونية'));
 });
 
 test('Typography System governance doc exists with all 20 sections synchronized with tokens', () => {
@@ -1009,10 +1008,10 @@ test('MASTER TOURISM IMAGE & VISUAL APPEAL SYSTEM enforces file budgets, zero-CL
   );
   const logoSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/ui/NashkaLogo.tsx'), 'utf8');
 
-  // Hero eager LCP + dimensions + safe referrerPolicy + user-attached Saudi visa cutout asset
-  assert.ok(heroSrc.includes('GENERATED_IMAGES.heroAmbassadorVisa'));
-  assert.ok(heroSrc.includes('width={1149}'));
-  assert.ok(heroSrc.includes('height={1368}'));
+  // Hero eager LCP + dimensions + safe referrerPolicy + twilight reception arch asset
+  assert.ok(heroSrc.includes('GENERATED_IMAGES.heroReceptionArch'));
+  assert.ok(heroSrc.includes('width={1376}'));
+  assert.ok(heroSrc.includes('height={768}'));
   assert.ok(heroSrc.includes('fetchPriority="high"'));
   assert.ok(heroSrc.includes('decoding="sync"'));
   assert.ok(heroSrc.includes('referrerPolicy="no-referrer"'));
@@ -1022,20 +1021,20 @@ test('MASTER TOURISM IMAGE & VISUAL APPEAL SYSTEM enforces file budgets, zero-CL
   assert.ok(journeySrc.includes('loading="lazy"'));
   assert.ok(journeySrc.includes('dest.objectPositionClass'));
   assert.ok(journeySrc.includes('border border-[var(--color-border-hairline)]'));
-  assert.ok(contentSrc.includes("objectPositionClass: 'object-[35%_42%]'"));
-  assert.ok(contentSrc.includes("objectPositionClass: 'object-[50%_38%]'"));
-  assert.ok(contentSrc.includes("objectPositionClass: 'object-[32%_35%]'"));
+  assert.ok(contentSrc.includes("objectPositionClass: 'object-[56%_44%]'"));
+  assert.ok(contentSrc.includes("objectPositionClass: 'object-[42%_38%]'"));
+  assert.ok(contentSrc.includes("objectPositionClass: 'object-[50%_46%]'"));
 
   // Testimonials explicit 44x44 dimensions + face-top focal safety
   assert.ok(testimonialsSrc.includes('width={44}'));
   assert.ok(testimonialsSrc.includes('height={44}'));
   assert.ok(testimonialsSrc.includes('object-top'));
 
-  // Umrah & E-Visa explicit dimensions & architectural focal points
-  assert.ok(umrahSrc.includes('width={1120}'));
-  assert.ok(umrahSrc.includes('object-[48%_22%]'));
-  assert.ok(evisaSrc.includes('width={1120}'));
-  assert.ok(evisaSrc.includes('object-[28%_42%]'));
+  // Umrah & E-Visa routes intentionally render the unified Coming Soon sanctuary
+  assert.ok(umrahSrc.includes('ServiceComingSoon'));
+  assert.ok(umrahSrc.includes('تأشيرة العمرة'));
+  assert.ok(evisaSrc.includes('ServiceComingSoon'));
+  assert.ok(evisaSrc.includes('canonicalPath="/saudi-electronic-tourist-visa"'));
 
   // Brand logo explicit dimensions for zero CLS
   assert.ok(logoSrc.includes('width={210}'));
@@ -1325,35 +1324,31 @@ test('NASHKA FULL-WIDTH LAYERED HERO enforces approved copy, 64px mobile header,
     )
   );
   assert.ok(contentSrc.includes("ctaLabel: 'قدم طلبك الآن'"));
-  assert.ok(heroSrc.includes('className="hero__content"'));
-  assert.ok(heroSrc.includes('className="hero__visual"'));
-  assert.ok(heroSrc.includes('className="hero__cta"'));
-  assert.ok(heroSrc.includes('to="/apply"'));
+  assert.ok(heroSrc.includes('className="hero__content'));
+  assert.ok(heroSrc.includes('className="hero__visual'));
+  assert.ok(heroSrc.includes('className="hero__cta'));
+  assert.ok(heroSrc.includes('hero__quick-form'));
+  assert.ok(heroSrc.includes('hero-quick-name'));
+  assert.ok(heroSrc.includes('hero-quick-phone'));
+  assert.ok(heroSrc.includes('بدون دفع'));
+  assert.ok(heroSrc.includes("navigate('/apply')"));
 
   // 2. Responsive header heights (64px mobile/tablet / 72px desktop) & pure white header token
   assert.ok(tokensCss.includes('--header-h: 64px;'));
   assert.ok(tokensCss.includes('--header-h: 72px;'));
   assert.ok(tokensCss.includes('--comp-header-bg: var(--color-surface-canvas);'));
 
-  // 3. Architectural Editorial Split .hero V1.0 tokens + bespoke hero asset + responsive mobile column-reverse
+  // 3. Luxury Reception Hero tokens + unified twilight arch asset + warm ivory accent
   assert.ok(indexCss.includes('.hero {'));
   assert.ok(indexCss.includes('--hero-deep-navy: var(--primary-dark);'));
   assert.ok(indexCss.includes('--hero-navy: var(--primary);'));
   assert.ok(indexCss.includes('--hero-gold: var(--gold);'));
-  assert.ok(indexCss.includes('flex-direction: column-reverse;'));
-  assert.ok(
-    fs.existsSync(
-      path.resolve(process.cwd(), 'public/assets/aistudio/c7e5c66b-2560-48a5-9fa8-c7b6760cf820_9063390b.webp')
-    )
-  );
-  assert.ok(heroSrc.includes('GENERATED_IMAGES.heroAmbassadorVisa'));
-  assert.ok(heroSrc.includes('hero__portal'));
-  assert.ok(heroSrc.includes('hero__figure'));
-  assert.ok(indexCss.includes('font-size: 70.11px;'));
-  assert.ok(indexCss.includes('font-size: 25px;'));
-  assert.ok(indexCss.includes('font-size: 30px;'));
-  assert.ok(indexCss.includes('font-size: 21px;'));
-  assert.ok(indexCss.includes('font-size: 20px;'));
+  assert.ok(tokensCss.includes('--ivory: #F6F2E9;'));
+  assert.ok(heroSrc.includes('GENERATED_IMAGES.heroReceptionArch'));
+  assert.ok(heroSrc.includes('hero__reception-card'));
+  assert.ok(indexCss.includes('.hero--reception {'));
+  assert.ok(indexCss.includes('.hero__cta--indigo {'));
+  assert.ok(indexCss.includes('.nk-saudi-map-shell {'));
 
   // 4. Asymmetric Architectural Trust Showcase (.nk-trust) with featured issuance anchor + 4 bespoke SVG emblems
   const trustSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/sections/Hero/TrustSection.tsx'), 'utf8');
@@ -1379,8 +1374,8 @@ test('NASHKA FULL-WIDTH LAYERED HERO enforces approved copy, 64px mobile header,
   // 5. 48px Floating Contact button
   assert.ok(floatingSrc.includes('w-12 h-12 min-w-[48px] min-h-[48px]'));
 
-  // 6. Firestore long-polling stability + one-time public testimonials read
-  assert.ok(firebaseSrc.includes('experimentalForceLongPolling: true'));
+  // 6. Firestore auto-detect long-polling stability + one-time public testimonials read
+  assert.ok(firebaseSrc.includes('experimentalAutoDetectLongPolling: true'));
   assert.ok(firebaseSrc.includes('initializeFirestore'));
   assert.ok(testimonialServiceSrc.includes('getDocs(q)'));
 });
@@ -1987,9 +1982,30 @@ test('NASHKA SIGNATURE UI enforces centralized Button System, Soft Duotone Icons
     'utf8'
   );
 
+  const soonSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/common/ServiceComingSoon.tsx'),
+    'utf8'
+  );
+  const navbarSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/navigation/Navbar.tsx'),
+    'utf8'
+  );
+  const trustSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Hero/TrustSection.tsx'),
+    'utf8'
+  );
+
   assert.ok(docsSrc.includes('DocInfoDuotoneIcon'));
   assert.ok(confirmSrc.includes('NavArrowRtlDuotoneIcon') && confirmSrc.includes('<Button'));
-  assert.ok(evisaSrc.includes('NavArrowRtlDuotoneIcon') && evisaSrc.includes('variant="premium"'));
+  assert.ok(evisaSrc.includes('ServiceComingSoon'));
+  assert.ok(
+    soonSrc.includes('قريبًا مع نشكا') &&
+      soonSrc.includes('نعمل على تطوير هذه الخدمة لنقدم لك تجربة أكثر سهولة وتميزًا.') &&
+      soonSrc.includes('NavArrowRtlDuotoneIcon') &&
+      soonSrc.includes('variant="primary"')
+  );
+  assert.equal(navbarSrc.includes('header_track_mobile'), false);
+  assert.ok(navbarSrc.includes('mobile_drawer_track_application'));
   assert.ok(
     preEligibilitySrc.includes('NavWhatsappDuotoneIcon') &&
       preEligibilitySrc.includes('variant="premium"') &&
@@ -2008,6 +2024,10 @@ test('NASHKA SIGNATURE UI enforces centralized Button System, Soft Duotone Icons
   assert.ok(resilientImgSrc.includes('TravelCompassDuotoneIcon'));
   assert.ok(errorBoundarySrc.includes('NavRefreshDuotoneIcon'));
   assert.ok(floatingSrc.includes('NavWhatsappDuotoneIcon'));
+  assert.equal(floatingSrc.includes('ابدأ المحادثة'), false);
+  assert.equal(floatingSrc.includes('الأسئلة الشائعة'), false);
+  assert.ok(floatingSrc.includes('floating_whatsapp_direct'));
+  assert.ok(trustSrc.includes('nk-trust-pavilion'));
 });
 
 test('NASHKA SIGNATURE SHAPES & VISUAL JOURNEY (01-08) enforce hex-free travel arcs, shape tokens, Bento differentiation, and NavStarDuotoneIcon', () => {

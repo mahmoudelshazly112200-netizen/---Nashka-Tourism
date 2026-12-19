@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   JOURNEY_DESTINATIONS,
   JOURNEY_SECTION_CONTENT,
@@ -10,9 +10,19 @@ import {
 } from '../../components/layout';
 import { ResilientImage } from '../../components/ui/ResilientImage';
 import { NashkaReveal } from '../../components/ui/NashkaReveal';
+import { SaudiInteractiveMap } from './SaudiInteractiveMap';
 
 export function JourneySection() {
-  const [leadDestination, ...companionDestinations] = JOURNEY_DESTINATIONS;
+  const [selectedId, setSelectedId] = useState<string>(
+    JOURNEY_DESTINATIONS[0]?.id ?? 'dest-makkah'
+  );
+
+  const leadDestination =
+    JOURNEY_DESTINATIONS.find((d) => d.id === selectedId) ??
+    JOURNEY_DESTINATIONS[0];
+  const companionDestinations = JOURNEY_DESTINATIONS.filter(
+    (d) => d.id !== leadDestination?.id
+  );
 
   const renderDestinationCard = (
     dest: (typeof JOURNEY_DESTINATIONS)[number],
@@ -24,9 +34,10 @@ export function JourneySection() {
       interactive
       padding="none"
       equalHeight={false}
+      onClick={!isLead ? () => setSelectedId(dest.id) : undefined}
       className={[
         'nk-journey-card group m-0 border border-[var(--color-border-hairline)]',
-        isLead ? 'nk-journey-card--lead' : 'nk-journey-card--tile',
+        isLead ? 'nk-journey-card--lead' : 'nk-journey-card--tile cursor-pointer',
       ].join(' ')}
     >
       <ResilientImage
@@ -84,12 +95,22 @@ export function JourneySection() {
         <div
           dir="rtl"
           data-testid="journey-bento-grid"
-          className="nk-journey-showcase"
+          className="nk-journey-explorer"
         >
-          {leadDestination && renderDestinationCard(leadDestination, true)}
+          <SaudiInteractiveMap
+            destinations={JOURNEY_DESTINATIONS}
+            activeId={leadDestination?.id ?? 'dest-makkah'}
+            onSelect={setSelectedId}
+          />
 
-          <div className="nk-journey-matrix">
-            {companionDestinations.map((dest) => renderDestinationCard(dest, false))}
+          <div className="nk-journey-showcase">
+            {leadDestination && renderDestinationCard(leadDestination, true)}
+
+            <div className="nk-journey-matrix">
+              {companionDestinations.map((dest) =>
+                renderDestinationCard(dest, false)
+              )}
+            </div>
           </div>
         </div>
       </NashkaReveal>

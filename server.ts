@@ -843,10 +843,7 @@ const storage = multer.diskStorage({
     cb(null, UPLOADS_DIR);
   },
   filename: (_req, file, cb) => {
-    const safeExt =
-      MIME_TO_EXT[file.mimetype] ||
-      path.extname(file.originalname).toLowerCase().replace(/[^.a-z0-9]/g, '') ||
-      '.bin';
+    const safeExt = MIME_TO_EXT[file.mimetype] || '.bin';
     const uniqueName = `${Date.now()}-${crypto.randomUUID()}${safeExt}`;
     cb(null, uniqueName);
   },
@@ -1246,6 +1243,10 @@ async function startServer(): Promise<void> {
   const eventsRateLimit = createRateLimiter(120, 15 * 60 * 1000);
   const adminRateLimit = createRateLimiter(120, 15 * 60 * 1000);
 
+  app.use('/api/admin', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   app.use('/api/admin', adminRateLimit);
 
   app.get('/api/health', async (req, res) => {
@@ -1981,6 +1982,7 @@ async function startServer(): Promise<void> {
       return;
     }
 
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       ok: true,
       tracking: {

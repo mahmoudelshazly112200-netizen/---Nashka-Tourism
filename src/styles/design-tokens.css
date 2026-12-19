@@ -16,6 +16,7 @@
   --gold-text: #947221;
   --white: #FFFFFF;
   --background: #F7F8FB;
+  --ivory: #F6F2E9;
   --text-primary: #161616;
 
   /* ==========================================================================
@@ -67,6 +68,9 @@
   --primitive-sky-card-tint: #E4E9F6;
   --primitive-sky-soft: #EEF1FA;
   --primitive-warm-sand: #F7F1E2;
+  --primitive-ivory: #F6F2E9;
+  --primitive-ivory-deep: #ECE5D5;
+  --primitive-ivory-border: #E5DAC2;
 
   --primitive-ink-black: #161616;
   --primitive-slate-muted: #4B5565;
@@ -221,6 +225,9 @@
   --color-gold-soft: var(--primitive-gold-50);
   --color-gold-border: var(--primitive-gold-200);
   --color-warm-sand: var(--primitive-warm-sand);
+  --color-ivory: var(--primitive-ivory);
+  --color-ivory-deep: var(--primitive-ivory-deep);
+  --color-ivory-border: var(--primitive-ivory-border);
 
   --color-white: var(--primitive-white);
   --color-cloud-white: var(--primitive-cloud);
@@ -298,6 +305,8 @@
   --gradient-dark-hero-ambient: radial-gradient(ellipse 62% 64% at 20% 46%, rgba(46, 47, 127, 0.24) 0%, rgba(27, 28, 84, 0) 74%);
   --gradient-royal-stage: linear-gradient(160deg, var(--color-primary-dark) 0%, var(--color-primary) 100%);
   --gradient-journey-scrim: linear-gradient(180deg, rgba(27, 28, 84, 0.04) 0%, rgba(27, 28, 84, 0.14) 38%, rgba(27, 28, 84, 0.74) 68%, rgba(27, 28, 84, 0.94) 100%);
+  --gradient-hero-reception-scrim: linear-gradient(to left, rgba(18, 19, 61, 0.90) 0%, rgba(27, 28, 84, 0.76) 44%, rgba(27, 28, 84, 0.40) 76%, rgba(18, 19, 61, 0.24) 100%);
+  --gradient-hero-reception-mobile: linear-gradient(180deg, rgba(18, 19, 61, 0.62) 0%, rgba(27, 28, 84, 0.78) 54%, rgba(18, 19, 61, 0.94) 100%);
   --gradient-visa-ledger-bar: linear-gradient(to left, #2E2F7F, #C9A13B, #2E2F7F);
 
   /* 2.3 Semantic Typography Tokens (V1.0 §05: Cairo Arabic + Inter Numerals, Weights 400/600/700) */

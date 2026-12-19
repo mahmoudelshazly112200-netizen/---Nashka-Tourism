@@ -27,6 +27,9 @@ export interface NashkaCardProps {
   role?: string;
   tabIndex?: number;
   ariaLive?: 'off' | 'polite' | 'assertive';
+  ariaLabel?: string;
+  onClick?: React.MouseEventHandler<HTMLElement>;
+  onKeyDown?: React.KeyboardEventHandler<HTMLElement>;
   children: React.ReactNode;
 }
 
@@ -80,6 +83,9 @@ export function NashkaCard({
   role,
   tabIndex,
   ariaLive,
+  ariaLabel,
+  onClick,
+  onKeyDown,
   children,
 }: NashkaCardProps) {
   const Component = as;
@@ -123,6 +129,9 @@ export function NashkaCard({
       role={role}
       tabIndex={tabIndex}
       aria-live={ariaLive}
+      aria-label={ariaLabel}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
       className={classes}
       style={resolvedStyle}
     >

@@ -72,13 +72,15 @@
     <!-- End Google Tag Manager -->
 
     <!-- Official Nashka Brand Favicon -->
-    <link rel="icon" type="image/jpeg" href="/assets/aistudio/PROFILE_PICTURE-19_980081a6.jpg" />
-    <link rel="apple-touch-icon" href="/assets/aistudio/PROFILE_PICTURE-19_980081a6.jpg" />
+    <link rel="icon" type="image/png" href="/assets/nashka-mark.png" />
+    <link rel="apple-touch-icon" href="/assets/nashka-mark.png" />
+    <link rel="canonical" href="https://sauditouristvisa.online/" />
 
     <!-- OpenGraph Social Cards -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ar_EG" />
     <meta property="og:site_name" content="نشكا للسياحة — Nashka Tourism" />
+    <meta property="og:url" content="https://sauditouristvisa.online/" />
     <meta
       property="og:title"
       content="Nashka Saudi Tourist Visa Platform — نشكا للسياحة | التأشيرة السياحية السعودية"
@@ -87,7 +89,7 @@
       property="og:description"
       content="منصة نشكا للسياحة المتخصصة في خدمات التقديم على التأشيرة السياحية للمملكة العربية السعودية ومتابعة الطلبات"
     />
-    <meta property="og:image" content="/assets/aistudio/PROFILE_PICTURE-18_1652a0bd.jpg" />
+    <meta property="og:image" content="https://sauditouristvisa.online/assets/nashka-og-card.jpg" />
 
     <!-- Twitter Cards -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -99,7 +101,7 @@
       name="twitter:description"
       content="منصة نشكا للسياحة المتخصصة في خدمات التقديم على التأشيرة السياحية للمملكة العربية السعودية ومتابعة الطلبات"
     />
-    <meta name="twitter:image" content="/assets/aistudio/PROFILE_PICTURE-18_1652a0bd.jpg" />
+    <meta name="twitter:image" content="https://sauditouristvisa.online/assets/nashka-og-card.jpg" />
 
     <!-- Fonts: Cairo (Arabic UI & Headings) + Inter (English Text & Tabular Numerals) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -119,6 +121,8 @@
             "@id": "#organization",
             "name": "نشكا للسياحة — Nashka Tourism",
             "url": "https://sauditouristvisa.online",
+            "logo": "https://sauditouristvisa.online/assets/nashka-mark.png",
+            "image": "https://sauditouristvisa.online/assets/nashka-og-card.jpg",
             "telephone": "+201060070093",
             "email": "Info@sauditouristvisa.online",
             "priceRange": "7400 EGP"
@@ -192,10 +196,26 @@
     <!-- End Meta Pixel Code (noscript fallback) -->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <script
-      id="wittifyAgentId"
-      src="https://wdg.wittify.ai/public/v2/script.js?wittifyAgentId=8a10df8e-d9b7-4760-aa1c-554de646c9a2"
-      async
-    ></script>
+    <script id="nashka-wittify-loader">
+      (function (w, d) {
+        var host = (w.location && w.location.hostname ? w.location.hostname : '').toLowerCase();
+        var isProdHost = host === 'sauditouristvisa.online' || host === 'www.sauditouristvisa.online';
+        var isFramed = false;
+        try {
+          isFramed = w.self !== w.top;
+        } catch (e) {
+          isFramed = true;
+        }
+        if (!isProdHost || isFramed || d.getElementById('wittifyAgentId')) {
+          return;
+        }
+        var s = d.createElement('script');
+        s.id = 'wittifyAgentId';
+        s.src = 'https://wdg.wittify.ai/public/v2/script.js?wittifyAgentId=8a10df8e-d9b7-4760-aa1c-554de646c9a2';
+        s.async = true;
+        s.onerror = function () {};
+        d.body.appendChild(s);
+      })(window, document);
+    </script>
   </body>
 </html>

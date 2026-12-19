@@ -4,6 +4,7 @@ import { HeroSection } from '../../sections/Hero/HeroSection';
 import { VisaBenefitsSection } from '../../sections/Benefits/VisaBenefitsSection';
 import { VisaDetailsSection } from '../../sections/VisaDetails/VisaDetailsSection';
 import { PricingSection } from '../../sections/Pricing/PricingSection';
+import { WhyNashkaSection } from '../../sections/WhyNashka/WhyNashkaSection';
 import { JourneySection } from '../../sections/Journey/JourneySection';
 import { RequiredDocumentsSection } from '../../sections/Documents/RequiredDocumentsSection';
 import { ApplicationStepsSection } from '../../sections/Steps/ApplicationStepsSection';
@@ -23,35 +24,38 @@ export function HomePage() {
 
   return (
     <PageLayout fixedHeader>
-      <div className="flex flex-col">
-        {/* SECTION 01 + 02: Hero Stage (Primary) & Anchored Trust Rail (Compact) — Canvas */}
+      <div className="nk-home-flow flex flex-col">
+        {/* SECTION 01 + 02: Luxury Reception Hero & Anchored Trust Rail */}
         <HeroSection />
 
-        {/* SECTION 03: Visa Details (Symmetrical Matrix) — Subtle */}
+        {/* SECTION 03: Visa Details (Consultation Lounge) */}
         <VisaDetailsSection />
 
-        {/* SECTION 04: Visa Benefits (Split Master-Detail) — Canvas */}
+        {/* SECTION 04: Visa Benefits (Asymmetric Horizon Mosaic) */}
         <VisaBenefitsSection />
 
-        {/* SECTION 05: Required Documents & Readiness Checklist (Two-Stage Split) — Subtle */}
+        {/* SECTION 05: Required Documents (Two-Stage Architectural Dossier) */}
         <RequiredDocumentsSection />
 
-        {/* SECTION 06: Application Steps (5-Step Process Timeline) — Canvas */}
+        {/* SECTION 06: Application Steps (Interactive Progressive Spine) */}
         <ApplicationStepsSection />
 
-        {/* SECTION 07: Pricing & Inclusions Ledger (Featured Commercial Split) — Subtle */}
+        {/* SECTION 07: Pricing & Inclusions Ledger (Transparent Commercial Centerpiece) */}
         <PricingSection />
 
-        {/* SECTION 08: Discover Saudi Arabia Destinations (Asymmetrical Gallery) — Canvas */}
+        {/* SECTION 08: Why Nashka (Warm Ivory Editorial Split) */}
+        <WhyNashkaSection />
+
+        {/* SECTION 09: Discover Saudi Arabia (Interactive Map + Twilight Gallery) */}
         <JourneySection />
 
-        {/* SECTION 09: Customer Testimonials (Symmetrical 4-Card Grid) — Subtle */}
+        {/* SECTION 10: Customer Testimonials */}
         <TestimonialsSection />
 
-        {/* SECTION 10: Frequently Asked Questions (Two-Column Accordion) — Canvas */}
+        {/* SECTION 11: Frequently Asked Questions */}
         <FaqSection />
 
-        {/* SECTION 11: Final Conversion CTA (Centered Spotlight / Before Footer) — Subtle */}
+        {/* SECTION 12: Final Conversion CTA */}
         <FinalCtaSection />
       </div>
     </PageLayout>

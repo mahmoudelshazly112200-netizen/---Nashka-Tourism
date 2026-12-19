@@ -21,6 +21,8 @@ function createSessionTokenId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+export const APPLY_PREFILL_STORAGE_KEY = 'nashka_apply_prefill_v1';
+
 const INITIAL_FORM_STATE: VisaApplicationFormData = {
   fullName: '',
   phoneNumber: '',
@@ -35,8 +37,31 @@ const INITIAL_FORM_STATE: VisaApplicationFormData = {
   dataUsageConsent: false,
 };
 
+function readAndClearHeroPrefill(): Partial<Pick<VisaApplicationFormData, 'fullName' | 'phoneNumber'>> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.sessionStorage.getItem(APPLY_PREFILL_STORAGE_KEY);
+    if (!raw) return {};
+    window.sessionStorage.removeItem(APPLY_PREFILL_STORAGE_KEY);
+    const parsed = JSON.parse(raw) as { fullName?: unknown; phoneNumber?: unknown };
+    return {
+      ...(typeof parsed.fullName === 'string' && parsed.fullName.trim()
+        ? { fullName: parsed.fullName.trim().slice(0, 150) }
+        : {}),
+      ...(typeof parsed.phoneNumber === 'string' && parsed.phoneNumber.trim()
+        ? { phoneNumber: parsed.phoneNumber.trim().slice(0, 20) }
+        : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
 export function useApplicationForm() {
-  const [formData, setFormData] = useState<VisaApplicationFormData>(INITIAL_FORM_STATE);
+  const [formData, setFormData] = useState<VisaApplicationFormData>(() => ({
+    ...INITIAL_FORM_STATE,
+    ...readAndClearHeroPrefill(),
+  }));
   const [errors, setErrors] = useState<FormValidationErrors>({});
   const [outcome, setOutcome] = useState<SubmissionOutcome>({
     status: SubmissionOutcomeStatus.IDLE,
