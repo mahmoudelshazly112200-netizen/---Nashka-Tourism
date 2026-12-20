@@ -47,10 +47,10 @@ import {
   ApplicationRecordStatus,
 } from '../types/admin';
 
-test('calculateTotalVisaPrice multiplies approved EGP 7,400 per person accurately', () => {
-  assert.equal(calculateTotalVisaPrice(1), 7400);
-  assert.equal(calculateTotalVisaPrice(3), 22200);
-  assert.equal(calculateTotalVisaPrice(0), 7400);
+test('calculateTotalVisaPrice multiplies approved EGP 7,900 per person accurately', () => {
+  assert.equal(calculateTotalVisaPrice(1), 7900);
+  assert.equal(calculateTotalVisaPrice(3), 23700);
+  assert.equal(calculateTotalVisaPrice(0), 7900);
 });
 
 test('sha256Hex matches official NIST RFC 6234 test vector and computeTrackingKey normalizes phone formats', () => {
@@ -236,14 +236,14 @@ test('Make.com WhatsApp confirmation formats exact Arabic message, normalizes ph
     fullName: 'محمود أحمد حسن',
     phoneNumber: '01060070093',
     applicantsCount: 2,
-    totalAmountEgp: 14800,
+    totalAmountEgp: 15800,
   });
 
   assert.deepEqual(template.templateParameters, [
     'محمود أحمد حسن',
     'NSK-2026-654321',
     '2',
-    '14,800',
+    '15,800',
   ]);
   assert.equal(
     template.renderedMessage,
@@ -251,12 +251,12 @@ test('Make.com WhatsApp confirmation formats exact Arabic message, normalizes ph
       'أهلًا محمود أحمد حسن، تم تسجيل طلب التأشيرة السياحية السعودية مع نشكا للسياحة.',
       'رقم الطلب: NSK-2026-654321',
       'عدد المتقدمين: 2',
-      'إجمالي الطلب: 14,800 جنيه مصري',
+      'إجمالي الطلب: 15,800 جنيه مصري',
       'سنراجع مستنداتك ونتواصل معك بخصوص الخطوة التالية.',
     ].join('\n')
   );
 
-  // Enforces approved unit price (7,400 EGP) even if caller passes stale totalAmountEgp
+  // Enforces approved unit price (7,900 EGP) even if caller passes stale totalAmountEgp
   const correctedTemplate = buildOrderWhatsappTemplatePayload({
     id: 'order-uuid-stale',
     referenceId: 'NSK-2026-111222',
@@ -265,8 +265,8 @@ test('Make.com WhatsApp confirmation formats exact Arabic message, normalizes ph
     applicantsCount: 2,
     totalAmountEgp: 15800,
   });
-  assert.equal(correctedTemplate.verifiedTotalAmountEgp, 14800);
-  assert.equal(correctedTemplate.templateParameters[3], '14,800');
+  assert.equal(correctedTemplate.verifiedTotalAmountEgp, 15800);
+  assert.equal(correctedTemplate.templateParameters[3], '15,800');
 
   // Unconfigured webhook returns failed gracefully without throwing
   const failedResult = await dispatchOrderWhatsappConfirmation(
@@ -276,7 +276,7 @@ test('Make.com WhatsApp confirmation formats exact Arabic message, normalizes ph
       fullName: 'محمود أحمد حسن',
       phoneNumber: '01060070093',
       applicantsCount: 1,
-      totalAmountEgp: 7400,
+      totalAmountEgp: 7900,
     },
     { webhookUrlOverride: '' }
   );
@@ -297,7 +297,7 @@ test('Make.com WhatsApp confirmation formats exact Arabic message, normalizes ph
       fullName: 'سارة علي إبراهيم',
       phoneNumber: '01060070093',
       applicantsCount: 3,
-      totalAmountEgp: 22200,
+      totalAmountEgp: 23700,
     },
     {
       previousAttempts: 1,
@@ -317,7 +317,7 @@ test('Make.com WhatsApp confirmation formats exact Arabic message, normalizes ph
       fullName: 'سارة علي إبراهيم',
       phoneNumber: '01060070093',
       applicantsCount: 3,
-      totalAmountEgp: 22200,
+      totalAmountEgp: 23700,
     },
     {
       previousAttempts: 2,
@@ -505,7 +505,7 @@ test('Visual identity specification and brand color fallbacks conform to NASHKA 
   const identityDoc = fs.readFileSync(identityDocPath, 'utf8');
   assert.ok(identityDoc.includes('NASHKA DIGITAL VISUAL IDENTITY SYSTEM'));
   assert.ok(identityDoc.includes('src/styles/design-tokens.css'));
-  assert.ok(identityDoc.includes('7,400'));
+  assert.ok(identityDoc.includes('7,900'));
 
   const docIconsSrc = fs.readFileSync(
     path.resolve(process.cwd(), 'src/components/ui/DocumentIcons.tsx'),
@@ -597,7 +597,7 @@ test('Color System governance doc exists with all 16 sections and links to CSS/T
   assert.ok(colorDoc.includes('src/styles/design-tokens.css'));
   assert.ok(colorDoc.includes('src/styles/tokens.ts'));
   assert.ok(colorDoc.includes('docs/design-system/visual-identity.md'));
-  assert.ok(colorDoc.includes('7,400'));
+  assert.ok(colorDoc.includes('7,900'));
   assert.ok(colorDoc.includes('BenefitIcons.tsx'));
   assert.ok(colorDoc.includes('60–30–10'));
   assert.ok(colorDoc.includes('#88681C'));
@@ -813,7 +813,7 @@ test('Typography System governance doc exists with all 20 sections synchronized 
   assert.ok(doc.includes('src/index.css'));
   assert.ok(doc.includes('Cairo'));
   assert.ok(doc.includes('Inter'));
-  assert.ok(doc.includes('7,400'));
+  assert.ok(doc.includes('7,900'));
   assert.ok(doc.includes('WCAG 1.4.4'));
   assert.ok(doc.includes('WCAG 1.4.12'));
 
@@ -830,7 +830,7 @@ test('Final design standard governance doc exists and validates master design st
   assert.ok(doc.includes('NASHKA DIGITAL VISUAL & UX MASTER STANDARD'));
   assert.ok(doc.includes('Cairo'));
   assert.ok(doc.includes('Inter'));
-  assert.ok(doc.includes('7,400'));
+  assert.ok(doc.includes('7,900'));
 });
 
 test('Final project handover document exists and validates production readiness', () => {
@@ -839,7 +839,7 @@ test('Final project handover document exists and validates production readiness'
   const doc = fs.readFileSync(docPath, 'utf8');
   assert.ok(doc.includes('NASHKA TOURISM — FINAL PROJECT HANDOVER'));
   assert.ok(doc.includes('READY WITH EXTERNAL CONFIGURATION'));
-  assert.ok(doc.includes('7,400'));
+  assert.ok(doc.includes('7,900'));
 });
 
 test('FINAL 01 visual & UX guards enforce unique SVG IDs, Hero spacing, surface alternation, >=44px touch targets, and TextArea aria-describedby', () => {
@@ -1125,7 +1125,7 @@ test('SMART VISA OPERATIONS CENTER enforces non-destructive diagnostics, custome
       currentProfession: 'مهندس',
       expectedTravelDate: '2027-01-15',
       applicantsCount: 1,
-      totalAmountEgp: 7400,
+      totalAmountEgp: 7900,
       bankStatementStatus: BankStatementStatus.AVAILABLE_IF_REQUESTED,
       explanatoryNotes: '',
       status: ApplicationRecordStatus.NEW_SUBMISSION,
@@ -1143,7 +1143,7 @@ test('SMART VISA OPERATIONS CENTER enforces non-destructive diagnostics, custome
       currentProfession: 'طبيبة',
       expectedTravelDate: '2027-01-15',
       applicantsCount: 2,
-      totalAmountEgp: 14800,
+      totalAmountEgp: 15800,
       bankStatementStatus: BankStatementStatus.AVAILABLE_IF_REQUESTED,
       explanatoryNotes: '',
       status: ApplicationRecordStatus.VISA_ISSUED,
@@ -1161,7 +1161,7 @@ test('SMART VISA OPERATIONS CENTER enforces non-destructive diagnostics, custome
       currentProfession: 'مهندس',
       expectedTravelDate: '2027-01-20',
       applicantsCount: 1,
-      totalAmountEgp: 7400,
+      totalAmountEgp: 7900,
       bankStatementStatus: BankStatementStatus.AVAILABLE_IF_REQUESTED,
       explanatoryNotes: '',
       status: ApplicationRecordStatus.NEW_SUBMISSION,
@@ -1178,7 +1178,7 @@ test('SMART VISA OPERATIONS CENTER enforces non-destructive diagnostics, custome
   assert.ok(mona);
   assert.equal(mona.hasSharedPhoneConflict, true);
   assert.deepEqual(mona.sharedPhoneCounterpartNames, ['أحمد حسن']);
-  assert.equal(mona.totalSpentEgp, 14800);
+  assert.equal(mona.totalSpentEgp, 15800);
 
   // 2. Non-destructive Data Quality Scanner detects duplicate ref & invalid phone without mutating records
   const snapshotBefore = JSON.stringify(sampleRecords);
@@ -1623,7 +1623,7 @@ test('FULL-WIDTH FLUID LAYOUT enforces 100% container max-width with subtle bala
   assert.ok(indexCss.includes('max-width: var(--container-max);'));
 });
 
-test('VISA PRICING SECTION enforces 7,400 EGP price, approved 6 inclusion items, CTA, and zero package terminology', () => {
+test('VISA PRICING SECTION enforces 7,900 EGP price, approved 6 inclusion items, CTA, and zero package terminology', () => {
   const brandSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/constants/brand.ts'), 'utf8');
   const contentSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/constants/content.ts'), 'utf8');
   const pricingSrc = fs.readFileSync(
@@ -1632,7 +1632,7 @@ test('VISA PRICING SECTION enforces 7,400 EGP price, approved 6 inclusion items,
   );
   const indexCss = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
 
-  assert.ok(brandSrc.includes('pricePerPersonEgp: 7400'));
+  assert.ok(brandSrc.includes('pricePerPersonEgp: 7900'));
   assert.ok(contentSrc.includes("title: 'سعر التأشيرة'"));
   assert.ok(contentSrc.includes("currencyUnitLabel: 'جنيه مصري للفرد'"));
   assert.ok(contentSrc.includes("priceNote: 'شامل الرسوم الحكومية وخدمات التقديم'"));

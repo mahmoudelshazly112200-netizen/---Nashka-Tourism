@@ -35,7 +35,7 @@ function makeAppRecord(
     currentProfession: overrides.currentProfession || 'مهندس برمجيات',
     expectedTravelDate: overrides.expectedTravelDate || '2026-08-15',
     applicantsCount: count,
-    totalAmountEgp: overrides.totalAmountEgp ?? count * 7400,
+    totalAmountEgp: overrides.totalAmountEgp ?? count * 7900,
     bankStatementStatus: overrides.bankStatementStatus || BankStatementStatus.AVAILABLE_IF_REQUESTED,
     explanatoryNotes: overrides.explanatoryNotes || '',
     status: overrides.status || ApplicationRecordStatus.NEW_SUBMISSION,
@@ -153,7 +153,7 @@ test('evaluateCustomerSoftDeleteGuard blocks active or paid customers and allows
     status: ApplicationRecordStatus.VISA_ISSUED,
     payment: {
       status: 'confirmed',
-      paidAmountEgp: 7400,
+      paidAmountEgp: 7900,
       currency: 'EGP',
       paymentSource: 'bank_transfer',
       paymentReference: 'TRX-8899',

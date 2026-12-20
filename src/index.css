@@ -5751,7 +5751,7 @@
 }
 
 .nk-saudi-map-tab {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 var(--space-4);
   border-radius: 10px;
   border: 1px solid var(--color-ivory-border);
@@ -7194,8 +7194,8 @@
   }
 
   .nk-salon__secondary-link {
-    padding: 4px 4px;
-    min-height: 36px;
+    padding: 6px 8px;
+    min-height: 44px;
     font-size: 0.875rem;
   }
 }
@@ -7226,7 +7226,7 @@
   }
 
   .nk-salon__cta {
-    min-height: 46px;
+    min-height: 48px;
     font-size: 0.96875rem;
   }
 }

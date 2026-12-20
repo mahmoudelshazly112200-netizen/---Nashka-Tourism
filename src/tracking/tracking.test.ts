@@ -420,7 +420,7 @@ test('04 — Full funnel lifecycle: PageView & ViewContent work, CTA/Form/Error 
     const emptySave = trackConfirmedConversion({
       referenceId: '',
       applicantsCount: 1,
-      totalAmountEgp: 7400,
+      totalAmountEgp: 7900,
     });
     assert.equal(emptySave.dispatched, false);
 
@@ -428,7 +428,7 @@ test('04 — Full funnel lifecycle: PageView & ViewContent work, CTA/Form/Error 
     const confirmed = trackConfirmedConversion({
       referenceId: 'NSK-2026-445566',
       applicantsCount: 2,
-      totalAmountEgp: 14800,
+      totalAmountEgp: 15800,
     });
     assert.equal(confirmed.dispatched, true);
     assert.equal(confirmed.leadEventId, 'lead_NSK-2026-445566');
@@ -438,7 +438,7 @@ test('04 — Full funnel lifecycle: PageView & ViewContent work, CTA/Form/Error 
     const replay = trackConfirmedConversion({
       referenceId: 'NSK-2026-445566',
       applicantsCount: 2,
-      totalAmountEgp: 14800,
+      totalAmountEgp: 15800,
     });
     assert.equal(replay.dispatched, false);
 
@@ -485,7 +485,7 @@ test('05 — piiGuard protects PII while preserving 15-20 digit Meta campaign_id
 
   const sanitized = sanitizeTrackingParams({
     content_name: 'Saudi Tourist Visa Application',
-    value: 7400,
+    value: 7900,
     currency: 'EGP',
     campaign_id: '120214567890123456',
     adset_id: '120214567890987654',
@@ -606,7 +606,7 @@ test('07 — EMQ normalization & SHA-256 hashing (Egyptian E.164 ph, fn, non-fab
         externalId: 'CUST-NSK-2026-112233',
       },
       customData: sanitizeServerCustomData({
-        value: 14800,
+        value: 15800,
         currency: 'EGP',
         num_items: 2,
         order_id: 'NSK-2026-112233',
@@ -704,7 +704,7 @@ test('08 — CAPI dispatch enforces domain isolation, safe retries with identica
           externalId: 'CUST-NSK-2026-777002',
         },
         customData: {
-          value: 7400,
+          value: 7900,
           currency: 'EGP',
           order_id: 'NSK-2026-777002',
           num_items: 1,
@@ -746,7 +746,7 @@ test('08 — CAPI dispatch enforces domain isolation, safe retries with identica
         eventId: 'purch_NSK-2026-777002',
         requestHost: 'sauditouristvisa.online',
         eventSourceUrl: 'https://sauditouristvisa.online/apply',
-        customData: { value: 7400, currency: 'EGP', order_id: 'NSK-2026-777002' },
+        customData: { value: 7900, currency: 'EGP', order_id: 'NSK-2026-777002' },
       },
       {
         fetchImpl: (async () => {
@@ -806,7 +806,7 @@ test('09 — analyticsService respects analytics consent, production domain poli
       eventName: 'Lead',
       eventId: 'lead_2',
       customData: {
-        value: 7400,
+        value: 7900,
         currency: 'EGP',
         num_items: 1,
         fullName: 'PII Should Be Stripped',
@@ -818,7 +818,7 @@ test('09 — analyticsService respects analytics consent, production domain poli
     const leadEntry = env.dataLayer.find((entry) => entry && entry.event === 'generate_lead');
     assert.ok(leadEntry);
     assert.equal(leadEntry.event_id, 'lead_2');
-    assert.equal(leadEntry.value, 7400);
+    assert.equal(leadEntry.value, 7900);
     assert.equal('fullName' in leadEntry, false);
     assert.equal('phoneNumber' in leadEntry, false);
 
@@ -827,7 +827,7 @@ test('09 — analyticsService respects analytics consent, production domain poli
       trackAnalyticsEvent({
         eventName: 'Lead',
         eventId: 'lead_2',
-        customData: { value: 7400 },
+        customData: { value: 7900 },
       }),
       false
     );

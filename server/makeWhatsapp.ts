@@ -20,7 +20,7 @@ export interface WhatsappConfirmationRecord {
   messagePreview: string;
 }
 
-const APPROVED_UNIT_PRICE_EGP = 7400;
+const APPROVED_UNIT_PRICE_EGP = 7900;
 const MAKE_WEBHOOK_TIMEOUT_MS = 5000;
 const inFlightWhatsappDispatches = new Set<string>();
 

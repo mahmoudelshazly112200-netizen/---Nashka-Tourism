@@ -15,38 +15,25 @@ import {
 
 import heroReceptionArchImg from '../assets/images/hero_saudi_reception_arch_1797633627077.jpg';
 import heroKingdomGatewayImg from '../assets/images/hero_featured_kingdom_gateway_1797256520213.jpg';
-import heroRiyadhPortraitImg from '../assets/images/hero_riyadh_kingdom_portrait_1794662637800.jpg';
-import umrahCourtyardImg from '../assets/images/umrah_custom_user.jpg';
 import makkahHaramImg from '../assets/images/dest_makkah_sanctuary_editorial_1797633628457.jpg';
 import madinahMosqueImg from '../assets/images/madinah_prophets_mosque_1794659159543.jpg';
 import riyadhSkylineImg from '../assets/images/dest_riyadh_twilight_editorial_1797633627596.jpg';
 import alulaRocksImg from '../assets/images/dest_alula_maraya_1794656707628.jpg';
-import alulaNatureImg from '../assets/images/hero_saudi_tourism_1794656705960.jpg';
-import shoppingBoulevardImg from '../assets/images/saudi_shopping_boulevard_1794659161007.jpg';
 import jeddahEventsImg from '../assets/images/dest_jeddah_albalad_editorial_1797633627880.jpg';
 import diriyahHeritageImg from '../assets/images/dest_diriyah_heritage_1794656709969.jpg';
-import familyHospitalityImg from '../assets/images/saudi_family_hospitality_1794682805497.jpg';
-import riyadhSeasonFestivalImg from '../assets/images/riyadh_season_festival_1794682805164.jpg';
 import egyptianPassportCoverImg from '../assets/images/egyptian_passport_cover_1797354831667.jpg';
 import personalPhoto4x6Img from '../assets/images/personal_photo_4x6_1797354832218.jpg';
 import bankStatementSampleImg from '../assets/images/bank_statement_sample_1797354832646.jpg';
 
 export const GENERATED_IMAGES = {
-  heroAmbassadorVisa: '/assets/aistudio/c7e5c66b-2560-48a5-9fa8-c7b6760cf820_9063390b.webp',
   heroReceptionArch: heroReceptionArchImg,
   heroKingdomGateway: heroKingdomGatewayImg,
-  heroRiyadhPortrait: heroRiyadhPortraitImg,
-  umrahCourtyard: umrahCourtyardImg,
   makkahHaram: makkahHaramImg,
   madinahMosque: madinahMosqueImg,
   riyadhSkyline: riyadhSkylineImg,
   alulaRocks: alulaRocksImg,
-  alulaNature: alulaNatureImg,
-  shoppingBoulevard: shoppingBoulevardImg,
   jeddahEvents: jeddahEventsImg,
   diriyahHeritage: diriyahHeritageImg,
-  familyHospitality: familyHospitalityImg,
-  riyadhSeasonFestival: riyadhSeasonFestivalImg,
   egyptianPassportCover: egyptianPassportCoverImg,
   personalPhoto4x6: personalPhoto4x6Img,
   bankStatementSample: bankStatementSampleImg,
@@ -425,7 +412,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: 'cost_fees',
     question: 'كم سعر التأشيرة؟',
     answer:
-      '7,400 جنيه مصري للفرد، شامل الرسوم الحكومية وخدمات التقديم: تعبئة طلب التأشيرة، وسداد رسوم إنجاز، وحجز موعد البصمة، وتجهيز الحجوزات المطلوبة، وتوفير التأمين الطبي المعتمد، ومتابعة الطلب حتى صدور التأشيرة.',
+      '7,900 جنيه مصري للفرد، شامل الرسوم الحكومية وخدمات التقديم: تعبئة طلب التأشيرة، وسداد رسوم إنجاز، وحجز موعد البصمة، وتجهيز الحجوزات المطلوبة، وتوفير التأمين الطبي المعتمد، ومتابعة الطلب حتى صدور التأشيرة.',
   },
   {
     id: 'faq-2',
@@ -474,7 +461,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: 'cost_fees',
     question: 'هل توجد رسوم إضافية؟',
     answer:
-      'السعر المعلن (7,400 جنيه مصري للفرد) شامل الرسوم الحكومية وخدمات التقديم المذكورة، ولا يشمل تذاكر السفر الفعلية أو الإقامة الفعلية أو الخدمات الإضافية الاختيارية مثل باركود العمرة (4,500 جنيه).',
+      'السعر المعلن (7,900 جنيه مصري للفرد) شامل الرسوم الحكومية وخدمات التقديم المذكورة، ولا يشمل تذاكر السفر الفعلية أو الإقامة الفعلية أو الخدمات الإضافية الاختيارية مثل باركود العمرة (4,500 جنيه).',
   },
   {
     id: 'faq-9',

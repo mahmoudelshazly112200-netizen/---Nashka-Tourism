@@ -626,7 +626,7 @@ export function buildNonDestructiveDataQualityReport(
     }
   }
 
-  // 7. Arithmetic mismatch (totalAmountEgp vs applicantsCount * 7400)
+  // 7. Arithmetic mismatch (totalAmountEgp vs applicantsCount * 7900, legacy 7400/9500)
   for (const rec of records) {
     if (
       typeof rec.totalAmountEgp === 'number' &&

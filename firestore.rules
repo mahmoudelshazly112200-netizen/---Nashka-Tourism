@@ -773,7 +773,7 @@ service cloud.firestore {
       allow create: if isValidId(applicationId)
         && isValidVisaApplication(incoming())
         && incoming().id == applicationId
-        && incoming().totalAmountEgp == incoming().applicantsCount * 7400
+        && incoming().totalAmountEgp == incoming().applicantsCount * 7900
         && incoming().status == 'new_submission'
         && incoming().passportDoc.verificationStatus == 'pending'
         && incoming().photoDoc.verificationStatus == 'pending'
@@ -837,7 +837,7 @@ service cloud.firestore {
       allow create: if isValidTrackingKey(trackingKey)
         && isValidApplicationTracking(incoming())
         && incoming().trackingKey == trackingKey
-        && incoming().totalAmountEgp == incoming().applicantsCount * 7400
+        && incoming().totalAmountEgp == incoming().applicantsCount * 7900
         && incoming().status == 'new_submission'
         && incoming().passportVerificationStatus == 'pending'
         && incoming().photoVerificationStatus == 'pending'

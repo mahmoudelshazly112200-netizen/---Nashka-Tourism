@@ -34,7 +34,7 @@ function buildValidApplicationPayload(overrides: Record<string, unknown> = {}) {
     currentProfession: 'مهندس برمجيات',
     expectedTravelDate: '2027-03-15',
     applicantsCount: 2,
-    totalAmountEgp: 14800,
+    totalAmountEgp: 15800,
     bankStatementStatus: 'available_if_requested',
     explanatoryNotes: 'رحلة عائلية سياحية',
     dataUsageConsent: true,
@@ -73,7 +73,7 @@ function buildValidTrackingPayload(overrides: Record<string, unknown> = {}) {
     referenceId: 'NSK-2026-123456',
     applicantDisplayName: 'أحمد محمد علي',
     applicantsCount: 2,
-    totalAmountEgp: 14800,
+    totalAmountEgp: 15800,
     expectedTravelDate: '2027-03-15',
     status: 'new_submission',
     passportVerificationStatus: 'pending',
@@ -198,7 +198,7 @@ export async function runDirtyDozenSecuritySuite(): Promise<void> {
         id: 'app_price_01',
         trackingKey: key7,
         applicantsCount: 3,
-        totalAmountEgp: 7400,
+        totalAmountEgp: 7900,
       })
     );
     batch7.set(
@@ -207,7 +207,7 @@ export async function runDirtyDozenSecuritySuite(): Promise<void> {
         trackingKey: key7,
         applicationId: 'app_price_01',
         applicantsCount: 3,
-        totalAmountEgp: 7400,
+        totalAmountEgp: 7900,
       })
     );
     await assertFails(batch7.commit());
@@ -376,7 +376,7 @@ export async function runDirtyDozenSecuritySuite(): Promise<void> {
           attempts: 1,
           lastAttemptAtIso: '2026-11-28T10:00:00.000Z',
           sentAtIso: '2026-11-28T10:00:00.000Z',
-          templateParameters: ['أحمد محمد علي', 'NSK-2026-123456', '2', '14,800'],
+          templateParameters: ['أحمد محمد علي', 'NSK-2026-123456', '2', '15,800'],
           messagePreview: 'أهلًا أحمد محمد علي، تم تسجيل طلب التأشيرة السياحية السعودية مع نشكا للسياحة.',
         },
         updatedAt: serverTimestamp(),
@@ -400,7 +400,7 @@ export async function runDirtyDozenSecuritySuite(): Promise<void> {
             attempts: 1,
             lastAttemptAtIso: '2026-11-28T10:00:00.000Z',
             sentAtIso: '2026-11-28T10:00:00.000Z',
-            templateParameters: ['أحمد محمد علي', 'NSK-2026-123456', '2', '14,800'],
+            templateParameters: ['أحمد محمد علي', 'NSK-2026-123456', '2', '15,800'],
             messagePreview: 'أهلًا أحمد محمد علي، تم تسجيل طلب التأشيرة السياحية السعودية مع نشكا للسياحة.',
           },
           createdAt: Timestamp.now(),
@@ -427,7 +427,7 @@ export async function runDirtyDozenSecuritySuite(): Promise<void> {
           attempts: 2,
           lastAttemptAtIso: '2026-11-28T11:00:00.000Z',
           failureReason: 'Downgrade attempt',
-          templateParameters: ['أحمد محمد علي', 'NSK-2026-123456', '2', '14,800'],
+          templateParameters: ['أحمد محمد علي', 'NSK-2026-123456', '2', '15,800'],
           messagePreview: 'أهلًا أحمد محمد علي، تم تسجيل طلب التأشيرة السياحية السعودية مع نشكا للسياحة.',
         },
         updatedAt: serverTimestamp(),
