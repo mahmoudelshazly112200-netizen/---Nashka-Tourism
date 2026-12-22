@@ -152,7 +152,13 @@ export function AuditLogTab({ getIdToken, onOpenApplication }: AuditLogTabProps)
               row.targetType === 'application' || row.targetType === 'document' ? (
                 <button
                   type="button"
-                  onClick={() => onOpenApplication(row.targetId)}
+                  onClick={() =>
+                    onOpenApplication(
+                      row.targetType === 'document'
+                        ? row.referenceId || row.targetId
+                        : row.targetId
+                    )
+                  }
                   className="text-[12px] font-bold font-nums text-[var(--admin-primary)] hover:underline cursor-pointer"
                 >
                   {row.referenceId}
@@ -279,7 +285,11 @@ export function AuditLogTab({ getIdToken, onOpenApplication }: AuditLogTabProps)
                     type="button"
                     onClick={() =>
                       row.targetType === 'application' || row.targetType === 'document'
-                        ? onOpenApplication(row.targetId)
+                        ? onOpenApplication(
+                            row.targetType === 'document'
+                              ? row.referenceId || row.targetId
+                              : row.targetId
+                          )
                         : undefined
                     }
                     className="font-bold font-nums text-[var(--admin-primary)]"

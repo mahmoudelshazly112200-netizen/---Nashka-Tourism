@@ -580,6 +580,7 @@ export function ConfirmDialog({
   confirmPhrase,
   confirmPhraseLabel,
   loading = false,
+  errorMessage = null,
   onConfirm,
   onCancel,
 }: {
@@ -597,6 +598,7 @@ export function ConfirmDialog({
   confirmPhrase?: string;
   confirmPhraseLabel?: string;
   loading?: boolean;
+  errorMessage?: string | null;
   onConfirm: (reason: string) => void | Promise<void>;
   onCancel: () => void;
 }) {
@@ -704,6 +706,16 @@ export function ConfirmDialog({
                 placeholder={confirmPhrase}
                 className="admin-field w-full h-10 px-3 text-[14px]"
               />
+            </div>
+          )}
+
+          {errorMessage && (
+            <div
+              role="alert"
+              className="p-3 rounded-[var(--admin-radius-btn)] bg-[var(--admin-danger-bg)] border border-[var(--admin-danger-border)] flex items-start gap-2 text-[13px] text-[var(--admin-danger)]"
+            >
+              <AlertCircle size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="leading-relaxed font-medium">{errorMessage}</p>
             </div>
           )}
         </div>

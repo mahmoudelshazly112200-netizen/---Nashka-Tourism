@@ -1,0 +1,171 @@
+/* ============================================================================
+   NASHKA — 3-LAYER FULL-WIDTH LAYOUT ARCHITECTURE (src/styles/layout.css)
+   Layer 01: Section Shell (100% full-bleed background)
+   Layer 02: Content Container (centered, fluid padding, role-based max-width)
+   Layer 03: Component Layout (Grid, Auto-Fit, Stack, Cluster, Split)
+   ============================================================================ */
+
+@layer components {
+  /* Page Shell */
+  .nk-page-shell {
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    min-block-size: var(--nk-svh, 100svh);
+    background-color: var(--nk-bg);
+    color: var(--nk-text);
+  }
+
+  .nk-page-shell > main {
+    flex: 1 0 auto;
+    inline-size: 100%;
+  }
+
+  /* Layer 01 — Full-Width Section Shell */
+  .nk-section-shell {
+    position: relative;
+    inline-size: 100%;
+    padding-block: var(--nk-space-section-py);
+    scroll-margin-top: calc(var(--header-h, 76px) + 12px);
+  }
+
+  .nk-section-shell--hero {
+    padding-block: var(--nk-space-section-hero-py);
+  }
+
+  .nk-section-shell--compact {
+    padding-block: clamp(1.5rem, 1.1rem + 1.8vw, 3rem);
+  }
+
+  .nk-section-shell--flush {
+    padding-block: 0;
+  }
+
+  .nk-section-shell--canvas {
+    background-color: var(--nk-surface);
+    color: var(--nk-text-body);
+  }
+
+  .nk-section-shell--subtle {
+    background-color: var(--nk-surface-subtle);
+    color: var(--nk-text-body);
+  }
+
+  .nk-section-shell--warm {
+    background-color: var(--nk-surface-warm);
+    color: var(--nk-text-body);
+  }
+
+  .nk-section-shell--dark {
+    background-color: var(--nk-primary-dark);
+    color: var(--nk-surface);
+  }
+
+  /* Layer 02 — Centralized Content Containers (no double padding inside nested ones) */
+  .nk-container {
+    inline-size: 100%;
+    margin-inline: auto;
+    padding-inline: var(--nk-px);
+  }
+
+  .nk-container .nk-container {
+    padding-inline: 0;
+  }
+
+  .nk-container--full {
+    max-inline-size: var(--nk-container-full);
+  }
+
+  .nk-container--bleed {
+    max-inline-size: 100%;
+    padding-inline: 0;
+  }
+
+  .nk-container--ultra-wide {
+    max-inline-size: var(--nk-container-ultra-wide);
+  }
+
+  .nk-container--wide {
+    max-inline-size: var(--nk-container-wide);
+  }
+
+  .nk-container--standard {
+    max-inline-size: var(--nk-container-standard);
+  }
+
+  .nk-container--compact {
+    max-inline-size: var(--nk-container-compact);
+  }
+
+  .nk-container--reading {
+    max-inline-size: var(--nk-container-reading);
+  }
+
+  /* Layer 03 — Adaptive Grid, Stack, Cluster & Split Primitives */
+  .nk-grid-system {
+    display: grid;
+    inline-size: 100%;
+    grid-template-columns: repeat(var(--nk-grid-cols), minmax(0, 1fr));
+    gap: var(--nk-grid-gutter);
+    align-items: stretch;
+  }
+
+  .nk-grid-auto {
+    display: grid;
+    inline-size: 100%;
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, var(--nk-grid-min, 16rem)), 1fr)
+    );
+    gap: var(--nk-space-card-gap);
+    align-items: stretch;
+  }
+
+  .nk-grid-auto--fill {
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(100%, var(--nk-grid-min, 16rem)), 1fr)
+    );
+  }
+
+  .nk-stack {
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    gap: var(--nk-stack-gap, var(--nk-space-xs));
+  }
+
+  .nk-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: var(--nk-cluster-align, center);
+    justify-content: var(--nk-cluster-justify, flex-start);
+    gap: var(--nk-cluster-gap, var(--nk-space-xs));
+  }
+
+  .nk-split {
+    display: grid;
+    inline-size: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--nk-split-gap, var(--nk-space-card-gap));
+    align-items: var(--nk-split-align, stretch);
+  }
+
+  @media (min-width: 768px) {
+    .nk-split--even {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .nk-split--start-wide {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    }
+
+    .nk-split--end-wide {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    }
+
+    .nk-split--sidebar {
+      grid-template-columns: minmax(0, 0.36fr) minmax(0, 0.64fr);
+    }
+  }
+}

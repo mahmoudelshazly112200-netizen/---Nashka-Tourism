@@ -57,6 +57,8 @@ export const PERMISSION_LABELS_AR: { key: keyof AdminPermissions; labelAr: strin
   { key: 'manageCustomers', labelAr: 'إدارة العملاء' },
   { key: 'managePayments', labelAr: 'المدفوعات' },
   { key: 'manageUsersAndRoles', labelAr: 'إدارة الصلاحيات' },
+  { key: 'deleteOrders', labelAr: 'حذف الطلبات' },
+  { key: 'deleteCustomers', labelAr: 'حذف العملاء' },
   { key: 'softDeleteRecords', labelAr: 'نقل للمحذوفات' },
   { key: 'restoreTrash', labelAr: 'استعادة المحذوفات' },
   { key: 'permanentPurge', labelAr: 'حذف نهائي دائم' },

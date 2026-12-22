@@ -62,7 +62,12 @@ export const SETTINGS_SUBTAB_META: readonly {
     labelAr: 'سلة المحذوفات',
     Icon: Trash2,
     isAllowed: (p, isSuperAdmin) =>
-      isSuperAdmin || p.restoreTrash || p.softDeleteRecords || p.permanentPurge,
+      isSuperAdmin ||
+      p.restoreTrash ||
+      p.softDeleteRecords ||
+      p.deleteOrders ||
+      p.deleteCustomers ||
+      p.permanentPurge,
   },
 ];
 
@@ -91,8 +96,12 @@ interface SettingsWorkspaceTabProps {
   isLoadingTrash: boolean;
   trashError: string | null;
   onRefreshTrash: () => void;
-  onRestoreTrashItem: (item: AdminTrashItem) => Promise<boolean>;
-  onPurgeTrashItem: (item: AdminTrashItem) => Promise<boolean>;
+  onRestoreTrashItem: (
+    item: AdminTrashItem
+  ) => Promise<boolean | { ok: boolean; errorMessage?: string }>;
+  onPurgeTrashItem: (
+    item: AdminTrashItem
+  ) => Promise<boolean | { ok: boolean; errorMessage?: string }>;
 }
 
 export function SettingsWorkspaceTab({
@@ -248,6 +257,8 @@ export function SettingsWorkspaceTab({
             isSuperAdmin ||
             permissions.restoreTrash ||
             permissions.softDeleteRecords ||
+            permissions.deleteOrders ||
+            permissions.deleteCustomers ||
             permissions.permanentPurge
           }
           showDeniedNotice

@@ -177,6 +177,8 @@ export interface AdminPermissions {
   manageCustomers: boolean;
   managePayments: boolean;
   manageUsersAndRoles: boolean;
+  deleteOrders: boolean;
+  deleteCustomers: boolean;
   softDeleteRecords: boolean;
   restoreTrash: boolean;
   permanentPurge: boolean;

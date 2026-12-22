@@ -44,7 +44,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = Number.parseInt(process.env.PORT || '3000', 10) || 3000;
-const PRICE_PER_PERSON_EGP = 7400;
+const PRICE_PER_PERSON_EGP = 7900;
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 const AUTHORIZED_SUPER_ADMIN_EMAIL = 'nashkatourism@gmail.com';
 const GOOGLE_SECURETOKEN_JWK_URL =
@@ -1164,6 +1164,184 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
+
+// Nashka Operations V2: encrypted, append-only manual account journal.
+type NvLine = {order:string; amount:number};
+type NvEvent = {
+  id:string; account:string; kind:string; name:string; phone:string; service:string;
+  relation:string; amount:number; method:string; reference:string; lines:NvLine[];
+  when:string; actor:string; note:string;
+};
+class NvInvalid extends Error {}
+function nvCheck(ok: unknown, message:string): asserts ok {
+  if (!ok) throw new NvInvalid(message);
+}
+function nvPhone(s:string) {
+  const digits=s.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[^0-9]/g,'').replace(/^00/,'');
+  return /^01\d{9}$/.test(digits)?'2'+digits:digits;
+}
+function nvEntry(history:NvEvent[], raw:Record<string,unknown>, actor:string):NvEvent {
+  const txt=(key:string,n=100)=>typeof raw[key]==='string'?String(raw[key]).trim().replace(/\s+/g,' ').slice(0,n):'';
+  const id=txt('id'),kind=txt('kind'), account=kind==='customer'?id:txt('account');
+  nvCheck(/^[a-f0-9-]{36}$/.test(id)&&!history.some(e=>e.id===id),'رقم العملية مكرر أو غير صالح');
+  const name=txt('name'), phone=nvPhone(txt('phone')), amount=Number(raw.amount||0);
+  const event:NvEvent={id,kind,account,name:'',phone:'',amount:0,service:'',relation:'',method:'',reference:'',lines:[],when:new Date().toISOString(),actor,note:txt('note',240)};
+  if(kind==='customer'){
+    nvCheck(name.length>=3&&/^\d{8,15}$/.test(phone)&&/^[+٠-٩\d ()-]+$/.test(txt('phone')),'راجع الاسم والهاتف');
+    nvCheck(!history.some(e=>e.kind==='customer'&&e.phone===phone),'الهاتف مسجّل بالفعل. ابحث عن العميل أولًا');
+    return {...event,name,phone};
+  }
+  const own=history.filter(e=>e.account===account);
+  nvCheck(own.some(e=>e.kind==='customer'),'حساب العميل غير موجود');
+  if(kind==='status'){
+    nvCheck(own.some(e=>e.kind==='order'&&e.id===txt('order'))&&["طلب جديد","استكمال ومراجعة المستندات","تجهيز الطلب والتأمين والحجوزات","حجز موعد البصمة","انتظار نتيجة التأشيرة","صدور التأشيرة","التسليم وإغلاق الطلب","مرفوض","ملغى","متوقف مؤقتًا"].includes(txt('status')),'بيانات الحالة غير صحيحة');
+    return {...event,reference:txt('order'),name:txt('status')};
+  }
+  nvCheck(Number.isSafeInteger(amount)&&amount>0&&amount<=10000000000,'راجع المبلغ');
+  if(kind==='order'){
+    nvCheck(name.length>=3&&txt('service')&&txt('relation'),'أكمل بيانات المسافر والخدمة');
+    return {...event,amount,name,service:txt('service'),relation:txt('relation')};
+  }
+  nvCheck(['payment','refund','discount','commission'].includes(kind),'نوع الحركة غير صالح');
+  const method=txt('method'),reference=txt('reference',80).toUpperCase();
+  nvCheck(reference.length>=4&&!history.some(e=>e.kind!=='status'&&e.reference===reference),'مرجع الحركة مكرر أو قصير');
+  nvCheck(['نقدي','تحويل بنكي','محفظة','بطاقة','تسوية'].includes(method)&&(['commission','discount'].includes(kind)===(method==='تسوية')),'راجع طريقة السداد');
+  if(kind!=='payment')nvCheck(event.note.length>=3,'أدخل سبب التسوية أو الاسترداد');
+  nvCheck(Array.isArray(raw.lines)&&raw.lines.length>0&&raw.lines.length<=100,'اختر الطلبات');
+  const lines:NvLine[]=[];
+  for(const line of raw.lines){
+    nvCheck(line&&typeof line==='object'&&Number.isSafeInteger(line.amount)&&line.amount>0&&!lines.some(x=>x.order===line.order),'توزيع غير صالح');
+    const order=own.find(e=>e.kind==='order'&&e.id===line.order);
+    nvCheck(order,'الطلب غير مرتبط بالعميل');
+    let paid=0,due=order.amount,commission=0;
+    for(const e of own){
+      const v=e.lines.find(x=>x.order===order.id)?.amount||0;
+      if(e.kind==='discount')due-=v;
+      if(e.kind==='payment')paid+=v;
+      if(e.kind==='refund')paid-=v;
+      if(e.kind==='commission')commission+=v;
+    }
+    const max=kind==='refund'?paid:kind==='commission'?due-commission:kind==='discount'?due-Math.max(paid,commission):due-paid;
+    nvCheck(line.amount<=max,'الحركة تتجاوز الرصيد المتاح للطلب');
+    lines.push({order:order.id,amount:line.amount});
+  }
+  nvCheck(lines.reduce((s,l)=>s+l.amount,0)===amount,'مجموع التوزيع لا يطابق مبلغ الحركة');
+  return {...event,amount,reference,method,lines};
+}
+function nvBatch(history:NvEvent[],body:Record<string,unknown>,actor:string):NvEvent[]{
+  if(body.kind!=='convert'&&body.kind!=='inbox')return [nvEntry(history,body,actor)];
+  const lead=readProgressiveLeads().find(l=>l.id===body.lead&&!l.softDelete&&l.status==='preliminary_lead');
+  nvCheck(lead,'الطلب الوارد غير متاح');
+  nvCheck(!history.some(e=>e.kind==='order'&&e.reference===lead.id),'تم تحويل هذا الطلب بالفعل');
+  const now=new Date().toISOString();
+  if(body.kind==='inbox'){
+    const state=String(body.state);
+    nvCheck(['جديد','تم التواصل','مغلق'].includes(state),'حالة غير صالحة');
+    return [{id:crypto.randomUUID(),account:lead.id,kind:'inbox',name:state,phone:'',amount:0,service:'',relation:'',method:'',reference:lead.id,lines:[],when:now,actor,note:''}];
+  }
+  const rows:NvEvent[]=[];
+  const push=(v:Record<string,unknown>)=>{
+    const e=nvEntry([...history,...rows],{...v,id:crypto.randomUUID()},actor);
+    rows.push(e);return e;
+  };
+  const owner=history.find(e=>e.kind==='customer'&&nvPhone(e.phone)===nvPhone(lead.phoneNumber));
+  nvCheck(!owner||owner.name.trim().toLowerCase()===lead.fullName.trim().toLowerCase(),'الهاتف مرتبط باسم مختلف. راجع هوية العميل قبل الدمج');
+  const account=owner?.id||push({kind:'customer',name:lead.fullName,phone:lead.phoneNumber}).id;
+  const order=push({kind:'order',account,name:body.name,relation:body.relation,service:body.service,amount:body.amount,note:body.note});
+  order.reference=lead.id;
+  const amount=Number(body.paid||0);
+  nvCheck(Number.isSafeInteger(amount)&&amount>=0,'راجع المدفوع');
+  if(amount)push({kind:'payment',account,amount,reference:body.reference,method:body.method,lines:[{order:order.id,amount}],note:'دفعة عند التحويل'});
+  return rows;
+}
+async function nvJournal(req:Request,res:Response){
+  res.setHeader('Cache-Control','no-store');
+  const session=(req as AdminRequest).adminSession!;
+  const perms=SERVER_ROLE_PERMISSIONS[session.role];
+  if(!perms.manageCustomers||!perms.managePayments||session.uid==='static_admin'){
+    res.status(403).json({error:'يلزم حساب موظف بصلاحيتي العملاء والمدفوعات'});return;
+  }
+  let folder=process.env.NASHKA_LEDGER_DIR||'';
+  let key:Buffer=Buffer.from(process.env.NASHKA_LEDGER_KEY||'','base64');
+  if(!folder&&!key.length&&process.env.NODE_ENV!=='production'){
+    try{
+      folder=path.join(os.homedir(),'.nashka-private','preview-ledger');
+      fs.mkdirSync(folder,{recursive:true,mode:0o700});
+      const keyPath=path.join(folder,'preview.key');
+      if(!fs.existsSync(keyPath)&&!fs.existsSync(path.join(folder,'nashka-v2.sqlite')))fs.writeFileSync(keyPath,crypto.randomBytes(32),{flag:'wx',mode:0o600});
+      key=fs.readFileSync(keyPath);
+    }catch{res.status(503).json({error:'تعذر تجهيز دفتر المعاينة'});return}
+  }
+  if(key.length!==32||!path.isAbsolute(folder)||!fs.existsSync(folder)||!path.relative(process.cwd(),fs.realpathSync(folder)).startsWith('..'+path.sep)){
+    res.status(503).json({error:'الدفتر اليدوي غير مفعّل. يلزم مجلد دائم خاص خارج المشروع ومفتاح تشفير على الخادم.'});return;
+  }
+  try{
+    const {DatabaseSync}=await import('node:sqlite');
+    const db=new DatabaseSync(path.join(folder,'nashka-v2.sqlite'));
+    try{
+      db.exec('PRAGMA busy_timeout=4000; CREATE TABLE IF NOT EXISTS journal (seq INTEGER PRIMARY KEY, payload TEXT NOT NULL); BEGIN IMMEDIATE;');
+      const history=db.prepare('SELECT seq,payload FROM journal ORDER BY seq').all().map(row=>{
+        const bytes=Buffer.from(String(row.payload),'base64');
+        const dec=crypto.createDecipheriv('aes-256-gcm',key,bytes.subarray(0,12));
+        dec.setAAD(Buffer.from(String(row.seq)));
+        dec.setAuthTag(bytes.subarray(12,28));
+        return JSON.parse(Buffer.concat([dec.update(bytes.subarray(28)),dec.final()]).toString()) as NvEvent;
+      });
+      if(req.method==='POST'){
+        if(!perms.updateApplicationStatus&&['status','inbox','convert'].includes(req.body?.kind)){res.sendStatus(403);return}
+        for(const event of nvBatch(history,req.body||{},session.email)){
+        const iv=crypto.randomBytes(12),enc=crypto.createCipheriv('aes-256-gcm',key,iv);
+        enc.setAAD(Buffer.from(String(history.length+1)));
+        const data=Buffer.concat([enc.update(JSON.stringify(event),'utf8'),enc.final()]);
+        db.prepare('INSERT INTO journal(seq,payload) VALUES(?,?)').run(history.length+1,Buffer.concat([iv,enc.getAuthTag(),data]).toString('base64'));
+        history.push(event);
+        }
+      }
+      db.exec('COMMIT');
+      res.json({events:history});
+    }finally{db.close()}
+  }catch(err){
+    if(err instanceof NvInvalid){res.status(400).json({error:err.message});return}
+    res.status(503).json({error:'تعذر فتح الدفتر. تحقق من التخزين والتشفير وإصدار Node.js.'});
+  }
+}
+
+
+// Disabled unless the operator has provisioned private, local OCR binaries.
+let nvReading=false;
+async function nvReadPassport(req:Request,res:Response){
+ res.setHeader('Cache-Control','no-store');
+ const session=(req as AdminRequest).adminSession!;
+ if(session.uid==='static_admin'||!SERVER_ROLE_PERMISSIONS[session.role].reviewDocuments){res.sendStatus(403);return}
+ if(process.env.NASHKA_LOCAL_OCR!=='1'){res.status(503).json({error:'القراءة الآلية غير مفعّلة على الخادم. يمكنك لصق سطرَي MRZ للمراجعة محليًا.'});return}
+ if(nvReading){res.status(429).json({error:'تجري قراءة مستند آخر. حاول مجددًا بعد قليل.'});return}
+ nvReading=true;
+ try{
+  const receive=multer({storage:multer.memoryStorage(),limits:{files:1,fileSize:6*1024*1024,fields:0,parts:2}}).single('passport');
+  await new Promise<void>((ok,fail)=>receive(req,res,err=>err?fail(err):ok()));
+  const file=req.file?.buffer;
+  if(!file||file.length<16){res.status(400).json({error:'اختر صورة أو ملف PDF صالحًا'});return}
+  const {spawn}=await import('node:child_process');
+  const execLocal=(program:string,args:string[],input:Buffer,limit:number)=>new Promise<Buffer>((ok,fail)=>{
+    const proc=spawn(program,args,{shell:false,env:{PATH:'/usr/bin:/usr/local/bin:/bin',OMP_THREAD_LIMIT:'1'},timeout:18000,killSignal:'SIGKILL',stdio:['pipe','pipe','ignore']});
+    const chunks:Buffer[]=[];let count=0;
+    proc.stdout.on('data',(b:Buffer)=>{count+=b.length;if(count>limit)proc.kill('SIGKILL');else chunks.push(b)});
+    proc.on('error',fail);proc.stdin.on('error',()=>{});proc.stdin.end(input);
+    proc.on('close',code=>code===0&&count<=limit?ok(Buffer.concat(chunks)):fail(Error('OCR')));
+  });
+  const signature=file.subarray(0,12).toString('hex');
+  const pdf=signature.startsWith('255044462d');
+  if(!pdf&&!/^(ffd8ff|89504e470d0a1a0a|49492a00|4d4d002a|52494646.{8}57454250)/.test(signature)){
+    res.status(415).json({error:'الصيغ المتاحة JPG وPNG وWEBP وTIFF وPDF'});return
+  }
+  const image=pdf?await execLocal('pdftoppm',['-f','1','-l','1','-singlefile','-scale-to','2200','-png','-'],file,18000000):file;
+  const result=await execLocal('tesseract',['stdin','stdout','-l','eng','--psm','6','-c','tessedit_char_whitelist=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<'],image,65536);
+  const mrz=result.toString('utf8').split(/\r?\n/).filter(l=>l.includes('<')||/^[A-Z0-9]{44}$/.test(l)).slice(-2).join('\n');
+  res.json({mrz});
+ }catch{res.status(422).json({error:'تعذرت القراءة. تحقق من وضوح الصورة والحجم حتى 6 ميجابايت وتوفر أدوات القراءة على الخادم.'})}
+ finally{nvReading=false;req.file?.buffer.fill(0)}
+}
+
 async function startServer(): Promise<void> {
   ensureStorageReady();
   const app = express();
@@ -1897,6 +2075,76 @@ async function startServer(): Promise<void> {
     }
   );
 
+  app.post('/api/applications/:id/rollback', trackRateLimit, async (req, res) => {
+    const targetId = sanitizePlainText(req.params.id, 128);
+    const rawToken = String(req.get('x-receipt-token') || '').trim();
+
+    if (!targetId || rawToken.length < 16 || rawToken.length > 128) {
+      res.status(400).json({ ok: false, error: 'بيانات التراجع عن الطلب غير صالحة.' });
+      return;
+    }
+
+    const outcome = await runSerialized('applications', () => {
+      const records = readApplications();
+      const target = records.find((item) => item.id === targetId);
+      if (!target) {
+        return { kind: 'not_found' as const };
+      }
+      if (!target.receiptTokenHash) {
+        return { kind: 'forbidden' as const };
+      }
+      const incomingHashBuf = Buffer.from(hashReceiptToken(rawToken), 'utf8');
+      const storedHashBuf = Buffer.from(target.receiptTokenHash, 'utf8');
+      if (
+        incomingHashBuf.length !== storedHashBuf.length ||
+        !crypto.timingSafeEqual(incomingHashBuf, storedHashBuf)
+      ) {
+        return { kind: 'forbidden' as const };
+      }
+      const createdMs = Date.parse(target.createdAt);
+      const isRecent = Number.isFinite(createdMs) && Date.now() - createdMs <= 15 * 60 * 1000;
+      if (
+        target.softDelete ||
+        target.status !== 'new_submission' ||
+        target.payment ||
+        target.qualification ||
+        !isRecent
+      ) {
+        return { kind: 'locked' as const };
+      }
+      writeApplications(records.filter((item) => item.id !== targetId));
+      return { kind: 'deleted' as const, record: target };
+    });
+
+    if (outcome.kind === 'not_found') {
+      res.json({ ok: true, alreadyRemoved: true });
+      return;
+    }
+    if (outcome.kind !== 'deleted') {
+      res.status(outcome.kind === 'forbidden' ? 403 : 409).json({
+        ok: false,
+        error: 'تعذر التراجع عن هذا السجل حالياً.',
+      });
+      return;
+    }
+
+    const uploadsRoot = path.resolve(UPLOADS_DIR);
+    for (const docItem of outcome.record.documents || []) {
+      if (docItem.storedFileName && SAFE_STORED_FILENAME_REGEX.test(docItem.storedFileName)) {
+        try {
+          const fullPath = path.resolve(uploadsRoot, path.basename(docItem.storedFileName));
+          if (fullPath.startsWith(uploadsRoot + path.sep) && fs.existsSync(fullPath)) {
+            fs.unlinkSync(fullPath);
+          }
+        } catch {
+          // Non-fatal cleanup error
+        }
+      }
+    }
+
+    res.json({ ok: true });
+  });
+
   app.get('/api/applications/receipt', trackRateLimit, (req, res) => {
     const referenceId = String(req.query.ref || '').trim().toUpperCase();
     const rawToken = String(req.get('x-receipt-token') || '').trim();
@@ -2005,6 +2253,9 @@ async function startServer(): Promise<void> {
     });
   });
 
+  app.post('/api/admin/v2/passport', requireAdminPermission('manageCustomers'), nvReadPassport);
+  app.get('/api/admin/v2/ledger', requireAdminPermission('managePayments'), nvJournal);
+  app.post('/api/admin/v2/ledger', requireAdminPermission('managePayments'), nvJournal);
   app.get('/api/admin/session', requireAdminPermission(), (req, res) => {
     const session = (req as AdminRequest).adminSession!;
     res.json({
@@ -2025,6 +2276,124 @@ async function startServer(): Promise<void> {
       ok: true,
       applications: records,
     });
+  });
+
+  // Customer files are opaque encrypted blobs. Never serve them as web content.
+  const profileRoot=path.join(DATA_DIR,'client-v3');
+  function profileKey(create:boolean){
+    const configured=process.env.NASHKA_CUSTOMER_KEY;
+    if(configured){
+      const key=Buffer.from(configured,'base64');
+      if(key.length!==32)throw Error('Invalid key');
+      return key;
+    }
+    if(process.env.NODE_ENV==='production')throw Error('Missing production key');
+    const dir=path.join(os.homedir(),'.nashka-private');
+    const keyFile=path.join(dir,'customer-v3.key');
+    if(create&&!fs.existsSync(keyFile)){
+      if(fs.existsSync(profileRoot)&&fs.readdirSync(profileRoot).length)throw Error('Missing key');
+      fs.mkdirSync(dir,{recursive:true,mode:0o700});
+      fs.writeFileSync(keyFile,crypto.randomBytes(32),{flag:'wx',mode:0o600});
+    }
+    const key=fs.readFileSync(keyFile);
+    if(key.length!==32)throw Error('Invalid key');
+    return key;
+  }
+  function vaultWrite(id:string,file:string,data:Buffer,key:Buffer){
+    const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',key,iv);
+    cipher.setAAD(Buffer.from(id+'/'+file));
+    const bytes=Buffer.concat([cipher.update(data),cipher.final()]);
+    fs.writeFileSync(path.join(profileRoot,id,file),Buffer.concat([iv,cipher.getAuthTag(),bytes]),{mode:0o600,flag:'wx'});
+  }
+  function vaultRead(id:string,file:string){
+    const data=fs.readFileSync(path.join(profileRoot,id,file));
+    const cipher=crypto.createDecipheriv('aes-256-gcm',profileKey(false),data.subarray(0,12));
+    cipher.setAAD(Buffer.from(id+'/'+file));
+    cipher.setAuthTag(data.subarray(12,28));
+    return Buffer.concat([cipher.update(data.subarray(28)),cipher.final()]);
+  }
+  const intakeUpload=multer({storage:multer.memoryStorage(),limits:{files:10,fileSize:10*1024*1024,fields:24,fieldSize:1024,parts:36}}).array('documents',10);
+  const eligible=(req:Request)=>{
+    const session=(req as AdminRequest).adminSession!;
+    const p=SERVER_ROLE_PERMISSIONS[session.role];
+    return session.uid!=='static_admin'&&p.managePayments&&p.reviewDocuments;
+  };
+  app.get('/api/admin/customers/:id/profile',requireAdminPermission('manageCustomers'),async(req,res)=>{
+    res.setHeader('Cache-Control','no-store');
+    if(!eligible(req)){res.sendStatus(403);return}
+    const id=String(req.params.id),file=String(req.query.file||'profile');
+    if(!/^CUS-[a-f0-9-]{36}$/.test(id)||!readProgressiveLeads().some(x=>x.id===id&&!x.softDelete)||
+      !/^(profile|doc-[0-9])$/.test(file)||!fs.existsSync(path.join(profileRoot,id,file))){res.sendStatus(404);return}
+    try{
+      const bytes=vaultRead(id,file);
+      const session=(req as AdminRequest).adminSession!;
+      await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH,{actorEmail:session.email,actorRole:session.role,actorRoleAr:STAFF_ROLE_LABELS_AR[session.role],actionType:'document_viewed',targetType:'customer',targetId:id,summaryAr:file==='profile'?'عرض تفاصيل عميل':'تنزيل مرفق عميل'});
+      if(file==='profile'){res.json(JSON.parse(bytes.toString('utf8')));return}
+      res.setHeader('Content-Security-Policy',"default-src 'none'; sandbox");
+      res.setHeader('X-Content-Type-Options','nosniff');
+      res.setHeader('Content-Disposition','attachment; filename="document.bin"');
+      res.type('application/octet-stream').send(bytes);
+    }catch{res.sendStatus(503)}
+  });
+  app.post('/api/admin/customers',requireAdminPermission('manageCustomers'),async(req,res)=>{
+    res.setHeader('Cache-Control','no-store');
+    const session=(req as AdminRequest).adminSession!;
+    if(!eligible(req)){res.status(403).json({error:'يتطلب الملف الكامل صلاحيات العملاء والمستندات والمدفوعات.'});return}
+    if(!req.is('multipart/form-data')){res.status(400).json({error:'استخدم نموذج العميل المحدّث'});return}
+    try{await new Promise<void>((ok,fail)=>intakeUpload(req,res,err=>err?fail(err):ok()))}
+    catch{res.status(400).json({error:'راجع عدد الملفات وحجمها. الحد 10 ملفات و10 ميجابايت للملف.'});return}
+    const files=(req.files||[]) as Express.Multer.File[];
+    if(files.some(f=>!f.size)||files.reduce((s,f)=>s+f.size,0)>25*1024*1024){
+      res.status(400).json({error:'تحقق من أن الملفات غير فارغة وإجمالي حجمها لا يتجاوز 25 ميجابايت.'});return
+    }
+    const b=req.body||{};
+    const str=(v:unknown,n=120)=>typeof v==='string'&&v.length<=n?v.trim().replace(/\s+/g,' '):'';
+    const clean=(v:unknown,n:number)=>sanitizePlainText(str(v,n),n);
+    const fullName=clean(b.fullName,150),nationality=clean(b.nationality,80),service=clean(b.service,100);
+    const tel=(raw:unknown)=>{
+      const val=str(raw,25),digits=nvPhone(val);
+      return /^\+?[\d٠-٩ ()-]+$/.test(val)&&/^[1-9]\d{8,14}$/.test(digits)&&(!digits.startsWith('201')||/^201[0125]\d{8}$/.test(digits))?'+'+digits:'';
+    };
+    const phoneNumber=tel(b.phoneNumber),whatsapp=tel(b.whatsapp);
+    const passport=str(b.passport,24).toUpperCase(),email=str(b.email,254),travelDate=str(b.travelDate,10);
+    const money=(v:unknown)=>/^\d{1,9}(\.\d{1,2})?$/.test(str(v))?Math.round(Number(v)*100):-1;
+    const total=money(b.total),paid=money(b.paid),date=new Date(travelDate+'T00:00:00Z');
+    if(fullName.length<3||!/\p{L}/u.test(fullName)||!phoneNumber||!whatsapp||!nationality||!service||
+      !/^[A-Z0-9-]{4,24}$/.test(passport)||(b.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))||
+      !Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==travelDate||total<0||paid<0||paid>total){
+      res.status(400).json({error:'راجع بيانات العميل والسفر. لا يمكن أن يتجاوز المدفوع المبلغ الإجمالي.'});return
+    }
+    try{
+      const lead=await runSerialized('leads',()=>{
+        ensureStorageReady();
+        const leads:StoredProgressiveLeadRecord[]=JSON.parse(fs.readFileSync(LEADS_DB_PATH,'utf8'));
+        const apps:StoredApplicationRecord[]=JSON.parse(fs.readFileSync(APPLICATIONS_DB_PATH,'utf8'));
+        if(!Array.isArray(leads)||!Array.isArray(apps))throw Error('Invalid CRM store');
+        if([...leads,...apps].some(x=>!x.softDelete&&nvPhone(x.phoneNumber)===nvPhone(phoneNumber)))return null;
+        const now=new Date().toISOString(),id='CUS-'+crypto.randomUUID();
+        const item:StoredProgressiveLeadRecord & {createdByUid:string}={
+          id,leadSessionId:'manual:'+crypto.randomUUID(),fullName,phoneNumber,nationality,currentProfession:clean(b.currentProfession,120),
+          status:'preliminary_lead',sourceStep:1,createdAt:now,updatedAt:now,createdByUid:session.uid
+        };
+        const key=profileKey(true),dir=path.join(profileRoot,id);
+        fs.mkdirSync(profileRoot,{mode:0o700,recursive:true});
+        fs.mkdirSync(dir,{mode:0o700});
+        try{
+          const docs=files.map((f,i)=>{
+            const file='doc-'+i;
+            vaultWrite(id,file,f.buffer,key);
+            return {file,name:path.basename(str(b['label'+i],240)||f.originalname).replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,''),size:f.size};
+          });
+          vaultWrite(id,'profile',Buffer.from(JSON.stringify({passport,whatsapp,email,service,travelDate,total,paid,remaining:total-paid,docs})),key);
+          writeProgressiveLeads([item,...leads]);return item;
+        }catch(err){fs.rmSync(dir,{recursive:true,force:true});throw err}
+      });
+      if(!lead){res.status(409).json({error:'رقم الهاتف مسجّل بالفعل.'});return}
+      let audited=true;
+      try{await recordAuditLogSerialized(AUDIT_LOGS_DB_PATH,{actorEmail:session.email,actorRole:session.role,actorRoleAr:STAFF_ROLE_LABELS_AR[session.role],actionType:'note_update',targetType:'customer',targetId:lead.id,summaryAr:'إنشاء ملف عميل وخدمة ومرفقات'})}catch{audited=false}
+      res.status(201).json({ok:true,lead,audited});
+    }catch{res.status(503).json({error:'لم يتم الحفظ. تحقق من مفتاح تشفير العملاء ومساحة التخزين على الخادم.'})}
+    finally{files.forEach(f=>f.buffer.fill(0))}
   });
 
   app.get('/api/admin/leads', requireAdminPermission('manageCustomers'), (_req, res) => {
@@ -2846,7 +3215,7 @@ async function startServer(): Promise<void> {
 
   app.get('/api/admin/audit-logs', requireAdminPermission('viewAuditLogs'), (req, res) => {
     const actionFilter = sanitizePlainText(req.query.actionType, 40);
-    const search = sanitizePlainText(req.query.q, 120).toLowerCase();
+    const search = sanitizePlainText(req.query.q ?? req.query.search, 120).toLowerCase();
     const limitParam = Math.max(10, Math.min(500, Number.parseInt(String(req.query.limit || '200'), 10) || 200));
 
     let logs = readAuditLogsFromDisk(AUDIT_LOGS_DB_PATH);
@@ -3090,7 +3459,7 @@ async function startServer(): Promise<void> {
 
   app.post(
     '/api/admin/trash/soft-delete',
-    requireAdminPermission('softDeleteRecords'),
+    requireAdminPermission(['softDeleteRecords', 'deleteOrders', 'deleteCustomers']),
     async (req, res) => {
       const session = (req as AdminRequest).adminSession!;
       const body = (req.body || {}) as {
@@ -3098,6 +3467,7 @@ async function startServer(): Promise<void> {
         recordId?: unknown;
         parentApplicationId?: unknown;
         reason?: unknown;
+        forceSuperAdminCascade?: unknown;
         customerSnapshot?: {
           fullName?: unknown;
           phoneNumber?: unknown;
@@ -3113,6 +3483,26 @@ async function startServer(): Promise<void> {
       const recordId = sanitizePlainText(body.recordId, 128);
       const parentApplicationId = sanitizePlainText(body.parentApplicationId, 128);
       const reason = sanitizePlainText(body.reason, 300);
+      const rolePerms = SERVER_ROLE_PERMISSIONS[session.role];
+
+      if (
+        recordType === 'application' &&
+        !(rolePerms.deleteOrders || rolePerms.softDeleteRecords)
+      ) {
+        res.status(403).json({ ok: false, error: 'ليس لديك صلاحية حذف الطلبات.' });
+        return;
+      }
+      if (
+        (recordType === 'customer' || recordType === 'lead') &&
+        !(rolePerms.deleteCustomers || rolePerms.softDeleteRecords)
+      ) {
+        res.status(403).json({ ok: false, error: 'ليس لديك صلاحية حذف العملاء.' });
+        return;
+      }
+      if (recordType === 'document' && !rolePerms.softDeleteRecords) {
+        res.status(403).json({ ok: false, error: 'ليس لديك صلاحية نقل المستندات لسلة المحذوفات.' });
+        return;
+      }
 
       if (reason.length < 4 || !recordId) {
         res.status(400).json({
@@ -3302,19 +3692,23 @@ async function startServer(): Promise<void> {
         }
 
         const applications = readApplications();
-        const guard = evaluateCustomerSoftDeleteGuard({
-          fullName,
-          phoneNumber,
-          applications,
-        });
-
-        if (!guard.allowed) {
-          res.status(409).json({
-            ok: false,
-            error: guard.reasonAr || 'لا يمكن حذف العميل لارتباطه بطلبات نشطة أو مدفوعة.',
-            blockingReferenceIds: guard.blockingReferenceIds,
+        const allowSuperCascade =
+          session.role === 'super_admin' && body.forceSuperAdminCascade === true;
+        if (!allowSuperCascade) {
+          const guard = evaluateCustomerSoftDeleteGuard({
+            fullName,
+            phoneNumber,
+            applications,
           });
-          return;
+
+          if (!guard.allowed) {
+            res.status(409).json({
+              ok: false,
+              error: guard.reasonAr || 'لا يمكن حذف العميل لارتباطه بطلبات نشطة أو مدفوعة.',
+              blockingReferenceIds: guard.blockingReferenceIds,
+            });
+            return;
+          }
         }
 
         await runSerialized('trashed_customers', () => {
@@ -3561,6 +3955,16 @@ async function startServer(): Promise<void> {
       const recordType = sanitizePlainText(req.params.recordType, 24);
       const recordId = sanitizePlainText(req.params.recordId, 128);
       const parentApplicationId = sanitizePlainText(req.body?.parentApplicationId, 128);
+      const rolePerms = SERVER_ROLE_PERMISSIONS[session.role];
+
+      if (recordType === 'application' && !rolePerms.deleteOrders) {
+        res.status(403).json({ ok: false, error: 'ليس لديك صلاحية حذف الطلبات نهائياً.' });
+        return;
+      }
+      if ((recordType === 'customer' || recordType === 'lead') && !rolePerms.deleteCustomers) {
+        res.status(403).json({ ok: false, error: 'ليس لديك صلاحية حذف العملاء نهائياً.' });
+        return;
+      }
 
       if (recordType === 'application') {
         const outcome = await runSerialized('applications', () => {
@@ -3747,7 +4151,7 @@ async function startServer(): Promise<void> {
 
   app.post(
     '/api/admin/applications/bulk',
-    requireAdminPermission(['updateApplicationStatus', 'softDeleteRecords']),
+    requireAdminPermission(['updateApplicationStatus', 'softDeleteRecords', 'deleteOrders']),
     async (req, res) => {
       const session = (req as AdminRequest).adminSession!;
       const body = (req.body || {}) as {
@@ -3788,8 +4192,11 @@ async function startServer(): Promise<void> {
           return;
         }
       } else {
-        if (!SERVER_ROLE_PERMISSIONS[session.role].softDeleteRecords) {
-          res.status(403).json({ ok: false, error: 'ليس لديك صلاحية نقل السجلات لسلة المحذوفات.' });
+        if (
+          !SERVER_ROLE_PERMISSIONS[session.role].softDeleteRecords &&
+          !SERVER_ROLE_PERMISSIONS[session.role].deleteOrders
+        ) {
+          res.status(403).json({ ok: false, error: 'ليس لديك صلاحية حذف الطلبات أو نقلها لسلة المحذوفات.' });
           return;
         }
         if (reason.length < 4) {
@@ -3987,7 +4394,7 @@ async function startServer(): Promise<void> {
     try {
       const { createServer: createViteServer } = await import('vite');
       const vite = await createViteServer({
-        server: { middlewareMode: true },
+        server: { middlewareMode: true, fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.data/**'] } },
         appType: 'spa',
       });
       app.use(vite.middlewares);

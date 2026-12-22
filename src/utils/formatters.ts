@@ -35,6 +35,15 @@ export function formatApplicantsLabel(count: number): string {
   return `${count} فرداً`;
 }
 
+export function formatOrdersCountLabel(count: number): string {
+  const safe = Math.max(0, Math.floor(count || 0));
+  if (safe === 0) return 'لا توجد طلبات';
+  if (safe === 1) return 'طلب واحد';
+  if (safe === 2) return 'طلبان (2)';
+  if (safe >= 3 && safe <= 10) return `${safe} طلبات`;
+  return `${safe} طلباً`;
+}
+
 export function getBankStatementStatusLabel(status: BankStatementStatus | ''): string {
   switch (status) {
     case BankStatementStatus.AVAILABLE_IF_REQUESTED:

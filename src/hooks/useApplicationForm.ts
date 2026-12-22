@@ -250,6 +250,9 @@ export function useApplicationForm() {
           clientSubmissionIdRef.current,
           websiteHoneypot
         );
+        if (submissionResult.status === SubmissionOutcomeStatus.ERROR) {
+          clientSubmissionIdRef.current = createSessionTokenId('sub');
+        }
         setOutcome(submissionResult);
       } finally {
         isSubmittingRef.current = false;

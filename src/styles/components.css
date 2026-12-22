@@ -1,0 +1,90 @@
+/* ============================================================================
+   NASHKA — SHARED FLUID COMPONENT PRIMITIVES (src/styles/components.css)
+   Consistent flexible cards, 48–56px buttons & 52–56px inputs (all states)
+   ============================================================================ */
+
+@layer components {
+  .nk-ds-card {
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: var(--nk-space-card-pad);
+    background-color: var(--nk-surface);
+    border: 1px solid var(--nk-border);
+    border-radius: var(--nk-radius-lg);
+    gap: var(--nk-space-xs);
+    transition: border-color var(--nk-dur-fast) var(--nk-ease),
+      box-shadow var(--nk-dur-fast) var(--nk-ease);
+  }
+
+  .nk-ds-card__footer {
+    margin-block-start: auto;
+    padding-block-start: var(--nk-space-xs);
+  }
+
+  .nk-ds-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--nk-space-icon-text);
+    min-block-size: var(--nk-btn-h);
+    min-inline-size: var(--nk-touch-min);
+    padding-inline: clamp(1.125rem, 0.9rem + 0.8vw, 1.75rem);
+    border-radius: var(--nk-radius-md);
+    font-family: var(--nk-font-ar);
+    font-size: var(--nk-text-button);
+    font-weight: 700;
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--nk-dur-fast) var(--nk-ease),
+      border-color var(--nk-dur-fast) var(--nk-ease),
+      color var(--nk-dur-fast) var(--nk-ease),
+      transform var(--nk-dur-fast) var(--nk-ease);
+  }
+
+  .nk-ds-btn--primary {
+    min-block-size: var(--nk-btn-h-cta);
+    background-color: var(--nk-primary);
+    color: var(--nk-surface);
+    border: 1px solid var(--nk-primary);
+  }
+
+  .nk-ds-btn--primary:hover:not(:disabled) {
+    background-color: var(--nk-primary-hover);
+  }
+
+  .nk-ds-btn--secondary {
+    background-color: var(--nk-surface);
+    color: var(--nk-primary);
+    border: 1px solid #c6d0df;
+  }
+
+  .nk-ds-btn--secondary:hover:not(:disabled) {
+    background-color: var(--nk-surface-subtle);
+  }
+
+  .nk-ds-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 479px) {
+    .nk-ds-btn--mobile-full {
+      inline-size: 100%;
+    }
+  }
+
+  .nk-ds-input {
+    inline-size: 100%;
+    min-block-size: var(--nk-input-h);
+    padding-inline: 1rem;
+    border-radius: var(--nk-radius-md);
+    border: 1px solid #909db0;
+    background-color: var(--nk-surface);
+    color: var(--nk-text);
+    font-size: max(16px, 1rem);
+  }
+}

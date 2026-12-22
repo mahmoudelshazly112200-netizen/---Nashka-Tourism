@@ -173,6 +173,7 @@ export const PRICING_SECTION_CONTENT = {
   title: 'سعر التأشيرة',
   currencyUnitLabel: 'جنيه مصري للفرد',
   priceNote: 'شامل الرسوم الحكومية وخدمات التقديم',
+  excludedNote: 'لا يشمل باركود العمرة ولا تكاليف تذاكر السفر والإقامة الفعلية.',
   ctaLabel: 'قدّم الآن',
   inclusionsTitle: 'السعر يشمل',
   services: [
@@ -264,7 +265,7 @@ export const WHY_NASHKA_CONTENT = {
     {
       id: 'transparent-cost',
       title: 'وضوح تام في السعر والمشتملات',
-      description: 'السعر المعلن يشمل الرسوم الحكومية وخدمات التقديم والتأمين وحجز البصمة دون مصروفات مفاجئة.',
+      description: 'السعر المعلن يشمل الرسوم الحكومية وخدمات التقديم والتأمين وحجز البصمة، ونوضح تكلفة الخدمات الإضافية قبل البدء.',
     },
     {
       id: 'integrated-dossier',
@@ -318,7 +319,7 @@ export const REQUIRED_DOCUMENTS_CARDS = [
     id: 'doc-bank',
     iconKey: 'bank',
     title: 'كشف حساب بنكي لآخر 3 أشهر',
-    description: 'برصيد يبدأ من 50,000 جنيه',
+    description: 'برصيد يبدأ من 70,000 جنيه',
     timingLabel: 'أثناء إجراء البصمة',
     isBiometricOnly: true,
   },
@@ -328,34 +329,34 @@ export const DOCUMENTS_EXPLANATORY_NOTE =
   'كشف الحساب البنكي يُطلب فقط أثناء إجراء البصمة، وليس ضمن مستندات بدء التقديم';
 
 export const APPLICATION_STEPS_HEADER = {
-  title: 'خطوات التقديم',
+  title: 'خطوات استخراج التأشيرة',
 } as const;
 
 export const APPLICATION_STEPS: StepItem[] = [
   {
     stepNumber: '01',
     title: 'إرسال المستندات',
-    description: 'صورة جواز السفر وصورة شخصية',
+    description: 'استلام الجواز والصورة الشخصية',
   },
   {
     stepNumber: '02',
-    title: 'مراجعة الملف',
-    description: 'نراجع المستندات ونتأكد من اكتمالها',
+    title: 'مراجعة المستندات',
+    description: 'التأكد من صحتها واكتمالها',
   },
   {
     stepNumber: '03',
     title: 'تجهيز الطلب',
-    description: 'نجهّز طلب إنجاز والحجوزات والتأمين',
+    description: 'إعداد الطلب والحجوزات والتأمين',
   },
   {
     stepNumber: '04',
-    title: 'حجز موعد البصمة',
-    description: 'نحجز الموعد ونجهّز مستنداته',
+    title: 'حجز البصمة',
+    description: 'تحديد الموعد وتجهيز متطلباته',
   },
   {
     stepNumber: '05',
     title: 'استلام التأشيرة',
-    description: 'نتابع صدور التأشيرة واستلام الجواز',
+    description: 'متابعة الإصدار حتى استلام الجواز',
   },
 ];
 
@@ -368,7 +369,7 @@ export const BANK_STATEMENT_OPTIONS: {
     value: BankStatementStatus.AVAILABLE_IF_REQUESTED,
     labelAr: 'متوفر وجاهز لموعد تساهيل',
     descriptionAr:
-      'لديّ كشف حساب بنكي برصيد لا يقل عن 50,000 جنيه مصري، وسأقدمه لاحقاً أثناء موعد البصمة فقط',
+      'لديّ كشف حساب بنكي برصيد لا يقل عن 70,000 جنيه مصري، وسأقدمه لاحقاً أثناء موعد البصمة فقط',
   },
   {
     value: BankStatementStatus.NOT_AVAILABLE_CURRENTLY,
@@ -412,7 +413,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: 'cost_fees',
     question: 'كم سعر التأشيرة؟',
     answer:
-      '7,900 جنيه مصري للفرد، شامل الرسوم الحكومية وخدمات التقديم: تعبئة طلب التأشيرة، وسداد رسوم إنجاز، وحجز موعد البصمة، وتجهيز الحجوزات المطلوبة، وتوفير التأمين الطبي المعتمد، ومتابعة الطلب حتى صدور التأشيرة.',
+      '7,900 جنيه مصري للفرد، شامل الرسوم الحكومية وخدمات التقديم: تعبئة طلب التأشيرة، وسداد رسوم إنجاز، وحجز موعد البصمة، وتجهيز الحجوزات المطلوبة، وتوفير التأمين الطبي المعتمد، ومتابعة الطلب حتى صدور التأشيرة. لا يشمل باركود العمرة ولا تكاليف تذاكر السفر والإقامة الفعلية.',
   },
   {
     id: 'faq-2',
@@ -426,7 +427,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: 'documents_biometrics',
     question: 'متى يُطلب كشف الحساب؟',
     answer:
-      'غير مطلوب عند بدء التقديم، ويُقدَّم أثناء موعد البصمة في تساهيل لآخر 3 أشهر برصيد يبدأ من 50,000 جنيه.',
+      'غير مطلوب عند بدء التقديم، ويُقدَّم أثناء موعد البصمة في تساهيل لآخر 3 أشهر برصيد يبدأ من 70,000 جنيه.',
   },
   {
     id: 'faq-4',
@@ -514,6 +515,8 @@ export const ADMIN_ROLES_MATRIX: RolePermissionMatrix[] = [
       manageCustomers: true,
       managePayments: true,
       manageUsersAndRoles: true,
+      deleteOrders: true,
+      deleteCustomers: true,
       softDeleteRecords: true,
       restoreTrash: true,
       permanentPurge: true,
@@ -526,7 +529,7 @@ export const ADMIN_ROLES_MATRIX: RolePermissionMatrix[] = [
     role: AdminRole.VISA_OPERATIONS_MANAGER,
     titleAr: ADMIN_ROLE_LABELS_AR[AdminRole.VISA_OPERATIONS_MANAGER],
     titleEn: 'Visa Operations Manager',
-    descriptionAr: 'إدارة دورة حياة طلبات التأشيرات، تحديث الحالات، تأكيد السداد، الأرشفة والاستعادة بدون حذف نهائي',
+    descriptionAr: 'إدارة دورة حياة طلبات التأشيرات، تحديث الحالات، تأكيد السداد، حذف الطلبات والعملاء إلى سلة المحذوفات والاستعادة بدون حذف نهائي',
     permissions: {
       viewApplications: true,
       updateApplicationStatus: true,
@@ -534,6 +537,8 @@ export const ADMIN_ROLES_MATRIX: RolePermissionMatrix[] = [
       manageCustomers: true,
       managePayments: true,
       manageUsersAndRoles: false,
+      deleteOrders: true,
+      deleteCustomers: true,
       softDeleteRecords: true,
       restoreTrash: true,
       permanentPurge: false,
@@ -554,6 +559,8 @@ export const ADMIN_ROLES_MATRIX: RolePermissionMatrix[] = [
       manageCustomers: false,
       managePayments: false,
       manageUsersAndRoles: false,
+      deleteOrders: false,
+      deleteCustomers: false,
       softDeleteRecords: false,
       restoreTrash: false,
       permanentPurge: false,
@@ -574,6 +581,8 @@ export const ADMIN_ROLES_MATRIX: RolePermissionMatrix[] = [
       manageCustomers: true,
       managePayments: false,
       manageUsersAndRoles: false,
+      deleteOrders: false,
+      deleteCustomers: false,
       softDeleteRecords: false,
       restoreTrash: false,
       permanentPurge: false,
@@ -591,6 +600,8 @@ export const EMPTY_ADMIN_PERMISSIONS: AdminPermissions = {
   manageCustomers: false,
   managePayments: false,
   manageUsersAndRoles: false,
+  deleteOrders: false,
+  deleteCustomers: false,
   softDeleteRecords: false,
   restoreTrash: false,
   permanentPurge: false,

@@ -1,0 +1,96 @@
+/* ============================================================================
+   NASHKA — FLUID TYPOGRAPHY SYSTEM (src/styles/typography.css)
+   Cairo Arabic display/body + Inter tabular numerals with RTL bidi isolation
+   ============================================================================ */
+
+@layer components {
+  .nk-type-display {
+    font-family: var(--nk-font-ar);
+    font-size: var(--nk-text-display);
+    line-height: var(--nk-lh-heading-tight);
+    font-weight: 800;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  .nk-type-h1 {
+    font-family: var(--nk-font-ar);
+    font-size: var(--nk-text-h1);
+    line-height: var(--nk-lh-heading);
+    font-weight: 800;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  .nk-type-h2 {
+    font-family: var(--nk-font-ar);
+    font-size: var(--nk-text-h2);
+    line-height: var(--nk-lh-heading);
+    font-weight: 800;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  .nk-type-h3 {
+    font-family: var(--nk-font-ar);
+    font-size: var(--nk-text-h3);
+    line-height: var(--nk-lh-heading-relaxed);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  .nk-type-h4 {
+    font-family: var(--nk-font-ar);
+    font-size: var(--nk-text-h4);
+    line-height: var(--nk-lh-heading-relaxed);
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  .nk-type-body-lg {
+    font-family: var(--nk-font-ar);
+    font-size: var(--nk-text-body-lg);
+    line-height: var(--nk-lh-body);
+    max-inline-size: var(--nk-measure-reading);
+  }
+
+  .nk-type-body {
+    font-family: var(--nk-font-ar);
+    font-size: var(--nk-text-body);
+    line-height: var(--nk-lh-body);
+    max-inline-size: var(--nk-measure-reading);
+  }
+
+  .nk-type-secondary {
+    font-family: var(--nk-font-ar);
+    font-size: var(--nk-text-secondary);
+    line-height: var(--nk-lh-body);
+  }
+
+  .nk-type-caption {
+    font-family: var(--nk-font-ar);
+    font-size: var(--nk-text-caption);
+    line-height: 1.5;
+  }
+
+  .nk-type-button {
+    font-family: var(--nk-font-ar);
+    font-size: var(--nk-text-button);
+    line-height: 1.3;
+    font-weight: 700;
+  }
+
+  /* Bidi isolation for numbers, phones, emails & English strings inside RTL */
+  .nk-bidi-ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-family: var(--nk-font-en);
+  }
+
+  .nk-num-tabular {
+    font-family: var(--nk-font-en);
+    font-variant-numeric: tabular-nums;
+    unicode-bidi: isolate;
+  }
+}

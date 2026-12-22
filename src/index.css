@@ -1,6 +1,14 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 @import "./styles/design-tokens.css";
 @import "./styles/admin-tokens.css";
+@import "./styles/reset.css";
+@import "./styles/typography.css";
+@import "./styles/layout.css";
+@import "./styles/responsive.css";
+@import "./styles/components.css";
+@import "./styles/accessibility.css";
+@import "./styles/utilities.css";
 
 @theme {
   /* Official Nashka Brand Palette */
@@ -396,6 +404,12 @@
     max-width: var(--container-max);
     margin-inline: auto;
     padding-inline: var(--container-padding);
+  }
+
+  .nashka-container .nashka-container,
+  .nashka-container--wide .nashka-container,
+  .nashka-shell-container .nashka-container {
+    padding-inline: 0;
   }
 
   .nashka-sections {

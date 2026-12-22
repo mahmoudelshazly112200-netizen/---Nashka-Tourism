@@ -73,6 +73,78 @@ export const BLUEPRINT_LIMITS = {
   referencePattern: /^NSK-[0-9]{4}-[0-9]{6}$/,
 } as const;
 
+export function formatUserFacingErrorAr(err: unknown, fallbackMessage: string): string {
+  const raw = err instanceof Error ? err.message.trim() : typeof err === 'string' ? err.trim() : '';
+  if (!raw) return fallbackMessage;
+
+  let codeHint = raw.toLowerCase();
+  if (raw.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw) as { error?: unknown };
+      if (typeof parsed.error === 'string' && parsed.error.trim()) {
+        codeHint = parsed.error.trim().toLowerCase();
+      } else {
+        return fallbackMessage;
+      }
+    } catch {
+      return fallbackMessage;
+    }
+  } else if (raw.includes('"operationType"')) {
+    return fallbackMessage;
+  }
+
+  if (
+    codeHint.includes('permission-denied') ||
+    codeHint.includes('missing or insufficient permissions')
+  ) {
+    return 'تعذر تنفيذ العملية لعدم تطابق الصلاحيات أو قواعد التحقق في قاعدة البيانات السحابية.';
+  }
+  if (codeHint.includes('already-exists')) {
+    return 'هذا السجل مسجل بالفعل في قاعدة البيانات السحابية.';
+  }
+  if (codeHint.includes('not-found') || codeHint.includes('no document to update')) {
+    return 'تعذر العثور على السجل المطلوب في قاعدة البيانات السحابية. يرجى تحديث الصفحة والمحاولة مرة أخرى.';
+  }
+  if (codeHint.includes('unavailable') || codeHint.includes('failed to get document')) {
+    return 'قاعدة البيانات السحابية غير متاحة مؤقتاً. يرجى التحقق من الاتصال والمحاولة مرة أخرى.';
+  }
+  if (codeHint.includes('deadline-exceeded') || codeHint.includes('timeout')) {
+    return 'استغرق الاتصال بقاعدة البيانات وقتاً أطول من المعتاد. يرجى المحاولة مرة أخرى.';
+  }
+  if (codeHint.includes('resource-exhausted') || codeHint.includes('quota')) {
+    return 'تم بلوغ الحد المؤقت للطلبات على قاعدة البيانات. يرجى الانتظار قليلاً ثم إعادة المحاولة.';
+  }
+  if (codeHint.includes('unauthenticated')) {
+    return 'انتهت صلاحية جلسة تسجيل الدخول. يرجى إعادة تسجيل الدخول والمحاولة مرة أخرى.';
+  }
+  if (codeHint.includes('failed-precondition')) {
+    return 'تعذر إتمام التحديث بسبب تعارض في حالة السجل الحالية. يرجى تحديث الصفحة والمحاولة مرة أخرى.';
+  }
+
+  // Return clean Arabic or explicit user-facing messages only
+  if (/[\u0600-\u06FF]/.test(raw) && !raw.includes('{"')) {
+    return raw;
+  }
+  return fallbackMessage;
+}
+
+async function rollbackServerApplication(
+  applicationId: string,
+  receiptToken?: string
+): Promise<void> {
+  if (!applicationId || !receiptToken) return;
+  try {
+    await fetch(`/api/applications/${encodeURIComponent(applicationId)}/rollback`, {
+      method: 'POST',
+      headers: {
+        'x-receipt-token': receiptToken,
+      },
+    });
+  } catch {
+    // Non-fatal cleanup request
+  }
+}
+
 interface FirestoreDocumentMap {
   id: string;
   type: 'passport' | 'personal_photo';
@@ -663,6 +735,20 @@ export async function submitVisaApplication(
     }
 
     const serverApp = result.application;
+    if (
+      typeof serverApp.totalAmountEgp === 'number' &&
+      serverApp.totalAmountEgp !== totalEgp
+    ) {
+      await rollbackServerApplication(serverApp.id, result.receiptToken);
+      return {
+        status: SubmissionOutcomeStatus.ERROR,
+        calculatedTotalEgp: totalEgp,
+        timestamp: new Date().toISOString(),
+        message:
+          'تم تحديث تسعير الخدمة على الخادم. تم الحفاظ على كافة البيانات التي أدخلتها، يرجى إعادة إرسال الطلب الآن.',
+      };
+    }
+
     const trackingKey = computeTrackingKey(serverApp.referenceId, serverApp.phoneNumber);
     const passportSource =
       serverApp.documents.find((d) => d.type === 'passport') || serverApp.documents[0];
@@ -754,6 +840,7 @@ export async function submitVisaApplication(
 
       await batch.commit();
     } catch (firestoreErr) {
+      await rollbackServerApplication(serverApp.id, result.receiptToken);
       handleFirestoreError(firestoreErr, OperationType.CREATE, appDocPath);
     }
 
@@ -786,6 +873,12 @@ export async function submitVisaApplication(
     const isTimeout = err instanceof Error && err.name === 'AbortError';
     const isCloudSyncError =
       err instanceof Error && err.message.includes('"operationType":"create"');
+    const cloudDetail = isCloudSyncError
+      ? formatUserFacingErrorAr(
+          err,
+          'تعذر إتمام حفظ الطلب في قاعدة البيانات السحابية حالياً'
+        )
+      : '';
     return {
       status: SubmissionOutcomeStatus.ERROR,
       calculatedTotalEgp: totalEgp,
@@ -793,7 +886,7 @@ export async function submitVisaApplication(
       message: isTimeout
         ? 'استغرق رفع المستندات وقتاً أطول من المعتاد. تم الحفاظ على كافة البيانات التي أدخلتها، يرجى التحقق من الاتصال والمحاولة مرة أخرى'
         : isCloudSyncError
-        ? 'تعذر إتمام حفظ الطلب في قاعدة البيانات السحابية حالياً. تم الحفاظ على كافة البيانات التي أدخلتها لتتمكن من المحاولة مرة أخرى دون فقدانها'
+        ? `${cloudDetail} تم الحفاظ على كافة البيانات التي أدخلتها لتتمكن من المحاولة مرة أخرى دون فقدانها.`
         : 'تعذر الاتصال بخادم استلام الطلبات. تم الحفاظ على كافة البيانات التي أدخلتها لتتمكن من المحاولة مرة أخرى دون فقدانها',
     };
   }
@@ -1003,25 +1096,34 @@ export async function updateCloudApplicationStatus(
   };
   const nextHistory = sanitizeHistoryEntries([historyEntry, ...(record.statusHistory || [])]);
 
-  try {
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'applications', record.id), {
-      status,
-      statusHistory: nextHistory,
-      updatedAt: serverTimestamp(),
-    });
-    batch.update(doc(db, 'applicationTracking', trackingKey), {
-      status,
-      updatedAt: serverTimestamp(),
-    });
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, appPath);
+  if (record.source === 'cloud_firestore') {
+    try {
+      const hasTrackingDoc = await trackingDocExists(trackingKey);
+      const appPayload = {
+        status,
+        statusHistory: nextHistory,
+        updatedAt: serverTimestamp(),
+      };
+      if (hasTrackingDoc) {
+        const batch = writeBatch(db);
+        batch.update(doc(db, 'applications', record.id), appPayload);
+        batch.update(doc(db, 'applicationTracking', trackingKey), {
+          status,
+          updatedAt: serverTimestamp(),
+        });
+        await batch.commit();
+      } else {
+        await updateDoc(doc(db, 'applications', record.id), appPayload);
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, appPath);
+    }
   }
 
   if (idToken) {
+    const isPrimaryStore = record.source !== 'cloud_firestore';
     try {
-      await fetch(`/api/admin/applications/${encodeURIComponent(record.id)}/status`, {
+      const response = await fetch(`/api/admin/applications/${encodeURIComponent(record.id)}/status`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -1029,9 +1131,18 @@ export async function updateCloudApplicationStatus(
         },
         body: JSON.stringify({ status, ...(cleanNote ? { note: cleanNote } : {}) }),
       });
-    } catch {
+      if (isPrimaryStore && !response.ok) {
+        const errBody = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errBody.error || 'تعذر تحديث حالة الطلب على الخادم');
+      }
+    } catch (err) {
+      if (isPrimaryStore) {
+        throw err;
+      }
       // Non-fatal mirror to local server storage
     }
+  } else if (record.source !== 'cloud_firestore') {
+    throw new Error('يرجى تسجيل الدخول بحساب الإدارة المعتمد لتحديث حالة الطلب');
   }
 
   return nextHistory;
@@ -1108,8 +1219,9 @@ export async function updateCloudApplicationDetails(
   }
 
   if (idToken) {
+    const isPrimaryStore = record.source !== 'cloud_firestore';
     try {
-      await fetch(`/api/admin/applications/${encodeURIComponent(record.id)}/details`, {
+      const response = await fetch(`/api/admin/applications/${encodeURIComponent(record.id)}/details`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -1117,9 +1229,18 @@ export async function updateCloudApplicationDetails(
         },
         body: JSON.stringify(updates),
       });
-    } catch {
+      if (isPrimaryStore && !response.ok) {
+        const errBody = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errBody.error || 'تعذر حفظ التحديثات على الخادم');
+      }
+    } catch (err) {
+      if (isPrimaryStore) {
+        throw err;
+      }
       // Non-fatal mirror to local server storage
     }
+  } else if (record.source !== 'cloud_firestore') {
+    throw new Error('يرجى تسجيل الدخول بحساب الإدارة المعتمد لحفظ التحديثات');
   }
 
   return nextHistory;
@@ -1181,39 +1302,55 @@ export async function updateCloudDocumentStatus(
   };
   const nextHistory = sanitizeHistoryEntries([historyEntry, ...(record.statusHistory || [])]);
 
-  try {
-    const batch = writeBatch(db);
-    if (targetDoc.type === 'passport') {
-      batch.update(doc(db, 'applications', record.id), {
-        passportDoc: updatedDocMap,
-        statusHistory: nextHistory,
-        updatedAt: serverTimestamp(),
-      });
-      batch.update(doc(db, 'applicationTracking', trackingKey), {
-        passportVerificationStatus: verificationStatus,
-        passportReplacementReason: cleanReason,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      batch.update(doc(db, 'applications', record.id), {
-        photoDoc: updatedDocMap,
-        statusHistory: nextHistory,
-        updatedAt: serverTimestamp(),
-      });
-      batch.update(doc(db, 'applicationTracking', trackingKey), {
-        photoVerificationStatus: verificationStatus,
-        photoReplacementReason: cleanReason,
-        updatedAt: serverTimestamp(),
-      });
+  if (record.source === 'cloud_firestore') {
+    try {
+      const hasTrackingDoc = await trackingDocExists(trackingKey);
+      if (targetDoc.type === 'passport') {
+        const appPayload = {
+          passportDoc: updatedDocMap,
+          statusHistory: nextHistory,
+          updatedAt: serverTimestamp(),
+        };
+        if (hasTrackingDoc) {
+          const batch = writeBatch(db);
+          batch.update(doc(db, 'applications', record.id), appPayload);
+          batch.update(doc(db, 'applicationTracking', trackingKey), {
+            passportVerificationStatus: verificationStatus,
+            passportReplacementReason: cleanReason,
+            updatedAt: serverTimestamp(),
+          });
+          await batch.commit();
+        } else {
+          await updateDoc(doc(db, 'applications', record.id), appPayload);
+        }
+      } else {
+        const appPayload = {
+          photoDoc: updatedDocMap,
+          statusHistory: nextHistory,
+          updatedAt: serverTimestamp(),
+        };
+        if (hasTrackingDoc) {
+          const batch = writeBatch(db);
+          batch.update(doc(db, 'applications', record.id), appPayload);
+          batch.update(doc(db, 'applicationTracking', trackingKey), {
+            photoVerificationStatus: verificationStatus,
+            photoReplacementReason: cleanReason,
+            updatedAt: serverTimestamp(),
+          });
+          await batch.commit();
+        } else {
+          await updateDoc(doc(db, 'applications', record.id), appPayload);
+        }
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, appPath);
     }
-    await batch.commit();
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, appPath);
   }
 
   if (idToken) {
+    const isPrimaryStore = record.source !== 'cloud_firestore';
     try {
-      await fetch(
+      const response = await fetch(
         `/api/admin/applications/${encodeURIComponent(record.id)}/documents/${encodeURIComponent(documentId)}`,
         {
           method: 'PATCH',
@@ -1227,9 +1364,18 @@ export async function updateCloudDocumentStatus(
           }),
         }
       );
-    } catch {
+      if (isPrimaryStore && !response.ok) {
+        const errBody = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errBody.error || 'تعذر تحديث حالة فحص المستند على الخادم');
+      }
+    } catch (err) {
+      if (isPrimaryStore) {
+        throw err;
+      }
       // Non-fatal mirror to local server storage
     }
+  } else if (record.source !== 'cloud_firestore') {
+    throw new Error('يرجى تسجيل الدخول بحساب الإدارة المعتمد لتحديث حالة المستند');
   }
 
   return nextHistory;
@@ -1660,7 +1806,7 @@ export async function fetchAdminAuditLogs(
   if (!idToken) return [];
   const queryParams = new URLSearchParams();
   if (params?.actionType) queryParams.set('actionType', params.actionType);
-  if (params?.search) queryParams.set('search', params.search);
+  if (params?.search) queryParams.set('q', params.search);
   if (params?.limit) queryParams.set('limit', String(params.limit));
 
   const response = await fetch(`/api/admin/audit-logs?${queryParams.toString()}`, {
@@ -1930,6 +2076,7 @@ export async function softDeleteAdminRecord(params: {
   reason: string;
   applicationRecord?: AdminApplicationRecord;
   customerSnapshot?: AdminCustomerSummary;
+  forceSuperAdminCascade?: boolean;
   actorEmail: string;
   actorRole: string;
   actorRoleAr: string;
@@ -1967,17 +2114,31 @@ export async function softDeleteAdminRecord(params: {
     };
     const nextHistory = sanitizeHistoryEntries([historyEntry, ...(rec.statusHistory || [])]);
     try {
-      const batch = writeBatch(db);
-      batch.update(doc(db, 'applications', rec.id), {
+      const hasTrackingDoc = await trackingDocExists(trackingKey);
+      const appPayload = {
         softDelete: sdMeta,
         statusHistory: nextHistory,
         updatedAt: serverTimestamp(),
-      });
-      batch.update(doc(db, 'applicationTracking', trackingKey), {
-        isTrashed: true,
-        updatedAt: serverTimestamp(),
-      });
-      await batch.commit();
+      };
+      if (hasTrackingDoc) {
+        const batch = writeBatch(db);
+        batch.update(doc(db, 'applications', rec.id), appPayload);
+        batch.update(doc(db, 'applicationTracking', trackingKey), {
+          isTrashed: true,
+          updatedAt: serverTimestamp(),
+        });
+        try {
+          await batch.commit();
+        } catch (batchErr) {
+          if (isFirestoreNotFoundError(batchErr)) {
+            await updateDoc(doc(db, 'applications', rec.id), appPayload);
+          } else {
+            throw batchErr;
+          }
+        }
+      } else {
+        await updateDoc(doc(db, 'applications', rec.id), appPayload);
+      }
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `applications/${rec.id}`);
     }
@@ -2025,6 +2186,7 @@ export async function softDeleteAdminRecord(params: {
       recordId: params.recordId,
       ...(params.parentApplicationId ? { parentApplicationId: params.parentApplicationId } : {}),
       reason: cleanReason,
+      ...(params.forceSuperAdminCascade ? { forceSuperAdminCascade: true } : {}),
       ...(params.customerSnapshot
         ? {
             customerSnapshot: {
@@ -2072,16 +2234,30 @@ export async function restoreAdminTrashItem(params: {
       if (appSnap.exists()) {
         const raw = appSnap.data() as FirestoreApplicationDoc;
         const trackingKey = raw.trackingKey || computeTrackingKey(raw.referenceId, raw.phoneNumber);
-        const batch = writeBatch(db);
-        batch.update(doc(db, 'applications', params.item.recordId), {
+        const appRestorePayload = {
           softDelete: deleteField(),
           updatedAt: serverTimestamp(),
-        });
-        batch.update(doc(db, 'applicationTracking', trackingKey), {
-          isTrashed: false,
-          updatedAt: serverTimestamp(),
-        });
-        await batch.commit();
+        };
+        const hasTrackingDoc = await trackingDocExists(trackingKey);
+        if (hasTrackingDoc) {
+          const batch = writeBatch(db);
+          batch.update(doc(db, 'applications', params.item.recordId), appRestorePayload);
+          batch.update(doc(db, 'applicationTracking', trackingKey), {
+            isTrashed: false,
+            updatedAt: serverTimestamp(),
+          });
+          try {
+            await batch.commit();
+          } catch (batchErr) {
+            if (isFirestoreNotFoundError(batchErr)) {
+              await updateDoc(doc(db, 'applications', params.item.recordId), appRestorePayload);
+            } else {
+              throw batchErr;
+            }
+          }
+        } else {
+          await updateDoc(doc(db, 'applications', params.item.recordId), appRestorePayload);
+        }
       }
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `applications/${params.item.recordId}`);
@@ -2173,10 +2349,13 @@ export async function purgeAdminTrashItem(params: {
       if (appSnap.exists()) {
         const raw = appSnap.data() as FirestoreApplicationDoc;
         const trackingKey = raw.trackingKey || computeTrackingKey(raw.referenceId, raw.phoneNumber);
+        const hasTrackingDoc = await trackingDocExists(trackingKey);
         const batch = writeBatch(db);
         batch.delete(doc(db, 'applications', params.item.recordId, 'attachments', 'passport'));
         batch.delete(doc(db, 'applications', params.item.recordId, 'attachments', 'personal_photo'));
-        batch.delete(doc(db, 'applicationTracking', trackingKey));
+        if (hasTrackingDoc) {
+          batch.delete(doc(db, 'applicationTracking', trackingKey));
+        }
         batch.delete(doc(db, 'applications', params.item.recordId));
         await batch.commit();
       }
@@ -2222,6 +2401,118 @@ export async function purgeAdminTrashItem(params: {
   }
 }
 
+export async function deleteApplicationPermanently(params: {
+  record: AdminApplicationRecord;
+  idToken: string | null;
+  actorEmail: string;
+  actorRoleAr: string;
+}): Promise<void> {
+  if (!params.idToken) {
+    throw new Error('يرجى تسجيل الدخول بحساب المدير العام.');
+  }
+  const { record } = params;
+  if (record.payment?.status === 'confirmed') {
+    throw new Error('لا يُسمح بالحذف النهائي لطلب يحمل سداداً مؤكداً حفاظاً على سلامة السجلات المالية.');
+  }
+  if (record.status === ApplicationRecordStatus.VISA_ISSUED) {
+    throw new Error('لا يُسمح بالحذف النهائي لطلب صدرت تأشيرته حفاظاً على الأرشيف التشغيلي.');
+  }
+
+  if (record.source === 'cloud_firestore') {
+    try {
+      const appSnap = await getDoc(doc(db, 'applications', record.id));
+      if (appSnap.exists()) {
+        const raw = appSnap.data() as FirestoreApplicationDoc;
+        const trackingKey = raw.trackingKey || computeTrackingKey(raw.referenceId, raw.phoneNumber);
+        const hasTrackingDoc = await trackingDocExists(trackingKey);
+        const batch = writeBatch(db);
+        batch.delete(doc(db, 'applications', record.id, 'attachments', 'passport'));
+        batch.delete(doc(db, 'applications', record.id, 'attachments', 'personal_photo'));
+        if (hasTrackingDoc) {
+          batch.delete(doc(db, 'applicationTracking', trackingKey));
+        }
+        batch.delete(doc(db, 'applications', record.id));
+        await batch.commit();
+      }
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `applications/${record.id}`);
+    }
+  }
+
+  // Attempt mirror cleanup on local server (if the record also exists there)
+  if (record.source !== 'cloud_firestore') {
+    await fetch('/api/admin/trash/soft-delete', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${params.idToken}`,
+      },
+      body: JSON.stringify({
+        recordType: 'application',
+        recordId: record.id,
+        reason: 'حذف نهائي مباشر من المدير العام',
+      }),
+    }).catch(() => undefined);
+  }
+
+  const purgeResponse = await fetch(
+    `/api/admin/trash/application/${encodeURIComponent(record.id)}/purge`,
+    {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${params.idToken}`,
+      },
+      body: JSON.stringify({ confirmPermanent: true }),
+    }
+  );
+
+  if (!purgeResponse.ok && !(purgeResponse.status === 404 && record.source === 'cloud_firestore')) {
+    const body = (await purgeResponse.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error || 'تعذر تنفيذ الحذف النهائي للطلب');
+  }
+
+  await recordAdminAuditEvent(params.idToken, {
+    actionType: 'permanent_purge',
+    targetType: 'application',
+    targetId: record.id,
+    referenceId: record.referenceId,
+    summaryAr: `حذف نهائي مباشر للطلب ${record.referenceId}`,
+    actorEmail: params.actorEmail,
+    actorRoleAr: params.actorRoleAr,
+  });
+}
+
+async function trackingDocExists(trackingKey: string): Promise<boolean> {
+  if (!trackingKey || !/^trk_[a-f0-9]{64}$/.test(trackingKey)) {
+    return false;
+  }
+  try {
+    const snap = await getDoc(doc(db, 'applicationTracking', trackingKey));
+    return snap.exists();
+  } catch {
+    return false;
+  }
+}
+
+function isFirestoreNotFoundError(err: unknown): boolean {
+  const code = (err as { code?: unknown } | null)?.code;
+  const message = err instanceof Error ? err.message : String(err || '');
+  return (
+    code === 'not-found' ||
+    code === 'firestore/not-found' ||
+    /no document to update/i.test(message)
+  );
+}
+
+export interface BulkApplicationsResult {
+  updatedCount: number;
+  skippedCount: number;
+  failedCount: number;
+  updatedIds: string[];
+  firstErrorMessage?: string;
+}
+
 export async function bulkUpdateAdminApplications(params: {
   records: AdminApplicationRecord[];
   action: 'status_update' | 'soft_delete';
@@ -2232,129 +2523,227 @@ export async function bulkUpdateAdminApplications(params: {
   actorRoleAr?: string;
   isSuperAdmin?: boolean;
   idToken: string | null;
-}): Promise<{ updatedCount: number; skippedCount: number }> {
+}): Promise<BulkApplicationsResult> {
   if (!params.idToken) {
     throw new Error('يرجى تسجيل الدخول بحساب الإدارة المعتمد.');
   }
 
   const cleanReason = (params.reason || '').trim().slice(0, 300);
+  if (params.action === 'soft_delete' && cleanReason.length < 4) {
+    throw new Error('يرجى كتابة سبب واضح لا يقل عن 4 أحرف قبل النقل لسلة المحذوفات.');
+  }
+
   const nowIso = new Date().toISOString();
   const cloudRecords = params.records.filter((r) => r.source === 'cloud_firestore');
-  let cloudUpdated = 0;
+  const localRecords = params.records.filter((r) => r.source !== 'cloud_firestore');
+  const updatedIds: string[] = [];
   let cloudSkipped = 0;
+  let cloudFailed = 0;
+  let firstErrorMessage: string | undefined;
 
-  if (cloudRecords.length > 0) {
-    const batch = writeBatch(db);
-    let batchWrites = 0;
-
-    for (const rec of cloudRecords) {
-      if (params.action === 'status_update' && params.status) {
-        if (
-          (rec.status === ApplicationRecordStatus.VISA_ISSUED ||
-            rec.status === ApplicationRecordStatus.REJECTED) &&
-          !params.isSuperAdmin
-        ) {
-          cloudSkipped += 1;
-          continue;
+  for (const rec of cloudRecords) {
+    if (params.action === 'status_update' && params.status) {
+      if (
+        (rec.status === ApplicationRecordStatus.VISA_ISSUED ||
+          rec.status === ApplicationRecordStatus.REJECTED) &&
+        !params.isSuperAdmin
+      ) {
+        cloudSkipped += 1;
+        continue;
+      }
+      const trackingKey =
+        rec.trackingKey || computeTrackingKey(rec.referenceId, rec.phoneNumber);
+      const entry: ApplicationHistoryEntry = {
+        id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        timestampIso: nowIso,
+        actorEmail: (params.actorEmail || BOOTSTRAPPED_SUPER_ADMIN_EMAIL).slice(0, 120),
+        actorRoleAr: (params.actorRoleAr || 'فريق الإدارة').slice(0, 60),
+        actionType: 'status_change',
+        summaryAr: `تحديث جماعي للحالة إلى «${getApplicationStatusLabel(params.status)}»`,
+        ...(cleanReason ? { note: cleanReason } : {}),
+      };
+      const nextHistory = sanitizeHistoryEntries([entry, ...(rec.statusHistory || [])]);
+      const appPayload = {
+        status: params.status,
+        statusHistory: nextHistory,
+        updatedAt: serverTimestamp(),
+      };
+      try {
+        const hasTrackingDoc = await trackingDocExists(trackingKey);
+        if (hasTrackingDoc) {
+          const batch = writeBatch(db);
+          batch.update(doc(db, 'applications', rec.id), appPayload);
+          batch.update(doc(db, 'applicationTracking', trackingKey), {
+            status: params.status,
+            updatedAt: serverTimestamp(),
+          });
+          try {
+            await batch.commit();
+          } catch (batchErr) {
+            if (isFirestoreNotFoundError(batchErr)) {
+              await updateDoc(doc(db, 'applications', rec.id), appPayload);
+            } else {
+              throw batchErr;
+            }
+          }
+        } else {
+          await updateDoc(doc(db, 'applications', rec.id), appPayload);
         }
-        const trackingKey =
-          rec.trackingKey || computeTrackingKey(rec.referenceId, rec.phoneNumber);
-        const entry: ApplicationHistoryEntry = {
-          id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          timestampIso: nowIso,
-          actorEmail: (params.actorEmail || BOOTSTRAPPED_SUPER_ADMIN_EMAIL).slice(0, 120),
-          actorRoleAr: (params.actorRoleAr || 'فريق الإدارة').slice(0, 60),
-          actionType: 'status_change',
-          summaryAr: `تحديث جماعي للحالة إلى «${getApplicationStatusLabel(params.status)}»`,
-          ...(cleanReason ? { note: cleanReason } : {}),
-        };
-        const nextHistory = sanitizeHistoryEntries([entry, ...(rec.statusHistory || [])]);
-        batch.update(doc(db, 'applications', rec.id), {
-          status: params.status,
-          statusHistory: nextHistory,
-          updatedAt: serverTimestamp(),
-        });
-        batch.update(doc(db, 'applicationTracking', trackingKey), {
-          status: params.status,
-          updatedAt: serverTimestamp(),
-        });
-        cloudUpdated += 1;
-        batchWrites += 1;
-      } else if (params.action === 'soft_delete') {
-        if (
-          (rec.status === ApplicationRecordStatus.VISA_ISSUED ||
-            rec.payment?.status === 'confirmed') &&
-          !params.isSuperAdmin
-        ) {
-          cloudSkipped += 1;
-          continue;
+        updatedIds.push(rec.id);
+      } catch (err) {
+        cloudFailed += 1;
+        if (!firstErrorMessage) {
+          firstErrorMessage = formatUserFacingErrorAr(
+            err,
+            'تعذر تحديث حالة أحد الطلبات في قاعدة البيانات السحابية.'
+          );
         }
-        const trackingKey =
-          rec.trackingKey || computeTrackingKey(rec.referenceId, rec.phoneNumber);
-        const sdMeta: SoftDeleteMetadata = {
-          deletedAtIso: nowIso.slice(0, 35),
-          deletedByEmail: (params.actorEmail || BOOTSTRAPPED_SUPER_ADMIN_EMAIL).slice(0, 160),
-          deletedByRole: (params.actorRole || AdminRole.SUPER_ADMIN).slice(0, 40),
-          deleteReason: cleanReason,
-          originalStatus: rec.status,
-        };
-        const entry: ApplicationHistoryEntry = {
-          id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          timestampIso: nowIso,
-          actorEmail: (params.actorEmail || BOOTSTRAPPED_SUPER_ADMIN_EMAIL).slice(0, 120),
-          actorRoleAr: (params.actorRoleAr || 'فريق الإدارة').slice(0, 60),
-          actionType: 'soft_delete',
-          summaryAr: 'نقل جماعي إلى سلة المحذوفات',
-          note: cleanReason,
-        };
-        const nextHistory = sanitizeHistoryEntries([entry, ...(rec.statusHistory || [])]);
-        batch.update(doc(db, 'applications', rec.id), {
-          softDelete: sdMeta,
-          statusHistory: nextHistory,
-          updatedAt: serverTimestamp(),
-        });
-        batch.update(doc(db, 'applicationTracking', trackingKey), {
-          isTrashed: true,
-          updatedAt: serverTimestamp(),
-        });
-        cloudUpdated += 1;
-        batchWrites += 1;
+        console.error(`Bulk status update failed for ${rec.id}:`, err);
+      }
+    } else if (params.action === 'soft_delete') {
+      if (
+        (rec.status === ApplicationRecordStatus.VISA_ISSUED ||
+          rec.payment?.status === 'confirmed') &&
+        !params.isSuperAdmin
+      ) {
+        cloudSkipped += 1;
+        continue;
+      }
+      const trackingKey =
+        rec.trackingKey || computeTrackingKey(rec.referenceId, rec.phoneNumber);
+      const sdMeta: SoftDeleteMetadata = {
+        deletedAtIso: nowIso.slice(0, 35),
+        deletedByEmail: (params.actorEmail || BOOTSTRAPPED_SUPER_ADMIN_EMAIL).slice(0, 160),
+        deletedByRole: (params.actorRole || AdminRole.SUPER_ADMIN).slice(0, 40),
+        deleteReason: cleanReason,
+        originalStatus: rec.status,
+      };
+      const entry: ApplicationHistoryEntry = {
+        id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        timestampIso: nowIso,
+        actorEmail: (params.actorEmail || BOOTSTRAPPED_SUPER_ADMIN_EMAIL).slice(0, 120),
+        actorRoleAr: (params.actorRoleAr || 'فريق الإدارة').slice(0, 60),
+        actionType: 'soft_delete',
+        summaryAr: 'نقل جماعي إلى سلة المحذوفات',
+        note: cleanReason,
+      };
+      const nextHistory = sanitizeHistoryEntries([entry, ...(rec.statusHistory || [])]);
+      const appPayload = {
+        softDelete: sdMeta,
+        statusHistory: nextHistory,
+        updatedAt: serverTimestamp(),
+      };
+      try {
+        const hasTrackingDoc = await trackingDocExists(trackingKey);
+        if (hasTrackingDoc) {
+          const batch = writeBatch(db);
+          batch.update(doc(db, 'applications', rec.id), appPayload);
+          batch.update(doc(db, 'applicationTracking', trackingKey), {
+            isTrashed: true,
+            updatedAt: serverTimestamp(),
+          });
+          try {
+            await batch.commit();
+          } catch (batchErr) {
+            if (isFirestoreNotFoundError(batchErr)) {
+              await updateDoc(doc(db, 'applications', rec.id), appPayload);
+            } else {
+              throw batchErr;
+            }
+          }
+        } else {
+          await updateDoc(doc(db, 'applications', rec.id), appPayload);
+        }
+        updatedIds.push(rec.id);
+      } catch (err) {
+        cloudFailed += 1;
+        const errCode = (err as { code?: unknown } | null)?.code;
+        if (!firstErrorMessage) {
+          firstErrorMessage = formatUserFacingErrorAr(
+            err,
+            'تعذر نقل أحد الطلبات إلى سلة المحذوفات في قاعدة البيانات السحابية.'
+          );
+        }
+        console.error(
+          `Bulk soft delete failed for ${rec.id} (code=${String(errCode || 'unknown')}):`,
+          err
+        );
       }
     }
+  }
 
-    if (batchWrites > 0) {
-      await batch.commit();
+  let serverUpdated = 0;
+  let serverSkipped = 0;
+  const localIds = localRecords.map((r) => r.id);
+  if (localIds.length > 0) {
+    try {
+      const response = await fetch('/api/admin/applications/bulk', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${params.idToken}`,
+        },
+        body: JSON.stringify({
+          ids: localIds,
+          action: params.action,
+          ...(params.status ? { status: params.status } : {}),
+          ...(cleanReason ? { reason: cleanReason } : {}),
+        }),
+      });
+      const body = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        updatedCount?: number;
+        skippedCount?: number;
+        error?: string;
+      };
+      if (response.ok && body.ok) {
+        serverUpdated = body.updatedCount ?? 0;
+        serverSkipped = body.skippedCount ?? 0;
+        if (serverUpdated > 0) {
+          for (const rec of localRecords) {
+            if (!updatedIds.includes(rec.id)) {
+              updatedIds.push(rec.id);
+            }
+          }
+        }
+      } else if (updatedIds.length === 0) {
+        firstErrorMessage =
+          firstErrorMessage || body.error || 'تعذر تنفيذ الإجراء الجماعي على الخادم';
+      }
+    } catch (syncErr) {
+      if (updatedIds.length === 0) {
+        firstErrorMessage =
+          firstErrorMessage ||
+          formatUserFacingErrorAr(syncErr, 'تعذر تنفيذ الإجراء الجماعي على الخادم');
+      }
     }
   }
 
-  const ids = params.records.map((r) => r.id);
-  const response = await fetch('/api/admin/applications/bulk', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${params.idToken}`,
-    },
-    body: JSON.stringify({
-      ids,
-      action: params.action,
-      ...(params.status ? { status: params.status } : {}),
-      ...(cleanReason ? { reason: cleanReason } : {}),
-    }),
-  });
-  const body = (await response.json()) as {
-    ok?: boolean;
-    updatedCount?: number;
-    skippedCount?: number;
-    error?: string;
-  };
-  if (!response.ok || !body.ok) {
-    if (cloudUpdated === 0) {
-      throw new Error(body.error || 'تعذر تنفيذ الإجراء الجماعي على الخادم');
-    }
+  const cloudUpdatedCount = updatedIds.filter((id) =>
+    cloudRecords.some((rec) => rec.id === id)
+  ).length;
+  if (cloudUpdatedCount > 0) {
+    await recordAdminAuditEvent(params.idToken, {
+      actionType: 'bulk_action',
+      targetType: 'application',
+      targetId: `bulk_${params.records.length}`,
+      summaryAr:
+        params.action === 'status_update' && params.status
+          ? `تحديث جماعي لحالة ${cloudUpdatedCount} طلب إلى «${getApplicationStatusLabel(params.status)}»`
+          : `نقل جماعي لـ ${cloudUpdatedCount} طلب إلى سلة المحذوفات`,
+      ...(cleanReason ? { note: cleanReason } : {}),
+      actorEmail: params.actorEmail,
+      actorRole: params.actorRole,
+      actorRoleAr: params.actorRoleAr,
+    });
   }
+
   return {
-    updatedCount: Math.max(cloudUpdated, body.updatedCount ?? 0),
-    skippedCount: Math.max(cloudSkipped, body.skippedCount ?? 0),
+    updatedCount: Math.max(updatedIds.length, cloudUpdatedCount + serverUpdated),
+    skippedCount: cloudSkipped + serverSkipped,
+    failedCount: cloudFailed,
+    updatedIds,
+    ...(firstErrorMessage ? { firstErrorMessage } : {}),
   };
 }
 

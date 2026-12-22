@@ -126,6 +126,8 @@ export type ServerPermissionKey =
   | 'manageCustomers'
   | 'managePayments'
   | 'manageUsersAndRoles'
+  | 'deleteOrders'
+  | 'deleteCustomers'
   | 'softDeleteRecords'
   | 'restoreTrash'
   | 'permanentPurge'
@@ -144,6 +146,8 @@ export const SERVER_ROLE_PERMISSIONS_MATRIX: Record<
     manageCustomers: true,
     managePayments: true,
     manageUsersAndRoles: true,
+    deleteOrders: true,
+    deleteCustomers: true,
     softDeleteRecords: true,
     restoreTrash: true,
     permanentPurge: true,
@@ -158,6 +162,8 @@ export const SERVER_ROLE_PERMISSIONS_MATRIX: Record<
     manageCustomers: true,
     managePayments: true,
     manageUsersAndRoles: false,
+    deleteOrders: true,
+    deleteCustomers: true,
     softDeleteRecords: true,
     restoreTrash: true,
     permanentPurge: false,
@@ -172,6 +178,8 @@ export const SERVER_ROLE_PERMISSIONS_MATRIX: Record<
     manageCustomers: false,
     managePayments: false,
     manageUsersAndRoles: false,
+    deleteOrders: false,
+    deleteCustomers: false,
     softDeleteRecords: false,
     restoreTrash: false,
     permanentPurge: false,
@@ -186,6 +194,8 @@ export const SERVER_ROLE_PERMISSIONS_MATRIX: Record<
     manageCustomers: true,
     managePayments: false,
     manageUsersAndRoles: false,
+    deleteOrders: false,
+    deleteCustomers: false,
     softDeleteRecords: false,
     restoreTrash: false,
     permanentPurge: false,

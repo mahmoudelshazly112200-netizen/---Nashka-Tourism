@@ -21,8 +21,8 @@ interface TrashTabProps {
   canRestoreTrash: boolean;
   canPermanentPurge: boolean;
   onRefresh: () => void;
-  onRestoreItem: (item: AdminTrashItem) => Promise<boolean>;
-  onPurgeItem: (item: AdminTrashItem) => Promise<boolean>;
+  onRestoreItem: (item: AdminTrashItem) => Promise<boolean | { ok: boolean; errorMessage?: string }>;
+  onPurgeItem: (item: AdminTrashItem) => Promise<boolean | { ok: boolean; errorMessage?: string }>;
 }
 
 type TrashTypeFilter = 'all' | TrashRecordType;
@@ -58,7 +58,9 @@ export function TrashTab({
   const [typeFilter, setTypeFilter] = useState<TrashTypeFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [restoreTarget, setRestoreTarget] = useState<AdminTrashItem | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
   const [purgeTarget, setPurgeTarget] = useState<AdminTrashItem | null>(null);
+  const [purgeError, setPurgeError] = useState<string | null>(null);
   const [isMutating, setIsMutating] = useState(false);
 
   const filteredItems = useMemo(() => {
@@ -152,7 +154,10 @@ export function TrashTab({
                 variant="secondary"
                 size="sm"
                 leadingIcon={RotateCcw}
-                onClick={() => setRestoreTarget(row)}
+                onClick={() => {
+                  setRestoreError(null);
+                  setRestoreTarget(row);
+                }}
               >
                 <span>استعادة</span>
               </AdminButton>
@@ -170,7 +175,10 @@ export function TrashTab({
                     destructive: true,
                     disabled: !row.canPurge,
                     onSelect: () => {
-                      if (row.canPurge) setPurgeTarget(row);
+                      if (row.canPurge) {
+                        setPurgeError(null);
+                        setPurgeTarget(row);
+                      }
                     },
                   },
                 ]}
@@ -186,14 +194,22 @@ export function TrashTab({
   const handleConfirmRestore = async () => {
     if (!restoreTarget) return;
     setIsMutating(true);
+    setRestoreError(null);
     try {
-      const ok = await onRestoreItem(restoreTarget);
+      const result = await onRestoreItem(restoreTarget);
+      const ok = typeof result === 'boolean' ? result : result.ok;
       if (ok) {
         notify({
           type: 'success',
           title: `تمت استعادة «${restoreTarget.displayName}» بنجاح`,
         });
         setRestoreTarget(null);
+        setRestoreError(null);
+      } else {
+        setRestoreError(
+          (typeof result === 'object' && result.errorMessage) ||
+            'تعذر استعادة السجل من سلة المحذوفات'
+        );
       }
     } finally {
       setIsMutating(false);
@@ -203,14 +219,22 @@ export function TrashTab({
   const handleConfirmPurge = async () => {
     if (!purgeTarget) return;
     setIsMutating(true);
+    setPurgeError(null);
     try {
-      const ok = await onPurgeItem(purgeTarget);
+      const result = await onPurgeItem(purgeTarget);
+      const ok = typeof result === 'boolean' ? result : result.ok;
       if (ok) {
         notify({
           type: 'success',
           title: `تم الحذف النهائي للسجل «${purgeTarget.displayName}»`,
         });
         setPurgeTarget(null);
+        setPurgeError(null);
+      } else {
+        setPurgeError(
+          (typeof result === 'object' && result.errorMessage) ||
+            'تعذر تنفيذ الحذف النهائي للسجل'
+        );
       }
     } finally {
       setIsMutating(false);
@@ -354,8 +378,14 @@ export function TrashTab({
         confirmLabel="تأكيد الاستعادة"
         tone="primary"
         loading={isMutating}
+        errorMessage={restoreError}
         onConfirm={() => void handleConfirmRestore()}
-        onCancel={() => !isMutating && setRestoreTarget(null)}
+        onCancel={() => {
+          if (!isMutating) {
+            setRestoreTarget(null);
+            setRestoreError(null);
+          }
+        }}
       />
 
       {/* Permanent Purge Confirmation Dialog (Super Admin Only + Phrase Guard) */}
@@ -375,8 +405,14 @@ export function TrashTab({
         confirmPhrase="حذف نهائي"
         confirmPhraseLabel="اكتب عبارة «حذف نهائي» للتأكيد الدائم:"
         loading={isMutating}
+        errorMessage={purgeError}
         onConfirm={() => void handleConfirmPurge()}
-        onCancel={() => !isMutating && setPurgeTarget(null)}
+        onCancel={() => {
+          if (!isMutating) {
+            setPurgeTarget(null);
+            setPurgeError(null);
+          }
+        }}
       />
     </div>
   );

@@ -95,6 +95,10 @@ export function PricingSection() {
               <span>{PRICING_SECTION_CONTENT.priceNote}</span>
             </p>
 
+            <p data-testid="pricing-exclusions" className="nk-pricing-scope m-0 max-w-[32ch] text-sm leading-relaxed">
+              <span>{PRICING_SECTION_CONTENT.excludedNote}</span>
+            </p>
+
             <Link
               to="/apply"
               data-testid="pricing-apply-cta"

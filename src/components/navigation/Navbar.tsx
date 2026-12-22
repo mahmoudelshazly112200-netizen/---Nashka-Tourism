@@ -37,6 +37,7 @@ export function Navbar({
   const [activeSectionId, setActiveSectionId] = useState<string>('');
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  const drawerContentRef = useRef<HTMLElement>(null);
   const progressRailRef = useRef<HTMLSpanElement>(null);
   const arrivalTimerRef = useRef<number | null>(null);
   const arrivalTargetRef = useRef<HTMLElement | null>(null);
@@ -48,6 +49,15 @@ export function Navbar({
   const isHeroPage = isHomeRoute || hasDarkHero;
   const isHeroOverlay = hasDarkHero && !isScrolled;
   const isDarkNavbar = isHeroOverlay;
+  const showApplyCta = !location.pathname.startsWith('/apply') && !onHeaderCtaClick && !headerCtaHref && headerCtaTo === '/track';
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1200px)');
+    const closeAtDesktop = () => { if (desktop.matches) setMobileMenuOpen(false); };
+    closeAtDesktop();
+    desktop.addEventListener('change', closeAtDesktop);
+    return () => desktop.removeEventListener('change', closeAtDesktop);
+  }, []);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -163,7 +173,7 @@ export function Navbar({
     if (!mobileMenuOpen) {
       if (wasMenuOpenRef.current) {
         wasMenuOpenRef.current = false;
-        menuToggleRef.current?.focus();
+        if (menuToggleRef.current?.getClientRects().length) menuToggleRef.current.focus();
       }
       return;
     }
@@ -171,7 +181,22 @@ export function Navbar({
     wasMenuOpenRef.current = true;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         setMobileMenuOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = Array.from(drawerContentRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])') ?? []).filter((el) => el.getClientRects().length > 0);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !drawerContentRef.current?.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !drawerContentRef.current?.contains(active))) {
+        event.preventDefault();
+        first.focus();
       }
     };
 
@@ -209,7 +234,7 @@ export function Navbar({
     const element = document.getElementById(targetId);
     if (element) {
       setActiveSectionId(targetId);
-      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      element.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
       window.history.replaceState(null, '', `${location.pathname}#${targetId}`);
 
       if (arrivalTargetRef.current && arrivalTargetRef.current !== element) {
@@ -233,10 +258,10 @@ export function Navbar({
   };
 
   const desktopCtaClass = [
-    'nk-btn nk-btn--md px-[20px] lg:px-[24px] py-[6px]',
-    isDarkNavbar
-      ? 'nk-btn--premium focus-visible:outline-[var(--color-white)]'
-      : 'nk-btn--primary',
+    'nk-btn nk-btn--md !min-h-[48px] px-[16px] min-[1440px]:px-[20px] whitespace-nowrap motion-reduce:transition-none',
+    showApplyCta
+      ? (isDarkNavbar ? 'border border-white/50 text-white hover:bg-white/15 focus-visible:outline-white' : 'nk-btn--secondary')
+      : (isDarkNavbar ? 'nk-btn--premium focus-visible:outline-[var(--color-white)]' : 'nk-btn--primary'),
   ].join(' ');
 
   return (
@@ -245,7 +270,7 @@ export function Navbar({
         dir="rtl"
         className={[
           hasDarkHero || fixedHeader ? 'fixed top-0 inset-x-0' : 'sticky top-0',
-          'z-[var(--comp-header-z)] w-full h-[var(--comp-header-height)] font-cairo transition-[background-color,border-color,box-shadow] duration-[var(--motion-duration-base)]',
+          'z-[var(--comp-header-z)] w-full h-[var(--comp-header-height)] font-cairo transition-[background-color,border-color,box-shadow] duration-[var(--motion-duration-base)] motion-reduce:transition-none',
           isHeroOverlay
             ? 'bg-transparent text-[var(--color-white)] border-b border-transparent'
             : [
@@ -254,23 +279,24 @@ export function Navbar({
               ].join(' '),
         ].join(' ')}
       >
-        <div className="nashka-container h-full py-[4px] flex items-center justify-between gap-[8px] sm:gap-[12px] md:gap-[20px] lg:gap-[28px]">
-          {/* Zone 1 (Right in RTL): Official Brand Wordmark */}
+        <div dir="ltr" className="mx-auto grid h-full w-full max-w-[1440px] grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-[16px] min-[375px]:px-[20px] min-[480px]:px-[24px] min-[768px]:px-[32px] min-[1200px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] min-[1200px]:gap-4 min-[1200px]:px-[40px] min-[1440px]:gap-6 min-[1440px]:px-[48px]">
+          {/* Left: official brand wordmark. Only the layout direction is LTR. */}
           <Link
             to="/"
             aria-label="نشكا للسياحة — الصفحة الرئيسية"
-            className="inline-flex items-center min-h-[var(--btn-h-sm)] shrink-0 rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--comp-header-underline)]"
+            className="inline-flex items-center justify-self-start min-h-[48px] shrink-0 rounded-[var(--radius-sm)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--comp-header-underline)]"
           >
             <NashkaLogo
               variant={isDarkNavbar ? 'dark' : 'light'}
-              imgClassName="h-[32px] md:h-[36px] lg:h-[42px] w-auto"
+              imgClassName="h-auto w-[108px] min-[375px]:w-[120px] min-[480px]:w-[130px] min-[768px]:w-[140px] min-[1024px]:w-[144px] min-[1200px]:w-[150px] min-[1440px]:w-[156px]"
             />
           </Link>
 
-          {/* Zone 2 (Center on Tablet & Desktop): Clean Single-Line Navigation */}
+          {/* Desktop navigation is centered independently of the side zones. */}
           <nav
+            dir="rtl"
             aria-label="التنقل الرئيسي"
-            className="hidden md:flex items-center justify-center gap-[18px] lg:gap-[32px] h-full"
+            className="hidden min-[1200px]:flex items-center justify-center gap-[18px] min-[1440px]:gap-[26px] h-full min-w-0"
           >
             {navLinks.map((item) => {
               const isHashLink = item.href.includes('#');
@@ -339,8 +365,9 @@ export function Navbar({
             })}
           </nav>
 
-          {/* Zone 3 (Left in RTL): Single Primary Header Action */}
-          <div className="hidden md:flex items-center shrink-0">
+          {/* Right: track (desktop), apply (tablet/desktop), and drawer (mobile/tablet). */}
+          <div className="flex items-center justify-self-end gap-2 min-[1200px]:gap-3">
+          <div dir="rtl" className={showApplyCta ? "hidden min-[1200px]:flex items-center shrink-0" : "hidden min-[768px]:flex items-center shrink-0"}>
             {onHeaderCtaClick ? (
               <button
                 type="button"
@@ -377,8 +404,24 @@ export function Navbar({
             )}
           </div>
 
-          {/* Mobile (< 768px) Clean Balanced Menu Toggle (Track Order lives inside the drawer) */}
-          <div className="md:hidden flex items-center shrink-0">
+          {showApplyCta && (
+            <Link
+              dir="rtl"
+              to="/apply"
+              onClick={() => trackCtaClick({
+                button_name: 'header_apply',
+                button_location: 'navbar',
+                section_name: 'header',
+                event_source: 'navbar',
+                target_path: '/apply',
+              })}
+              className="nk-btn nk-btn--primary nk-btn--md !hidden min-[768px]:!inline-flex !min-h-[48px] px-[18px] whitespace-nowrap motion-reduce:transition-none"
+            >
+              قدّم الآن
+            </Link>
+          )}
+          {/* Compact navigation for all screens below 1200px. */}
+          <div className="min-[1200px]:hidden flex items-center shrink-0">
             <button
               ref={menuToggleRef}
               type="button"
@@ -387,7 +430,7 @@ export function Navbar({
               aria-controls="mobile-navigation-drawer"
               aria-label={mobileMenuOpen ? 'إغلاق القائمة الجانبية' : 'فتح القائمة الجانبية'}
               className={[
-                'w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-[var(--comp-btn-radius)] flex items-center justify-center transition-colors duration-[var(--motion-duration-base)] cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2',
+                'w-[48px] h-[48px] min-w-[48px] min-h-[48px] rounded-[var(--comp-btn-radius)] flex items-center justify-center transition-colors duration-[var(--motion-duration-base)] motion-reduce:transition-none cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2',
                 isDarkNavbar
                   ? 'border border-white/25 bg-white/10 text-[var(--color-white)] hover:bg-white/15 focus-visible:outline-[var(--color-gold)]'
                   : 'border border-[var(--color-border-hairline)] bg-[var(--color-surface-canvas)] text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)] focus-visible:outline-[var(--color-primary)]',
@@ -399,6 +442,7 @@ export function Navbar({
                 <NavMenuDuotoneIcon className="w-[20px] h-[20px]" aria-hidden="true" />
               )}
             </button>
+          </div>
           </div>
         </div>
         {isHeroPage && (
@@ -418,21 +462,22 @@ export function Navbar({
       {mobileMenuOpen && (
         <div
           dir="rtl"
-          className="md:hidden fixed inset-0 z-[var(--comp-drawer-z)] font-cairo"
+          className="min-[1200px]:hidden fixed inset-0 z-[var(--comp-drawer-z)] font-cairo"
           role="dialog"
           aria-modal="true"
           aria-label="قائمة التنقل"
         >
           <div
-            className="nashka-fade-in fixed inset-0 z-[var(--z-drawer-backdrop)] bg-[var(--color-primary-dark)]/35 backdrop-blur-[2px]"
+            className="nashka-fade-in motion-reduce:animate-none fixed inset-0 z-[var(--z-drawer-backdrop)] bg-[var(--color-primary-dark)]/35 backdrop-blur-[2px]"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
 
           <nav
+            ref={drawerContentRef}
             id="mobile-navigation-drawer"
             aria-label="قائمة الجوال الجانبية"
-            className="nashka-drawer-slide nashka-drawer-surface fixed inset-y-0 right-0 z-[var(--comp-drawer-z)] w-[min(84vw,320px)] flex flex-col justify-between p-[var(--space-5)] overflow-y-auto"
+            className="nashka-drawer-slide nashka-drawer-surface fixed inset-y-0 right-0 z-[var(--comp-drawer-z)] w-[min(90vw,360px)] min-[768px]:w-[min(85vw,420px)] flex flex-col justify-between p-[var(--space-5)] overflow-y-auto overscroll-contain motion-reduce:animate-none"
           >
             <div>
               {/* Drawer Header */}
@@ -443,7 +488,7 @@ export function Navbar({
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="إغلاق القائمة"
-                  className="w-[44px] h-[44px] min-w-[44px] min-h-[44px] rounded-[var(--radius-control)] border border-[var(--color-border-hairline)] text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)] flex items-center justify-center cursor-pointer transition-colors duration-[var(--motion-duration-base)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+                  className="w-[48px] h-[48px] min-w-[48px] min-h-[48px] rounded-[var(--radius-control)] border border-[var(--color-border-hairline)] text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)] flex items-center justify-center cursor-pointer transition-colors duration-[var(--motion-duration-base)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
                 >
                   <NavCloseDuotoneIcon className="w-[20px] h-[20px]" aria-hidden="true" />
                 </button>
@@ -459,7 +504,7 @@ export function Navbar({
                     : location.pathname === item.href;
 
                   const mobileLinkClass = [
-                    'flex items-center min-h-[46px] px-3 rounded-[var(--radius-control)] type-nav transition-colors duration-[var(--motion-duration-base)]',
+                    'flex items-center min-h-[48px] px-3 rounded-[var(--radius-control)] type-nav transition-colors duration-[var(--motion-duration-base)]',
                     isActive
                       ? '!font-bold text-[var(--color-primary)] bg-[var(--color-surface-subtle)]'
                       : 'text-[var(--color-text-primary)] hover:text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)]',
@@ -502,7 +547,7 @@ export function Navbar({
                     <Link
                       to="/saudi-electronic-tourist-visa"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center min-h-[44px] px-3 rounded-[var(--radius-control)] type-nav text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)] transition-colors duration-[var(--motion-duration-base)]"
+                      className="flex items-center min-h-[48px] px-3 rounded-[var(--radius-control)] type-nav text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)] transition-colors duration-[var(--motion-duration-base)]"
                     >
                       التأشيرة الإلكترونية
                     </Link>
@@ -511,7 +556,7 @@ export function Navbar({
                     <Link
                       to="/umrah-visa"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center min-h-[44px] px-3 rounded-[var(--radius-control)] type-nav text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)] transition-colors duration-[var(--motion-duration-base)]"
+                      className="flex items-center min-h-[48px] px-3 rounded-[var(--radius-control)] type-nav text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] hover:bg-[var(--color-surface-subtle)] transition-colors duration-[var(--motion-duration-base)]"
                     >
                       تأشيرة العمرة
                     </Link>
@@ -522,7 +567,7 @@ export function Navbar({
 
             {/* Bottom Actions */}
             <div className="pt-[16px] mt-[16px] border-t border-[var(--color-border-hairline)] space-y-[12px]">
-              {!location.pathname.startsWith('/apply') && !onHeaderCtaClick && !headerCtaHref && (
+              {showApplyCta && (
                 <Link
                   to="/apply"
                   onClick={() => {
@@ -535,9 +580,9 @@ export function Navbar({
                     });
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full min-h-[46px] rounded-[var(--radius-control)] bg-[var(--comp-btn-gold-bg)] hover:bg-[var(--comp-btn-gold-bg-hover)] text-[var(--comp-btn-gold-text)] type-btn inline-flex items-center justify-center transition-colors duration-[var(--motion-duration-base)]"
+                  className="nk-btn nk-btn--primary nk-btn--md w-full !min-h-[48px] motion-reduce:transition-none"
                 >
-                  قدّم طلبك الآن
+                  قدّم الآن
                 </Link>
               )}
 
@@ -575,7 +620,7 @@ export function Navbar({
                     });
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full min-h-[48px] rounded-[var(--comp-btn-radius)] bg-[var(--comp-btn-primary-bg)] hover:bg-[var(--comp-btn-primary-bg-hover)] text-[var(--comp-btn-primary-text)] type-btn !font-bold inline-flex items-center justify-center transition-colors duration-[var(--motion-duration-base)]"
+                  className={showApplyCta ? "nk-btn nk-btn--secondary nk-btn--md w-full !min-h-[48px] motion-reduce:transition-none" : "nk-btn nk-btn--primary nk-btn--md w-full !min-h-[48px] motion-reduce:transition-none"}
                 >
                   {headerCtaLabel}
                 </Link>
@@ -593,7 +638,7 @@ export function Navbar({
                     event_source: 'mobile_drawer',
                   })
                 }
-                className="nk-btn nk-btn--secondary nk-btn--md w-full !font-semibold"
+                className="nk-btn nk-btn--secondary nk-btn--md w-full !min-h-[48px] !font-semibold motion-reduce:transition-none"
               >
                 <NavWhatsappDuotoneIcon className="nk-btn__icon" aria-hidden="true" />
                 <span>واتساب</span>

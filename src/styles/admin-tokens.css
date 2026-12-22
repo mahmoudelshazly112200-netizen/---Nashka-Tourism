@@ -5,21 +5,21 @@
 
 .nashka-admin-root {
   /* §02 Color System */
-  --admin-primary: #2E2F7F;
-  --admin-primary-hover: #232466;
-  --admin-primary-dark: #1B1C54;
-  --admin-gold: #C9A13B;
-  --admin-gold-text: #947221;
-  --admin-gold-soft: #FBF7EC;
+  --admin-primary: var(--color-primary, #2E2F7F);
+  --admin-primary-hover: var(--color-primary-hover, #232466);
+  --admin-primary-dark: var(--color-primary-dark, #1B1C54);
+  --admin-gold: var(--color-gold, #C9A13B);
+  --admin-gold-text: var(--color-gold-accessible, #947221);
+  --admin-gold-soft: var(--color-gold-soft, #FBF7EC);
 
-  --admin-bg: #F7F8FB;
-  --admin-surface: #FFFFFF;
+  --admin-bg: var(--color-surface-subtle, #F7F8FB);
+  --admin-surface: var(--color-surface-canvas, #FFFFFF);
   --admin-surface-muted: #F8FAFC;
   --admin-surface-subtle: #F1F5F9;
 
-  --admin-text-primary: #161616;
-  --admin-text-secondary: #64748B;
-  --admin-border: #E2E8F0;
+  --admin-text-primary: var(--color-text-primary, #161616);
+  --admin-text-secondary: var(--color-text-secondary, #64748B);
+  --admin-border: var(--color-border-hairline, #E2E8F0);
   --admin-border-strong: #CBD5E1;
 
   --admin-success: #15803D;
@@ -41,7 +41,7 @@
   --admin-neutral-bg: #F1F5F9;
   --admin-neutral-text: #475569;
 
-  --admin-primary-tint: #EEF0FA;
+  --admin-primary-tint: var(--color-primary-soft, #EEF0FA);
   --admin-primary-border: #C7CBEF;
 
   /* §03 Typography System */
@@ -63,13 +63,13 @@
   --admin-sidebar-open: 240px;
   --admin-sidebar-collapsed: 72px;
   --admin-topbar-height: 64px;
-  --admin-radius-card: 12px;
+  --admin-radius-card: var(--radius-card, 12px);
   --admin-radius-btn: 8px;
   --admin-radius-field: 8px;
 
   /* §08 Subtle Elevation */
   --admin-shadow-none: none;
-  --admin-shadow-subtle: 0 1px 2px rgba(22, 22, 22, 0.04);
+  --admin-shadow-subtle: var(--shadow-card, 0 1px 2px rgba(22, 22, 22, 0.04));
   --admin-shadow-popover: 0 10px 28px rgba(15, 23, 42, 0.10);
 
   /* §14 Motion System (150ms–200ms subtle transitions) */
@@ -116,6 +116,19 @@
   outline: none;
   border-color: var(--admin-primary);
   box-shadow: 0 0 0 2px rgba(46, 47, 127, 0.12);
+}
+
+.nashka-admin-root select.admin-field,
+.nashka-admin-root select.admin-select-rtl {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 0.65rem center;
+  background-size: 14px 14px;
+  padding-right: 0.75rem;
+  padding-left: 2.15rem;
+  cursor: pointer;
 }
 
 @media (prefers-reduced-motion: reduce) {

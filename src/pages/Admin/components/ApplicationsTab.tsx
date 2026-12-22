@@ -31,6 +31,7 @@ import {
   formatApplicantsLabel,
   formatEgpAmount,
   formatFileSize,
+  formatOrdersCountLabel,
   getApplicationStatusLabel,
   getBankStatementStatusLabel,
 } from '../../../utils/formatters';
@@ -61,6 +62,19 @@ export interface ActiveCustomerFilter {
   phoneNumber: string;
 }
 
+export interface BulkActionOutcome {
+  ok: boolean;
+  updatedIds: string[];
+  skippedCount: number;
+  failedCount: number;
+  errorMessage?: string;
+}
+
+export interface SingleActionOutcome {
+  ok: boolean;
+  errorMessage?: string;
+}
+
 type OrderDetailSubTab =
   | 'overview'
   | 'applicants'
@@ -84,6 +98,7 @@ interface ApplicationsTabProps {
   canQualifyApplication: boolean;
   canManagePayments: boolean;
   canSoftDeleteRecords: boolean;
+  canPermanentDeleteOrders?: boolean;
   canExportCsv: boolean;
   isSuperAdmin: boolean;
   inlinePreview: ActiveInlinePreview | null;
@@ -124,16 +139,22 @@ interface ApplicationsTabProps {
       retryCapiOnly?: boolean;
     }
   ) => Promise<boolean>;
-  onSoftDeleteApplication: (record: AdminApplicationRecord, reason: string) => Promise<boolean>;
+  onSoftDeleteApplication: (
+    record: AdminApplicationRecord,
+    reason: string
+  ) => Promise<SingleActionOutcome>;
+  onPermanentDeleteApplication?: (
+    record: AdminApplicationRecord
+  ) => Promise<SingleActionOutcome>;
   onBulkStatusUpdate: (
     selectedRecords: AdminApplicationRecord[],
     nextStatus: ApplicationRecordStatus,
     reason?: string
-  ) => Promise<boolean>;
+  ) => Promise<BulkActionOutcome>;
   onBulkSoftDelete: (
     selectedRecords: AdminApplicationRecord[],
     reason: string
-  ) => Promise<boolean>;
+  ) => Promise<BulkActionOutcome>;
   onOpenDocumentPreview: (
     appId: string,
     documentId: string,
@@ -255,6 +276,7 @@ export function ApplicationsTab({
   canQualifyApplication,
   canManagePayments,
   canSoftDeleteRecords,
+  canPermanentDeleteOrders = false,
   canExportCsv,
   isSuperAdmin,
   inlinePreview,
@@ -271,6 +293,7 @@ export function ApplicationsTab({
   onQualifyApplication,
   onConfirmApplicationPayment,
   onSoftDeleteApplication,
+  onPermanentDeleteApplication,
   onBulkStatusUpdate,
   onBulkSoftDelete,
   onOpenDocumentPreview,
@@ -288,11 +311,21 @@ export function ApplicationsTab({
   const [bulkStatusTarget, setBulkStatusTarget] = useState<ApplicationRecordStatus>(
     ApplicationRecordStatus.DOCUMENTS_UNDER_REVIEW
   );
-  const [bulkConfirmMode, setBulkConfirmMode] = useState<'status' | 'soft_delete' | null>(null);
+  const [bulkConfirmState, setBulkConfirmState] = useState<{
+    mode: 'status' | 'soft_delete';
+    records: AdminApplicationRecord[];
+  } | null>(null);
+  const [bulkConfirmError, setBulkConfirmError] = useState<string | null>(null);
   const [isBulkBusy, setIsBulkBusy] = useState(false);
 
   const [trashTargetRecord, setTrashTargetRecord] = useState<AdminApplicationRecord | null>(null);
+  const [singleTrashError, setSingleTrashError] = useState<string | null>(null);
   const [isTrashingSingle, setIsTrashingSingle] = useState(false);
+
+  const [permanentDeleteTarget, setPermanentDeleteTarget] =
+    useState<AdminApplicationRecord | null>(null);
+  const [permanentDeleteError, setPermanentDeleteError] = useState<string | null>(null);
+  const [isDeletingPermanent, setIsDeletingPermanent] = useState(false);
 
   const [detailSubTab, setDetailSubTab] = useState<OrderDetailSubTab>('overview');
   const [draftStatus, setDraftStatus] = useState<ApplicationRecordStatus>(
@@ -444,39 +477,125 @@ export function ApplicationsTab({
     });
   };
 
+  const openSingleTrashDialog = (record: AdminApplicationRecord) => {
+    setSingleTrashError(null);
+    setTrashTargetRecord(record);
+  };
+
+  const openBulkConfirmDialog = (mode: 'status' | 'soft_delete') => {
+    if (selectedRecords.length === 0) return;
+    setBulkConfirmError(null);
+    setBulkConfirmState({ mode, records: [...selectedRecords] });
+  };
+
   const handleConfirmSingleSoftDelete = async (reason: string) => {
     if (!trashTargetRecord) return;
     setIsTrashingSingle(true);
+    setSingleTrashError(null);
     try {
-      const ok = await onSoftDeleteApplication(trashTargetRecord, reason);
-      if (ok) {
+      const outcome = await onSoftDeleteApplication(trashTargetRecord, reason);
+      if (outcome.ok) {
         notify({
           type: 'success',
           title: 'تم نقل الطلب إلى سلة المحذوفات',
           message: `${trashTargetRecord.referenceId} — يمكنك استعادته لاحقاً من الإعدادات ← سلة المحذوفات`,
         });
         setTrashTargetRecord(null);
+        setSingleTrashError(null);
+      } else {
+        setSingleTrashError(outcome.errorMessage || 'تعذر نقل الطلب إلى سلة المحذوفات');
       }
     } finally {
       setIsTrashingSingle(false);
     }
   };
 
-  const handleBulkConfirmSubmit = async (reason: string) => {
-    if (selectedRecords.length === 0 || !bulkConfirmMode) return;
-    setIsBulkBusy(true);
+  const openPermanentDeleteDialog = (record: AdminApplicationRecord) => {
+    setPermanentDeleteError(null);
+    setPermanentDeleteTarget(record);
+  };
+
+  const handleConfirmPermanentDelete = async () => {
+    if (!permanentDeleteTarget || !onPermanentDeleteApplication) return;
+    setIsDeletingPermanent(true);
+    setPermanentDeleteError(null);
     try {
-      if (bulkConfirmMode === 'status') {
-        const ok = await onBulkStatusUpdate(selectedRecords, bulkStatusTarget, reason || undefined);
-        if (ok) {
-          setSelectedIds(new Set());
-          setBulkConfirmMode(null);
-        }
+      const outcome = await onPermanentDeleteApplication(permanentDeleteTarget);
+      if (outcome.ok) {
+        notify({
+          type: 'success',
+          title: 'تم حذف الطلب نهائياً',
+          message: `${permanentDeleteTarget.referenceId} — تمت إزالة السجل بشكل دائم.`,
+        });
+        setPermanentDeleteTarget(null);
+        setPermanentDeleteError(null);
       } else {
-        const ok = await onBulkSoftDelete(selectedRecords, reason);
-        if (ok) {
-          setSelectedIds(new Set());
-          setBulkConfirmMode(null);
+        setPermanentDeleteError(outcome.errorMessage || 'تعذر حذف الطلب نهائياً');
+      }
+    } finally {
+      setIsDeletingPermanent(false);
+    }
+  };
+
+  const handleBulkConfirmSubmit = async (reason: string) => {
+    if (!bulkConfirmState || bulkConfirmState.records.length === 0) {
+      setBulkConfirmState(null);
+      return;
+    }
+    setIsBulkBusy(true);
+    setBulkConfirmError(null);
+    try {
+      const { mode, records: targetRecords } = bulkConfirmState;
+      const outcome =
+        mode === 'status'
+          ? await onBulkStatusUpdate(targetRecords, bulkStatusTarget, reason || undefined)
+          : await onBulkSoftDelete(targetRecords, reason);
+
+      if (outcome.updatedIds.length > 0) {
+        const doneSet = new Set(outcome.updatedIds);
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          doneSet.forEach((id) => next.delete(id));
+          return next;
+        });
+        setBulkConfirmState((prev) => {
+          if (!prev) return null;
+          const remaining = prev.records.filter((r) => !doneSet.has(r.id));
+          return remaining.length > 0 && outcome.failedCount > 0
+            ? { ...prev, records: remaining }
+            : null;
+        });
+      }
+
+      if (outcome.failedCount === 0 && outcome.ok) {
+        const parts = [
+          mode === 'soft_delete'
+            ? `تم نقل ${formatOrdersCountLabel(outcome.updatedIds.length)} إلى سلة المحذوفات`
+            : `تم تحديث حالة ${formatOrdersCountLabel(outcome.updatedIds.length)}`,
+        ];
+        if (outcome.skippedCount > 0) {
+          parts.push(`وتم تخطي ${formatOrdersCountLabel(outcome.skippedCount)}`);
+        }
+        notify({
+          type: outcome.skippedCount > 0 ? 'warning' : 'success',
+          title: mode === 'soft_delete' ? 'اكتمل النقل الجماعي' : 'اكتمل التحديث الجماعي',
+          message: parts.join(' '),
+        });
+        setBulkConfirmError(null);
+        setBulkConfirmState(null);
+      } else {
+        const msg =
+          outcome.errorMessage ||
+          (mode === 'soft_delete'
+            ? 'تعذر نقل الطلبات المحددة إلى سلة المحذوفات'
+            : 'تعذر تحديث حالة الطلبات المحددة');
+        setBulkConfirmError(msg);
+        if (outcome.updatedIds.length > 0) {
+          notify({
+            type: 'warning',
+            title: 'تم تنفيذ جزء من العملية فقط',
+            message: `نجح: ${outcome.updatedIds.length} · فشل: ${outcome.failedCount}`,
+          });
         }
       }
     } finally {
@@ -775,7 +894,9 @@ export function ApplicationsTab({
             <span className="font-bold text-[var(--admin-primary-dark)] font-nums block">
               {formatEgpAmount(row.totalAmountEgp)} ج.م
             </span>
-            <span className="text-[var(--admin-text-secondary)]">{row.applicantsCount} أفراد</span>
+            <span className="text-[var(--admin-text-secondary)]">
+              {formatApplicantsLabel(row.applicantsCount)}
+            </span>
           </div>
         ),
       },
@@ -870,7 +991,19 @@ export function ApplicationsTab({
                       ((row.status === ApplicationRecordStatus.VISA_ISSUED ||
                         row.payment?.status === 'confirmed') &&
                         !isSuperAdmin),
-                    onSelect: () => setTrashTargetRecord(row),
+                    onSelect: () => openSingleTrashDialog(row),
+                  },
+                  {
+                    id: 'permanent-delete',
+                    label: 'حذف نهائي دائم',
+                    icon: Trash2,
+                    destructive: true,
+                    hidden:
+                      !canPermanentDeleteOrders ||
+                      !onPermanentDeleteApplication ||
+                      row.status === ApplicationRecordStatus.VISA_ISSUED ||
+                      row.payment?.status === 'confirmed',
+                    onSelect: () => openPermanentDeleteDialog(row),
                   },
                 ]}
               />
@@ -879,7 +1012,13 @@ export function ApplicationsTab({
         },
       },
     ],
-    [onSelectApplication, canSoftDeleteRecords, isSuperAdmin]
+    [
+      onSelectApplication,
+      canSoftDeleteRecords,
+      canPermanentDeleteOrders,
+      onPermanentDeleteApplication,
+      isSuperAdmin,
+    ]
   );
 
   // =========================================================================
@@ -949,7 +1088,7 @@ export function ApplicationsTab({
               >
                 العودة إلى سجل الطلبات
               </AdminButton>
-              {canSoftDeleteRecords && (
+              {(canSoftDeleteRecords || canPermanentDeleteOrders) && (
                 <ActionMenu
                   items={[
                     {
@@ -957,11 +1096,24 @@ export function ApplicationsTab({
                       label: 'نقل لسلة المحذوفات',
                       icon: Trash2,
                       destructive: true,
+                      hidden: !canSoftDeleteRecords,
                       disabled:
                         (selectedApplication.status === ApplicationRecordStatus.VISA_ISSUED ||
                           selectedApplication.payment?.status === 'confirmed') &&
                         !isSuperAdmin,
-                      onSelect: () => setTrashTargetRecord(selectedApplication),
+                      onSelect: () => openSingleTrashDialog(selectedApplication),
+                    },
+                    {
+                      id: 'permanent-delete-selected',
+                      label: 'حذف نهائي دائم',
+                      icon: Trash2,
+                      destructive: true,
+                      hidden:
+                        !canPermanentDeleteOrders ||
+                        !onPermanentDeleteApplication ||
+                        selectedApplication.status === ApplicationRecordStatus.VISA_ISSUED ||
+                        selectedApplication.payment?.status === 'confirmed',
+                      onSelect: () => openPermanentDeleteDialog(selectedApplication),
                     },
                   ]}
                 />
@@ -1972,7 +2124,7 @@ export function ApplicationsTab({
                   </label>
                   <select
                     id="assigned-staff-select"
-                    disabled={!canUpdateApplicationStatus}
+                    disabled={!(canUpdateApplicationStatus || canRetryWhatsappConfirmation)}
                     value={draftAssignedEmail}
                     onChange={(e) => setDraftAssignedEmail(e.target.value)}
                     className="admin-field w-full h-10 px-3 font-semibold"
@@ -1997,7 +2149,7 @@ export function ApplicationsTab({
                     id="internal-notes-textarea"
                     rows={5}
                     maxLength={2000}
-                    disabled={!canUpdateApplicationStatus}
+                    disabled={!(canUpdateApplicationStatus || canRetryWhatsappConfirmation)}
                     value={draftInternalNotes}
                     onChange={(e) => setDraftInternalNotes(e.target.value)}
                     placeholder="سجّل تفاصيل التواصل الهاتفي، نواقص الملف، أو مواعيد المراجعة الداخلية..."
@@ -2064,7 +2216,12 @@ export function ApplicationsTab({
           confirmLabel="نقل لسلة المحذوفات"
           requireReason
           loading={isTrashingSingle}
-          onCancel={() => setTrashTargetRecord(null)}
+          errorMessage={singleTrashError}
+          onCancel={() => {
+            if (isTrashingSingle) return;
+            setTrashTargetRecord(null);
+            setSingleTrashError(null);
+          }}
           onConfirm={(reason) => handleConfirmSingleSoftDelete(reason)}
         />
       </div>
@@ -2078,7 +2235,7 @@ export function ApplicationsTab({
     <div className="space-y-4">
       <PageHeader
         title="إدارة الطلبات"
-        subtitle={`إجمالي النشط: ${records.length} طلب · بانتظار المراجعة: ${pendingReviewCount}`}
+        subtitle={`إجمالي النشط: ${formatOrdersCountLabel(records.length)} · بانتظار المراجعة: ${pendingReviewCount}`}
         actions={
           canExportCsv && (
             <AdminButton
@@ -2207,7 +2364,7 @@ export function ApplicationsTab({
           selectedRecords.length > 0 ? (
             <div className="p-3 rounded-[var(--admin-radius-btn)] bg-[var(--admin-primary-tint)] border border-[var(--admin-primary-border)] flex flex-wrap items-center justify-between gap-3">
               <span className="text-[13px] font-bold text-[var(--admin-primary-dark)] font-nums">
-                تم تحديد {selectedRecords.length} طلب
+                تم تحديد {formatOrdersCountLabel(selectedRecords.length)}
               </span>
               <div className="flex flex-wrap items-center gap-2">
                 {canUpdateApplicationStatus && (
@@ -2229,7 +2386,7 @@ export function ApplicationsTab({
                     <AdminButton
                       variant="primary"
                       size="sm"
-                      onClick={() => setBulkConfirmMode('status')}
+                      onClick={() => openBulkConfirmDialog('status')}
                     >
                       تطبيق الحالة
                     </AdminButton>
@@ -2252,7 +2409,7 @@ export function ApplicationsTab({
                     variant="danger"
                     size="sm"
                     leadingIcon={Trash2}
-                    onClick={() => setBulkConfirmMode('soft_delete')}
+                    onClick={() => openBulkConfirmDialog('soft_delete')}
                   >
                     نقل المحدد لسلة المحذوفات
                   </AdminButton>
@@ -2305,19 +2462,35 @@ export function ApplicationsTab({
               >
                 فتح الطلب
               </AdminButton>
-              {canSoftDeleteRecords && (
-                <ActionMenu
-                  items={[
-                    {
-                      id: 'trash-mobile',
-                      label: 'نقل لسلة المحذوفات',
-                      icon: Trash2,
-                      destructive: true,
-                      onSelect: () => setTrashTargetRecord(app),
-                    },
-                  ]}
-                />
-              )}
+              {(canSoftDeleteRecords || canPermanentDeleteOrders) &&
+                (isSuperAdmin ||
+                  (app.status !== ApplicationRecordStatus.VISA_ISSUED &&
+                    app.payment?.status !== 'confirmed')) && (
+                  <ActionMenu
+                    items={[
+                      {
+                        id: 'trash-mobile',
+                        label: 'نقل لسلة المحذوفات',
+                        icon: Trash2,
+                        destructive: true,
+                        hidden: !canSoftDeleteRecords,
+                        onSelect: () => openSingleTrashDialog(app),
+                      },
+                      {
+                        id: 'permanent-delete-mobile',
+                        label: 'حذف نهائي دائم',
+                        icon: Trash2,
+                        destructive: true,
+                        hidden:
+                          !canPermanentDeleteOrders ||
+                          !onPermanentDeleteApplication ||
+                          app.status === ApplicationRecordStatus.VISA_ISSUED ||
+                          app.payment?.status === 'confirmed',
+                        onSelect: () => openPermanentDeleteDialog(app),
+                      },
+                    ]}
+                  />
+                )}
             </div>
           </div>
         )}
@@ -2336,35 +2509,70 @@ export function ApplicationsTab({
         confirmLabel="نقل لسلة المحذوفات"
         requireReason
         loading={isTrashingSingle}
-        onCancel={() => setTrashTargetRecord(null)}
+        errorMessage={singleTrashError}
+        onCancel={() => {
+          if (isTrashingSingle) return;
+          setTrashTargetRecord(null);
+          setSingleTrashError(null);
+        }}
         onConfirm={(reason) => handleConfirmSingleSoftDelete(reason)}
       />
 
       {/* Bulk Operations ConfirmDialog */}
       <ConfirmDialog
-        open={Boolean(bulkConfirmMode)}
+        open={Boolean(bulkConfirmState && bulkConfirmState.records.length > 0)}
         title={
-          bulkConfirmMode === 'soft_delete'
-            ? `نقل ${selectedRecords.length} طلبات إلى سلة المحذوفات`
-            : `تحديث حالة ${selectedRecords.length} طلبات جماعياً`
+          bulkConfirmState?.mode === 'soft_delete'
+            ? `نقل ${formatOrdersCountLabel(bulkConfirmState.records.length)} إلى سلة المحذوفات`
+            : `تحديث حالة ${formatOrdersCountLabel(bulkConfirmState?.records.length || 0)} جماعياً`
         }
         description={
-          bulkConfirmMode === 'soft_delete'
+          bulkConfirmState?.mode === 'soft_delete'
             ? 'سيتم نقل الطلبات المؤهلة فقط إلى سلة المحذوفات، بينما تُستثنى تلقائياً الطلبات المسددة أو الصادرة تأشيرتها ما لم يكن المنفذ مديراً عاماً.'
             : `سيتم تغيير حالة الطلبات النشطة المحددة إلى «${getApplicationStatusLabel(bulkStatusTarget)}».`
         }
         confirmLabel={
-          bulkConfirmMode === 'soft_delete' ? 'تأكيد النقل الجماعي' : 'تطبيق التحديث الجماعي'
+          bulkConfirmState?.mode === 'soft_delete' ? 'تأكيد النقل الجماعي' : 'تطبيق التحديث الجماعي'
         }
-        tone={bulkConfirmMode === 'soft_delete' ? 'danger' : 'primary'}
+        tone={bulkConfirmState?.mode === 'soft_delete' ? 'danger' : 'primary'}
         requireReason={
-          bulkConfirmMode === 'soft_delete' ||
+          bulkConfirmState?.mode === 'soft_delete' ||
           bulkStatusTarget === ApplicationRecordStatus.REJECTED ||
           bulkStatusTarget === ApplicationRecordStatus.ADDITIONAL_INFO_NEEDED
         }
         loading={isBulkBusy}
-        onCancel={() => setBulkConfirmMode(null)}
+        errorMessage={bulkConfirmError}
+        onCancel={() => {
+          if (isBulkBusy) return;
+          setBulkConfirmState(null);
+          setBulkConfirmError(null);
+        }}
         onConfirm={(reason) => handleBulkConfirmSubmit(reason)}
+      />
+
+      {/* Direct Permanent Delete ConfirmDialog (Super Admin Only + Phrase Guard) */}
+      <ConfirmDialog
+        open={Boolean(permanentDeleteTarget)}
+        title="تحذير: حذف الطلب نهائياً"
+        description={
+          permanentDeleteTarget
+            ? `أنت على وشك حذف الطلب (${permanentDeleteTarget.referenceId}) باسم ${permanentDeleteTarget.fullName} نهائياً من قاعدة البيانات السحابية دون إمكانية للاستعادة.`
+            : ''
+        }
+        consequenceNote="تُحذف البيانات والمرفقات المرتبطة نهائياً ويبقى سجل النشاط التاريخي فقط. الطلبات المسددة أو الصادرة تأشيرتها محمية من الحذف النهائي."
+        confirmLabel="تأكيد الحذف النهائي"
+        tone="danger"
+        confirmPhrase="حذف نهائي"
+        confirmPhraseLabel="اكتب عبارة «حذف نهائي» للتأكيد الدائم:"
+        loading={isDeletingPermanent}
+        errorMessage={permanentDeleteError}
+        onCancel={() => {
+          if (!isDeletingPermanent) {
+            setPermanentDeleteTarget(null);
+            setPermanentDeleteError(null);
+          }
+        }}
+        onConfirm={() => void handleConfirmPermanentDelete()}
       />
     </div>
   );

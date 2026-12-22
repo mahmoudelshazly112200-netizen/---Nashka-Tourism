@@ -14,7 +14,11 @@ import {
   AdminCustomerSummary,
   ProgressiveLeadRecord,
 } from '../../../types/admin';
-import { formatEgpAmount, getApplicationStatusLabel } from '../../../utils/formatters';
+import {
+  formatApplicantsLabel,
+  formatEgpAmount,
+  getApplicationStatusLabel,
+} from '../../../utils/formatters';
 import { buildCustomerWhatsappHref, normalizeWhatsappDigits } from '../../../constants/brand';
 import { ApplicationStatusBadge } from '../../../components/ui/StatusBadge';
 import { Button } from '../../../components/ui/Button';
@@ -35,15 +39,20 @@ interface CustomersTabProps {
   customers: AdminCustomerSummary[];
   records: AdminApplicationRecord[];
   progressiveLeads: ProgressiveLeadRecord[];
+  isSuperAdmin?: boolean;
   canManageCustomers: boolean;
   canSoftDeleteRecords: boolean;
+  canPermanentDeleteCustomers?: boolean;
   onOpenCustomerOrders: (customer: AdminCustomerSummary) => void;
   onOpenApplication: (appId: string) => void;
   onExportCsv: (filteredCustomers: AdminCustomerSummary[]) => void;
   onSoftDeleteCustomerOrLead: (
     customer: AdminCustomerSummary,
     reason: string
-  ) => Promise<boolean>;
+  ) => Promise<{ ok: boolean; errorMessage?: string }>;
+  onPermanentDeleteCustomerOrLead?: (
+    customer: AdminCustomerSummary
+  ) => Promise<{ ok: boolean; errorMessage?: string }>;
 }
 
 type CustomerSegmentTab = 'all' | 'active_customers' | 'leads_only' | 'needs_review';
@@ -52,12 +61,15 @@ export function CustomersTab({
   customers,
   records,
   progressiveLeads,
+  isSuperAdmin = false,
   canManageCustomers,
   canSoftDeleteRecords,
+  canPermanentDeleteCustomers = false,
   onOpenCustomerOrders,
   onOpenApplication,
   onExportCsv,
   onSoftDeleteCustomerOrLead,
+  onPermanentDeleteCustomerOrLead,
 }: CustomersTabProps) {
   const { notify } = useNotificationCenter();
   const [segmentTab, setSegmentTab] = useState<CustomerSegmentTab>('all');
@@ -65,7 +77,13 @@ export function CustomersTab({
   const [selectedCustomer, setSelectedCustomer] = useState<AdminCustomerSummary | null>(null);
   const [comparisonPhone, setComparisonPhone] = useState<string | null>(null);
   const [trashTarget, setTrashTarget] = useState<AdminCustomerSummary | null>(null);
+  const [trashError, setTrashError] = useState<string | null>(null);
   const [isTrashing, setIsTrashing] = useState(false);
+
+  const [permanentDeleteTarget, setPermanentDeleteTarget] =
+    useState<AdminCustomerSummary | null>(null);
+  const [permanentDeleteError, setPermanentDeleteError] = useState<string | null>(null);
+  const [isDeletingPermanent, setIsDeletingPermanent] = useState(false);
 
   const segmentCounts = useMemo(() => {
     const activeCount = customers.filter((c) => !c.isLeadOnly).length;
@@ -122,9 +140,10 @@ export function CustomersTab({
   const handleConfirmSoftDelete = async (reason: string) => {
     if (!trashTarget) return;
     setIsTrashing(true);
+    setTrashError(null);
     try {
-      const ok = await onSoftDeleteCustomerOrLead(trashTarget, reason);
-      if (ok) {
+      const outcome = await onSoftDeleteCustomerOrLead(trashTarget, reason);
+      if (outcome.ok) {
         notify({
           type: 'success',
           title: trashTarget.isLeadOnly
@@ -136,9 +155,54 @@ export function CustomersTab({
           setSelectedCustomer(null);
         }
         setTrashTarget(null);
+        setTrashError(null);
+      } else {
+        setTrashError(outcome.errorMessage || 'تعذر نقل ملف العميل إلى سلة المحذوفات');
       }
     } finally {
       setIsTrashing(false);
+    }
+  };
+
+  const canPermanentlyDeleteCustomer = (cust: AdminCustomerSummary): boolean => {
+    if (!canPermanentDeleteCustomers || !onPermanentDeleteCustomerOrLead) return false;
+    if (cust.isLeadOnly) return true;
+    const targetDigits = cust.phoneNumber.replace(/[^\d]/g, '').slice(-9);
+    const targetName = cust.fullName.trim().replace(/\s+/g, ' ').toLowerCase();
+    const linked = records.filter((rec) => {
+      const recDigits = rec.phoneNumber.replace(/[^\d]/g, '').slice(-9);
+      const recName = rec.fullName.trim().replace(/\s+/g, ' ').toLowerCase();
+      return recDigits === targetDigits && recName === targetName;
+    });
+    return !linked.some(
+      (rec) => rec.payment?.status === 'confirmed' || rec.status === 'visa_issued'
+    );
+  };
+
+  const handleConfirmPermanentDelete = async () => {
+    if (!permanentDeleteTarget || !onPermanentDeleteCustomerOrLead) return;
+    setIsDeletingPermanent(true);
+    setPermanentDeleteError(null);
+    try {
+      const outcome = await onPermanentDeleteCustomerOrLead(permanentDeleteTarget);
+      if (outcome.ok) {
+        notify({
+          type: 'success',
+          title: permanentDeleteTarget.isLeadOnly
+            ? 'تم حذف العميل المحتمل نهائياً'
+            : 'تم حذف ملف العميل وطلباته نهائياً',
+          message: `${permanentDeleteTarget.fullName} — تمت الإزالة الدائمة بنجاح.`,
+        });
+        if (selectedCustomer?.id === permanentDeleteTarget.id) {
+          setSelectedCustomer(null);
+        }
+        setPermanentDeleteTarget(null);
+        setPermanentDeleteError(null);
+      } else {
+        setPermanentDeleteError(outcome.errorMessage || 'تعذر حذف ملف العميل نهائياً');
+      }
+    } finally {
+      setIsDeletingPermanent(false);
     }
   };
 
@@ -296,8 +360,22 @@ export function CustomersTab({
                     icon: Trash2,
                     destructive: true,
                     hidden: !canSoftDeleteRecords,
-                    disabled: Boolean(cust.hasActiveOrConfirmedOrders),
-                    onSelect: () => setTrashTarget(cust),
+                    disabled: !isSuperAdmin && Boolean(cust.hasActiveOrConfirmedOrders),
+                    onSelect: () => {
+                      setTrashError(null);
+                      setTrashTarget(cust);
+                    },
+                  },
+                  {
+                    id: 'permanent-delete',
+                    label: 'حذف نهائي دائم',
+                    icon: Trash2,
+                    destructive: true,
+                    hidden: !canPermanentlyDeleteCustomer(cust),
+                    onSelect: () => {
+                      setPermanentDeleteError(null);
+                      setPermanentDeleteTarget(cust);
+                    },
                   },
                 ]}
               />
@@ -306,7 +384,14 @@ export function CustomersTab({
         },
       },
     ],
-    [onOpenCustomerOrders, canSoftDeleteRecords]
+    [
+      onOpenCustomerOrders,
+      canSoftDeleteRecords,
+      isSuperAdmin,
+      canPermanentDeleteCustomers,
+      onPermanentDeleteCustomerOrLead,
+      records,
+    ]
   );
 
   const SEGMENT_TABS: { key: CustomerSegmentTab; label: string; count: number }[] = [
@@ -481,15 +566,31 @@ export function CustomersTab({
                     variant="danger"
                     size="sm"
                     leadingIcon={Trash2}
-                    disabled={Boolean(selectedCustomer.hasActiveOrConfirmedOrders)}
+                    disabled={!isSuperAdmin && Boolean(selectedCustomer.hasActiveOrConfirmedOrders)}
                     title={
-                      selectedCustomer.hasActiveOrConfirmedOrders
+                      !isSuperAdmin && selectedCustomer.hasActiveOrConfirmedOrders
                         ? 'لا يمكن حذف ملف عميل يمتلك طلبات نشطة أو مسددة'
                         : 'نقل لسلة المحذوفات'
                     }
-                    onClick={() => setTrashTarget(selectedCustomer)}
+                    onClick={() => {
+                      setTrashError(null);
+                      setTrashTarget(selectedCustomer);
+                    }}
                   >
                     نقل لسلة المحذوفات
+                  </AdminButton>
+                )}
+                {canPermanentlyDeleteCustomer(selectedCustomer) && (
+                  <AdminButton
+                    variant="danger"
+                    size="sm"
+                    leadingIcon={Trash2}
+                    onClick={() => {
+                      setPermanentDeleteError(null);
+                      setPermanentDeleteTarget(selectedCustomer);
+                    }}
+                  >
+                    حذف نهائي
                   </AdminButton>
                 )}
               </div>
@@ -548,7 +649,7 @@ export function CustomersTab({
               </div>
             </div>
 
-            {selectedCustomer.hasActiveOrConfirmedOrders && canSoftDeleteRecords && (
+            {selectedCustomer.hasActiveOrConfirmedOrders && canSoftDeleteRecords && !isSuperAdmin && (
               <InlineAlert
                 type="info"
                 title="سجل محمي من الحذف المباشر"
@@ -619,7 +720,7 @@ export function CustomersTab({
                           <ApplicationStatusBadge status={app.status} />
                         </div>
                         <p className="text-[12px] text-[var(--admin-text-secondary)] font-nums">
-                          {app.applicantsCount} أفراد · {formatEgpAmount(app.totalAmountEgp)} ج.م ·
+                          {formatApplicantsLabel(app.applicantsCount)} · {formatEgpAmount(app.totalAmountEgp)} ج.م ·
                           سفر: <span dir="ltr">{app.expectedTravelDate}</span>
                         </p>
                       </div>
@@ -682,7 +783,7 @@ export function CustomersTab({
                   {rec.nationality} · {rec.currentProfession}
                 </p>
                 <p className="font-nums text-[var(--admin-text-secondary)]">
-                  {rec.applicantsCount} أفراد · {formatEgpAmount(rec.totalAmountEgp)} ج.م
+                  {formatApplicantsLabel(rec.applicantsCount)} · {formatEgpAmount(rec.totalAmountEgp)} ج.م
                 </p>
                 <AdminButton
                   variant="secondary"
@@ -707,18 +808,61 @@ export function CustomersTab({
         title={
           trashTarget?.isLeadOnly
             ? 'نقل العميل المحتمل إلى سلة المحذوفات'
-            : 'أرشفة ملف العميل في سلة المحذوفات'
+            : 'نقل ملف العميل إلى سلة المحذوفات'
         }
         description={
           trashTarget
-            ? `سيتم نقل سجل «${trashTarget.fullName}» (${trashTarget.phoneNumber}) إلى سلة المحذوفات مع إمكانية استعادته لاحقاً.`
+            ? trashTarget.isLeadOnly
+              ? `سيتم نقل سجل «${trashTarget.fullName}» (${trashTarget.phoneNumber}) إلى سلة المحذوفات مع إمكانية استعادته لاحقاً.`
+              : `سيتم نقل ملف العميل «${trashTarget.fullName}» (${trashTarget.phoneNumber}) وكافة طلباته المرتبطة (${trashTarget.applicationsCount} طلب) إلى سلة المحذوفات مع إمكانية استعادتها لاحقاً.`
             : ''
+        }
+        consequenceNote={
+          trashTarget && !trashTarget.isLeadOnly
+            ? 'يمكن استعادة العميل وطلباته في أي وقت من الإعدادات ← سلة المحذوفات.'
+            : undefined
         }
         confirmLabel="نقل لسلة المحذوفات"
         requireReason
         loading={isTrashing}
-        onCancel={() => setTrashTarget(null)}
+        errorMessage={trashError}
+        onCancel={() => {
+          if (!isTrashing) {
+            setTrashTarget(null);
+            setTrashError(null);
+          }
+        }}
         onConfirm={(reason) => handleConfirmSoftDelete(reason)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(permanentDeleteTarget)}
+        title={
+          permanentDeleteTarget?.isLeadOnly
+            ? 'تحذير: حذف العميل المحتمل نهائياً'
+            : 'تحذير: حذف العميل نهائياً'
+        }
+        description={
+          permanentDeleteTarget
+            ? permanentDeleteTarget.isLeadOnly
+              ? `أنت على وشك حذف سجل العميل المحتمل «${permanentDeleteTarget.fullName}» نهائياً دون إمكانية للاستعادة.`
+              : `أنت على وشك حذف ملف العميل «${permanentDeleteTarget.fullName}» وجميع طلباته غير المسددة (${permanentDeleteTarget.applicationsCount} طلب) نهائياً من قاعدة البيانات السحابية.`
+            : ''
+        }
+        consequenceNote="الطلبات المسددة مالياً أو الصادرة تأشيرتها محمية تلقائياً من الحذف النهائي."
+        confirmLabel="تأكيد الحذف النهائي"
+        tone="danger"
+        confirmPhrase="حذف نهائي"
+        confirmPhraseLabel="اكتب عبارة «حذف نهائي» للتأكيد الدائم:"
+        loading={isDeletingPermanent}
+        errorMessage={permanentDeleteError}
+        onCancel={() => {
+          if (!isDeletingPermanent) {
+            setPermanentDeleteTarget(null);
+            setPermanentDeleteError(null);
+          }
+        }}
+        onConfirm={() => void handleConfirmPermanentDelete()}
       />
     </div>
   );

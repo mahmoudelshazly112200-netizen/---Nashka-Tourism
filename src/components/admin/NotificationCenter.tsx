@@ -164,12 +164,14 @@ export function InlineAlert({
   title,
   message,
   action,
+  onDismiss,
   className = '',
 }: {
   type?: AdminNotificationType;
   title: string;
   message?: string;
   action?: React.ReactNode;
+  onDismiss?: () => void;
   className?: string;
 }) {
   const styles: Record<AdminNotificationType, string> = {
@@ -199,7 +201,22 @@ export function InlineAlert({
           )}
         </div>
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {(action || onDismiss) && (
+        <div className="flex items-center gap-1.5 shrink-0">
+          {action}
+          {onDismiss && (
+            <button
+              type="button"
+              onClick={onDismiss}
+              title="إغلاق التنبيه"
+              aria-label="إغلاق التنبيه"
+              className="w-7 h-7 rounded-[var(--admin-radius-btn)] text-current opacity-75 hover:opacity-100 hover:bg-black/5 flex items-center justify-center cursor-pointer"
+            >
+              <X size={15} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

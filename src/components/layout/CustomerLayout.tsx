@@ -4,6 +4,7 @@ import { Navbar } from '../navigation/Navbar';
 import { Footer } from './Footer';
 import { FloatingWhatsApp } from '../common/FloatingWhatsApp';
 import { ConsentBanner } from '../privacy/ConsentBanner';
+import { PageShell } from './PageShell';
 
 interface CustomerLayoutProps {
   children: React.ReactNode;
@@ -46,7 +47,7 @@ export function CustomerLayout({
   }, [pathname, hash]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)] font-cairo" dir="rtl">
+    <PageShell dir="rtl" className="bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)] font-cairo">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:right-3 focus:z-[var(--z-toast)] focus:px-4 focus:py-2.5 focus:rounded-[var(--radius-control)] focus:bg-[var(--color-primary)] focus:text-[var(--color-white)] focus:font-bold focus:text-sm focus:shadow-lg"
@@ -68,6 +69,6 @@ export function CustomerLayout({
       <Footer showPricingNote={showPricingInFooter} />
       <FloatingWhatsApp />
       <ConsentBanner />
-    </div>
+    </PageShell>
   );
 }

@@ -59,7 +59,7 @@
 
   --primitive-royal-surface-card: #272973; /* Elevated Dark Stage Hover Card */
   --primitive-white: #FFFFFF;
-  --primitive-cloud: #F7F8FB;
+  --primitive-cloud: #f5f8fc;
   --primitive-bg-ref: #F5F6F8; /* Prompt 01 Reference Background */
   --primitive-gray-border: #DFE5EC;
   --primitive-gray-subtle: #EDF1F6;
@@ -208,8 +208,8 @@
   --color-primary: var(--primitive-royal-700);
   --color-primary-hover: var(--primitive-royal-800);
   --color-primary-dark: var(--primitive-royal-900);
-  --color-primary-soft: var(--primitive-royal-soft);
-  --color-primary-softer: var(--primitive-royal-softer);
+  --color-primary-soft: #edf2fa;
+  --color-primary-softer: #f5f8fd;
   --color-midnight-navy: var(--primitive-royal-950);
   --color-action-blue: var(--primitive-royal-700);
   --color-secondary: var(--primitive-sky-tint);
@@ -235,24 +235,24 @@
   --color-surface: var(--primitive-white);
   --color-surface-canvas: var(--primitive-white);
   --color-surface-subtle: var(--primitive-cloud);
-  --color-surface-dark: var(--primitive-royal-900);
+  --color-surface-dark: #232c4c;
   --color-surface-dark-card: var(--primitive-royal-surface-card);
   --color-surface-dark-divider: var(--primitive-sky-rail);
   --color-surface-soft-divider: var(--primitive-sky-card-tint);
   --color-soft-gray: var(--primitive-gray-border);
   --color-border: var(--primitive-border-ref);
-  --color-border-hairline: var(--primitive-gray-border);
-  --color-border-subtle: var(--primitive-gray-subtle);
-  --color-control-border: var(--primitive-slate-border);
+  --color-border-hairline: #e2e8f0;
+  --color-border-subtle: #edf1f6;
+  --color-control-border: #909db0;
   --color-focus-ring: var(--color-primary);
   --color-focus-ring-dark: var(--color-gold);
 
   --color-black: var(--primitive-ink-black);
   --color-text-black: var(--primitive-ink-black);
-  --color-text-primary: var(--primitive-ink-black);
-  --color-text-secondary: var(--primitive-slate-muted);
-  --color-text-muted: var(--primitive-slate-muted);
-  --color-text-placeholder: var(--primitive-slate-placeholder);
+  --color-text-primary: #242d40;
+  --color-text-secondary: #47566c;
+  --color-text-muted: #526177;
+  --color-text-placeholder: #647287;
   --color-text-heading: var(--color-primary);
   --color-text-brand: var(--color-primary);
   --color-text-accent: var(--color-gold-accessible);
@@ -298,16 +298,16 @@
   --border-gold: var(--border-width-hairline) var(--border-style-solid) var(--color-gold-border);
   --border-focus: var(--border-width-strong) var(--border-style-solid) var(--color-focus-ring);
 
-  --gradient-primary: linear-gradient(135deg, var(--primitive-royal-gradient-top) 0%, var(--color-primary) 55%, var(--color-primary-dark) 100%);
-  --gradient-gold: linear-gradient(135deg, var(--primitive-gold-gradient-top) 0%, var(--color-gold) 55%, var(--color-gold-dark) 100%);
+  --gradient-primary: linear-gradient(120deg,#373b83,#2e2f7f);
+  --gradient-gold: linear-gradient(120deg,#f6eed9,#f3e7c5);
   --gradient-hero-ambient: radial-gradient(ellipse 58% 60% at 22% 48%, rgba(46, 47, 127, 0.025) 0%, rgba(255, 255, 255, 0) 70%);
   --gradient-hero-stage: linear-gradient(to left, #FFFFFF 0%, #F7F8FB 55%, #EEF1FA 100%);
   --gradient-dark-hero-ambient: radial-gradient(ellipse 62% 64% at 20% 46%, rgba(46, 47, 127, 0.24) 0%, rgba(27, 28, 84, 0) 74%);
-  --gradient-royal-stage: linear-gradient(160deg, var(--color-primary-dark) 0%, var(--color-primary) 100%);
+  --gradient-royal-stage: linear-gradient(135deg,#2e385e,#273253);
   --gradient-journey-scrim: linear-gradient(180deg, rgba(27, 28, 84, 0.04) 0%, rgba(27, 28, 84, 0.14) 38%, rgba(27, 28, 84, 0.74) 68%, rgba(27, 28, 84, 0.94) 100%);
   --gradient-hero-reception-scrim: linear-gradient(to left, rgba(18, 19, 61, 0.90) 0%, rgba(27, 28, 84, 0.76) 44%, rgba(27, 28, 84, 0.40) 76%, rgba(18, 19, 61, 0.24) 100%);
   --gradient-hero-reception-mobile: linear-gradient(180deg, rgba(18, 19, 61, 0.62) 0%, rgba(27, 28, 84, 0.78) 54%, rgba(18, 19, 61, 0.94) 100%);
-  --gradient-visa-ledger-bar: linear-gradient(to left, #2E2F7F, #C9A13B, #2E2F7F);
+  --gradient-visa-ledger-bar: linear-gradient(90deg,#bca069,#d6c091);
 
   /* 2.3 Semantic Typography Tokens (V1.0 §05: Cairo Arabic + Inter Numerals, Weights 400/600/700) */
   --font-arabic: var(--primitive-font-cairo);
@@ -472,7 +472,7 @@
 
   /* 2.10 Semantic Radius Tokens (NASHKA Signature UI: 14px Unified Button Radius) */
   --radius-btn: var(--radius-panel);
-  --radius-card: var(--radius-lg);
+  --radius-card: 18px;
 
   /* 2.11 Semantic Icon Tokens (NASHKA Soft Duotone: 24px Standard, 32-40px Section, 48-64px Container) */
   --icon-size: 24px;
@@ -520,24 +520,24 @@
   --img-border-radius: var(--radius-card);
 
   /* 2.13 Semantic Shadow Tokens (Quiet Minimalist Elevation) */
-  --shadow-card: 0 4px 16px rgba(27, 28, 84, 0.04);
-  --shadow-card-hover: 0 10px 26px rgba(27, 28, 84, 0.08);
+  --shadow-card: 0 3px 14px rgb(34 54 86 / 4%);
+  --shadow-card-hover: 0 6px 18px rgb(34 54 86 / 7%);
   --shadow-ledger: 0 4px 16px rgba(27, 28, 84, 0.06);
   --shadow-elevated: 0 12px 28px -12px rgba(27, 28, 84, 0.14);
-  --shadow-dark-stage: 0 12px 28px -12px rgba(27, 28, 84, 0.26);
-  --shadow-dark-card: 0 10px 24px -12px rgba(18, 19, 61, 0.42);
-  --shadow-btn: 0 10px 24px rgba(46, 47, 127, 0.28);
-  --shadow-gold: 0 10px 24px rgba(201, 161, 59, 0.32);
+  --shadow-dark-stage: var(--shadow-dark-card);
+  --shadow-dark-card: 0 6px 18px rgb(23 37 60 / 10%);
+  --shadow-btn: 0 3px 9px rgb(35 48 94 / 10%);
+  --shadow-gold: var(--shadow-card);
   --ring-focus: 0 0 0 4px rgba(46, 47, 127, 0.18);
-  --shadow-btn-primary: 0 10px 24px rgba(46, 47, 127, 0.28);
-  --shadow-btn-primary-hover: 0 16px 32px rgba(46, 47, 127, 0.34);
-  --shadow-btn-premium: 0 10px 24px rgba(201, 161, 59, 0.32);
-  --shadow-btn-premium-hover: 0 16px 32px rgba(201, 161, 59, 0.40);
+  --shadow-btn-primary: var(--shadow-btn);
+  --shadow-btn-primary-hover: 0 4px 12px rgb(35 48 94 / 15%);
+  --shadow-btn-premium: var(--shadow-card);
+  --shadow-btn-premium-hover: var(--shadow-card-hover);
   --shadow-gold-emblem: 0 2px 10px -4px rgba(27, 28, 84, 0.08);
   --shadow-journey-text: 0 2px 10px rgba(18, 19, 61, 0.78);
   --shadow-header-scrolled: 0 4px 16px -10px rgba(27, 28, 84, 0.10);
   --shadow-modal: 0 20px 48px -16px rgba(27, 28, 84, 0.34);
-  --shadow-floating-cta: 0 10px 26px -8px rgba(27, 28, 84, 0.34);
+  --shadow-floating-cta: 0 4px 14px rgb(24 41 74 / 14%);
   --shadow-floating-menu: 0 14px 32px -12px rgba(27, 28, 84, 0.18);
 
   /* 2.14 Micro-interaction System Tokens */
@@ -617,11 +617,11 @@
   --comp-btn-primary-bg-active: var(--color-primary-dark);
   --comp-btn-primary-text: var(--color-white);
 
-  --comp-btn-gold-bg: var(--color-gold);
+  --comp-btn-gold-bg: #f5edd7;
   --comp-btn-gold-gradient: var(--gradient-gold);
-  --comp-btn-gold-gradient-hover: linear-gradient(135deg, var(--primitive-gold-gradient-top) 0%, var(--color-gold-hover) 55%, var(--color-gold-dark) 100%);
-  --comp-btn-gold-bg-hover: var(--color-gold-hover);
-  --comp-btn-gold-bg-active: var(--color-gold-active);
+  --comp-btn-gold-gradient-hover: linear-gradient(120deg,#eee3c9,#eee0bb);
+  --comp-btn-gold-bg-hover: #eee0bb;
+  --comp-btn-gold-bg-active: #e5d6ae;
   --comp-btn-gold-text: var(--color-primary-dark);
 
   --comp-btn-secondary-bg: var(--color-white);
@@ -649,7 +649,7 @@
   --comp-btn-outline-text: var(--color-primary);
   --comp-btn-destructive-bg: var(--color-error-bg);
   --comp-btn-destructive-text: var(--color-error-text);
-  --comp-btn-radius: var(--radius-btn);
+  --comp-btn-radius: 12px;
   --comp-btn-transition: var(--nk-motion-btn-transition);
 
   /* 3.4 Card & Accordion Component Tokens */
@@ -677,7 +677,7 @@
   --comp-input-border-error: var(--color-error-text);
   --comp-input-text: var(--color-text-primary);
   --comp-input-placeholder: var(--color-text-placeholder);
-  --comp-input-radius: var(--radius-btn);
+  --comp-input-radius: 12px;
   --comp-input-min-h: 48px;
   --comp-input-px: var(--form-input-px);
 
@@ -712,7 +712,6 @@
 @media (max-width: 359px) {
   :root {
     --container-padding: 16px;
-    --header-h: 64px;
     --hero-h1-size: 28px;
     --hero-lead-size: 18px;
     --hero-desc-size: 15px;
@@ -725,7 +724,6 @@
 @media (min-width: 360px) {
   :root {
     --container-padding: 16px;
-    --header-h: 64px;
     --grid-cols: 4;
     --grid-gutter: var(--space-4); /* 16px */
     --hero-h1-size: 32px;
@@ -756,7 +754,6 @@
 @media (min-width: 768px) {
   :root {
     --container-padding: 24px;
-    --header-h: 64px;
     --hero-h1-size: 36px;
     --hero-lead-size: clamp(1.25rem, 1.1rem + 0.45vw, 1.5rem);
     --hero-desc-size: 16px;
@@ -819,7 +816,6 @@
 @media (min-width: 1024px) {
   :root {
     --container-padding: 32px;
-    --header-h: 72px;
     --hero-h1-size: clamp(2.75rem, 2.25rem + 0.9vw, 3rem); /* 44–48px */
     --hero-lead-size: clamp(1.375rem, 1.15rem + 0.45vw, 1.75rem);
     --hero-desc-size: 16px;
@@ -892,7 +888,6 @@
 @media (min-width: 1280px) {
   :root {
     --container-padding: 32px;
-    --header-h: 72px;
     --hero-h1-size: 48px;
     --hero-lead-size: clamp(1.5rem, 1.35rem + 0.4vw, 1.875rem);
     --hero-desc-size: 16px;
@@ -905,7 +900,6 @@
 @media (min-width: 1440px) {
   :root {
     --container-padding: 32px;
-    --header-h: 72px;
     --hero-h1-size: 48px;
     --hero-lead-size: 28px;
     --hero-desc-size: 17px;
@@ -913,3 +907,60 @@
     --hero-img-w: 520px;
   }
 }
+
+/* Responsive header heights: shared by the navbar, section anchors and fixed-page offsets. */
+@media (min-width: 375px) { :root { --header-h: 68px; } }
+@media (min-width: 480px) { :root { --header-h: 72px; } }
+@media (min-width: 768px) { :root { --header-h: 76px; } }
+@media (min-width: 1200px) { :root { --header-h: 80px; } }
+@media (min-width: 1440px) { :root { --header-h: 84px; } }
+
+/* Shared surfaces and interactive states. Status, validation and disabled tokens remain independent. */
+body .nk-btn{border-radius:var(--comp-btn-radius);transition:color .18s,background-color .18s,border-color .18s,box-shadow .18s}
+body .nk-btn.nk-btn--primary:not(:disabled){background:#2e2f7f;color:#fff;box-shadow:var(--shadow-btn)}
+body .nk-btn.nk-btn--primary:not(:disabled):hover{background:#272a69;transform:none}
+body .nk-btn.nk-btn--secondary:not(:disabled){background:#fff;color:#30386b;border-color:#c6d0df;box-shadow:none}
+body .nk-btn.nk-btn--secondary:not(:disabled):hover{background:#eff4fa;transform:none}
+body .nk-btn.nk-btn--premium:not(:disabled),body .nashka-gold-cta{background:#f5edd7;color:#293259;box-shadow:none}
+body .nk-btn::before,body .nk-btn::after{animation:none}
+body .nashka-drawer-surface{background:#fff;box-shadow:-6px 0 28px #23365214}
+body header[dir=rtl] .nk-btn{box-shadow:none}
+body .nk-wa-fab{background:#fff;color:#303871;border:1px solid #d7e1ee;box-shadow:var(--shadow-floating-cta);animation:none}
+body .nk-wa-fab:hover{background:#f3f7fb;color:#242c65;transform:none}
+body .nk-wa-fab svg{color:inherit}
+body main :is(h1,h2,h3){text-wrap:balance}
+body main :is(p,li){overflow-wrap:break-word}
+body main :is(input:not([type]),input[type=text],input[type=email],input[type=tel],input[type=search],input[type=date],input[type=password],select,textarea):not([aria-invalid=true]):not(:disabled){border-radius:12px;font-size:max(16px,1rem);min-height:48px;box-shadow:none}
+body main :is(input,select,textarea):focus-visible,body .nashka-drawer-surface :is(button,a):focus-visible,body .nk-btn:focus-visible{outline:3px solid #6378aa;outline-offset:3px}
+body main .nashka-section-header{margin-bottom:clamp(24px,3vw,40px)}
+body main .nashka-section-header h2,body main .nk-heading h2{color:#252e56;line-height:1.45;font-weight:750}
+body main .nashka-section-gold-rule{height:2px;width:36px;background:#b49a60}
+body main :is(.nk-visa-card,.benefit-tile,.doc-stage,.step-node__card,.nk-testimonial-card,.nk-faq-item,.nk-saudi-map-shell,.nk-journey-card,.nk-why-arch-frame,.nk-soon-card){border-radius:var(--radius-card);box-shadow:var(--shadow-card);border-color:var(--color-border-hairline)}
+body main :is(.nk-visa-card,.benefit-tile,.doc-stage,.step-node__card,.nk-testimonial-card,.nk-faq-item,.nk-journey-card):hover{transform:none;box-shadow:var(--shadow-card-hover)}
+body main :is(.doc-stage__orbit,.step-node__orbit,.nk-final-cta-glow,.nk-trust-accent-line,.benefit-tile__accent,.nk-why-arch-border){display:none}
+body main :is(.nk-bicon-lift,.nk-bicon-float,.nk-doc-lift,.nk-doc-float,.nk-journey-img,.nk-emblem){animation:none;transition:none}
+body main .nk-journey-card:hover .nk-journey-img{transform:none}
+body main .nk-journey-img{filter:saturate(.88)}
+#trust .nk-trust-pavilion{background:white;border:1px solid #e5ebf3;box-shadow:0 6px 22px #2637590c;border-radius:18px}
+#trust .nk-trust-pavilion:before,#trust .nk-trust-card--featured:before,#trust .nk-trust-card--featured:after{display:none}
+#trust .nk-trust-card:nth-child(n),#trust .nk-trust-card:nth-child(n):hover{background:#fff;color:#293454;transform:none;box-shadow:none;border-color:#e4ebf2}
+#trust .nk-trust-card .nk-trust-title{color:#283357;text-shadow:none}
+#trust .nk-trust-card .nk-trust-icon{color:#343e77;background:#f1f5fa;box-shadow:none;border:none}
+#trust .nk-emblem--dark{color:#343e77}
+#benefits .benefit-tile{background:#f7f9fc;border-color:#e5ebf3}
+#benefits .benefit-tile__title{color:#283354}
+#steps .step-node__num{font-size:15px}
+#testimonials .nk-testimonial-card,#faq .nk-faq-item{background:#fff;border-color:#e0e7f0}
+#faq .nk-faq-item--open{background:#f6f9fc}
+#faq .nk-faq-trigger{min-height:52px}
+#why-nashka,#final-cta{background:#f5f8fc}
+#final-cta .nk-final-cta-card{background:#e9f0f8;color:#242e57;box-shadow:none;border:0;border-radius:20px}
+#final-cta .nk-final-cta-card :is(h2,.nk-final-cta-desc){color:#253254;text-shadow:none}
+#final-cta .nk-final-cta-card .nk-sig-arc{display:none}
+#final-cta .nk-final-cta-actions a:first-child{background:#2e2f7f;color:white;border-color:#2e2f7f;box-shadow:none}
+#final-cta .nk-final-cta-actions a:nth-child(2){background:#fff;color:#2e2f7f;border:1px solid #c6d0df;box-shadow:none}
+body footer.nashka-footer{background:#25304e;color:white;box-shadow:none}
+body footer.nashka-footer .nk-footer-top-rule{height:1px;background:#d3deec40}
+body footer.nashka-footer :is(.nk-footer-contact-link,.nk-footer-legal-link,.nk-footer-legal-btn,.nk-footer-copyright,.nk-footer-cr){color:#e4ebf5}
+body footer.nashka-footer :is(a,button):hover{color:white;text-decoration:underline;text-underline-offset:4px}
+@media(prefers-reduced-motion:reduce){body .nk-btn,body .nk-reveal,body .nk-wa-fab{transition:none;animation:none}}

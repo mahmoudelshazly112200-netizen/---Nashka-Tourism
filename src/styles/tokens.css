@@ -1,0 +1,148 @@
+/* ============================================================================
+   NASHKA — MASTER FULL-WIDTH RESPONSIVE DESIGN TOKENS (src/styles/tokens.css)
+   Centralized fluid spacing, typography, container, grid, color & control scale
+   ============================================================================ */
+
+:root {
+  /* Brand Identity Tokens (§16) */
+  --nk-primary: #2e2f7f;
+  --nk-primary-dark: #1b1c54;
+  --nk-primary-hover: #232466;
+  --nk-gold: #c9a13b;
+  --nk-gold-text: #947221;
+  --nk-gold-text-aa: #88681c;
+  --nk-bg: #f7f8fb;
+  --nk-surface: #ffffff;
+  --nk-surface-subtle: #f5f8fc;
+  --nk-surface-warm: #fbf8f0;
+  --nk-text: #161616;
+  --nk-text-body: #242d40;
+  --nk-text-secondary: #47566c;
+  --nk-text-muted: #526177;
+  --nk-border: #e2e8f0;
+  --nk-border-subtle: #edf1f6;
+
+  /* Safe-Area Insets (§14 / §17) */
+  --nk-safe-top: env(safe-area-inset-top, 0px);
+  --nk-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nk-safe-inline-start: env(safe-area-inset-right, 0px);
+  --nk-safe-inline-end: env(safe-area-inset-left, 0px);
+
+  /* Central Container Max-Widths (§05) */
+  --nk-container-full: 100%;
+  --nk-container-ultra-wide: 1920px;
+  --nk-container-wide: 1600px;
+  --nk-container-standard: 1440px;
+  --nk-container-compact: 1024px;
+  --nk-container-reading: 760px;
+
+  /* Fluid Horizontal Padding (§06):
+     320px: 16px -> 390px: 20px -> 640px: 24px -> 768px: 32px
+     -> 1024px: 40px -> 1440px: 64px -> 1920px: 80px -> 2560px+: 96px */
+  --nk-px: clamp(1rem, 0.72rem + 1.4vw, 1.25rem);
+
+  /* Fluid Responsive Grid Tokens (§07) */
+  --nk-grid-cols: 4;
+  --nk-grid-gutter: clamp(0.75rem, 0.5rem + 1.1vw, 1rem);
+
+  /* Fluid Typography Scale (§08): Cairo Arabic + Inter English/Numerals */
+  --nk-font-ar: 'Cairo', system-ui, -apple-system, sans-serif;
+  --nk-font-en: 'Inter', 'Cairo', system-ui, -apple-system, sans-serif;
+
+  --nk-text-display: clamp(2.25rem, 1.61rem + 2.75vw, 4.5rem);   /* 36px -> 72px */
+  --nk-text-h1: clamp(1.875rem, 1.41rem + 2vw, 3.5rem);          /* 30px -> 56px */
+  --nk-text-h2: clamp(1.625rem, 1.34rem + 1.23vw, 2.625rem);     /* 26px -> 42px */
+  --nk-text-h3: clamp(1.25rem, 1.11rem + 0.62vw, 1.75rem);       /* 20px -> 28px */
+  --nk-text-h4: clamp(1.125rem, 1.05rem + 0.31vw, 1.375rem);     /* 18px -> 22px */
+  --nk-text-body-lg: clamp(1.0625rem, 1.01rem + 0.23vw, 1.25rem);/* 17px -> 20px */
+  --nk-text-body: clamp(1rem, 0.96rem + 0.15vw, 1.125rem);       /* 16px -> 18px */
+  --nk-text-secondary: clamp(0.875rem, 0.84rem + 0.15vw, 1rem);  /* 14px -> 16px */
+  --nk-text-caption: clamp(0.75rem, 0.71rem + 0.15vw, 0.875rem); /* 12px -> 14px */
+  --nk-text-button: clamp(0.9375rem, 0.9rem + 0.15vw, 1.0625rem);/* 15px -> 17px */
+
+  /* Reading Line-Heights (§08) */
+  --nk-lh-heading: 1.35;
+  --nk-lh-heading-tight: 1.3;
+  --nk-lh-heading-relaxed: 1.45;
+  --nk-lh-body: 1.75;
+  --nk-lh-body-relaxed: 1.85;
+  --nk-measure-reading: 68ch;
+
+  /* Fluid Vertical Spacing Scale (§09) */
+  --nk-space-icon-text: clamp(0.5rem, 0.43rem + 0.31vw, 0.75rem);    /* 8 -> 12px */
+  --nk-space-xs: clamp(0.75rem, 0.68rem + 0.31vw, 1rem);             /* 12 -> 16px */
+  --nk-space-card-gap: clamp(1rem, 0.86rem + 0.62vw, 1.5rem);        /* 16 -> 24px */
+  --nk-space-title-desc: clamp(0.75rem, 0.61rem + 0.62vw, 1.25rem);  /* 12 -> 20px */
+  --nk-space-title-body: clamp(1.5rem, 1.21rem + 1.23vw, 2.5rem);    /* 24 -> 40px */
+  --nk-space-card-pad: clamp(1rem, 0.71rem + 1.23vw, 2rem);          /* 16 -> 32px */
+  --nk-space-section-py: clamp(3rem, 2.14rem + 3.69vw, 6rem);        /* 48 -> 96px */
+  --nk-space-section-hero-py: clamp(4rem, 3rem + 4.31vw, 7.5rem);    /* 64 -> 120px */
+
+  /* Interactive Control Metrics (§12) */
+  --nk-touch-min: 44px;
+  --nk-btn-h: clamp(3rem, 2.86rem + 0.5vw, 3.5rem);      /* 48 -> 56px */
+  --nk-btn-h-cta: clamp(3.25rem, 3.1rem + 0.4vw, 3.5rem);/* 52 -> 56px */
+  --nk-input-h: clamp(3.25rem, 3.1rem + 0.4vw, 3.5rem);  /* 52 -> 56px */
+  --nk-btn-gap: clamp(0.75rem, 0.68rem + 0.31vw, 1rem);  /* 12 -> 16px */
+
+  /* Dynamic Viewport Tokens (§17) */
+  --nk-svh: 100svh;
+  --nk-dvh: 100dvh;
+
+  /* Unified Radius & Motion */
+  --nk-radius-sm: 8px;
+  --nk-radius-md: 12px;
+  --nk-radius-lg: 18px;
+  --nk-radius-xl: 22px;
+  --nk-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --nk-dur-fast: 180ms;
+}
+
+/* Breakpoint-progressive horizontal padding & grid cadence (§06 & §07) */
+@media (min-width: 480px) {
+  :root {
+    --nk-px: clamp(1.25rem, 0.9rem + 1vw, 1.5rem); /* 20px -> 24px */
+  }
+}
+
+@media (min-width: 640px) {
+  :root {
+    --nk-px: clamp(1.5rem, 0.5rem + 2.5vw, 2rem); /* 24px -> 32px */
+    --nk-grid-cols: 8;
+    --nk-grid-gutter: clamp(1rem, 0.5rem + 1.25vw, 1.5rem); /* 16px -> 24px */
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --nk-px: clamp(2rem, 0.5rem + 3.125vw, 2.5rem); /* 32px -> 40px */
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --nk-px: clamp(2.5rem, 0.3rem + 3.6vw, 4rem); /* 40px -> 64px */
+    --nk-grid-cols: 12;
+    --nk-grid-gutter: clamp(1.5rem, 0.8rem + 1vw, 2rem); /* 24px -> 32px */
+  }
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --nk-px: clamp(4rem, 1rem + 3.33vw, 5rem); /* 64px -> 80px */
+  }
+}
+
+@media (min-width: 1920px) {
+  :root {
+    --nk-px: clamp(5rem, 2rem + 2.5vw, 6rem); /* 80px -> 96px */
+    --nk-grid-gutter: clamp(2rem, 1rem + 1vw, 2.5rem); /* 32px -> 40px */
+  }
+}
+
+@media (min-width: 2560px) {
+  :root {
+    --nk-px: 6rem; /* 96px */
+    --nk-grid-gutter: 2.5rem; /* 40px */
+  }
+}

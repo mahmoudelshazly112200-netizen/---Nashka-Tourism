@@ -5,7 +5,6 @@ import {
   NashkaCard,
   PageLayout,
   SectionContent,
-  SectionGrid,
   SectionHeader,
   SectionWrapper,
 } from '../../components/layout';
@@ -119,12 +118,20 @@ export function ApplyPage() {
                 testId="apply-pre-notice"
                 aria-label="معلومات أساسية قبل التقديم"
               >
-                <SectionGrid
-                  preset="split-50-50"
-                  gap="compact"
-                  className="md:divide-x md:divide-x-reverse md:divide-[var(--color-border-hairline)]"
+                <div
+                  className={
+                    showBankStatement
+                      ? 'grid grid-cols-1 md:grid-cols-2 gap-[16px] md:gap-0 md:divide-x md:divide-x-reverse md:divide-[var(--color-border-hairline)] items-center'
+                      : 'flex flex-col md:flex-row md:items-center md:justify-between gap-[14px] md:gap-[28px]'
+                  }
                 >
-                  <div className="flex items-start gap-[12px]">
+                  <div
+                    className={
+                      showBankStatement
+                        ? 'flex items-start gap-[12px] md:pl-[24px]'
+                        : 'flex items-center gap-[12px] min-w-0'
+                    }
+                  >
                     <NashkaIconBox icon={DocInfoDuotoneIcon} size="md" tone="goldRing" shape="circle" />
                     <ul className="m-0 p-0 list-none flex-1 min-w-0 space-y-[var(--list-item-gap)] type-desc text-[var(--color-text-secondary)]">
                       <li className="text-[var(--color-text-primary)] font-semibold">
@@ -146,7 +153,13 @@ export function ApplyPage() {
                     </ul>
                   </div>
 
-                  <div className="pt-[12px] border-t border-[var(--color-border-hairline)] md:pt-0 md:border-t-0 md:pr-[24px] flex items-center sm:items-start gap-[12px]">
+                  <div
+                    className={
+                      showBankStatement
+                        ? 'pt-[12px] border-t border-[var(--color-border-hairline)] md:pt-0 md:border-t-0 md:pr-[24px] flex items-center sm:items-start gap-[12px]'
+                        : 'pt-[12px] border-t border-[var(--color-border-hairline)] md:pt-0 md:border-t-0 md:border-r md:border-[var(--color-border-hairline)] md:pr-[28px] flex items-center gap-[12px] shrink-0'
+                    }
+                  >
                     <NashkaIconBox icon={VisaFingerprintDuotoneIcon} size="md" tone="soft" shape="circle" />
                     <p className="m-0 flex-1 min-w-0 type-desc text-[var(--color-text-primary)]">
                       <span className="sm:hidden font-bold text-[var(--color-primary)]">
@@ -160,7 +173,7 @@ export function ApplyPage() {
                       </span>
                     </p>
                   </div>
-                </SectionGrid>
+                </div>
               </NashkaCard>
 
               <VisaApplicationForm onOrderConfirmed={handleOrderConfirmed} />

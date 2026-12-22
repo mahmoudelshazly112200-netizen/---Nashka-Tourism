@@ -87,7 +87,7 @@ test('Admin V1.0 navigation exposes strictly the 6 primary sidebar sections', ()
   ]);
 });
 
-test('Client ADMIN_ROLES_MATRIX and SERVER_ROLE_PERMISSIONS_MATRIX share exact 12-key RBAC parity', () => {
+test('Client ADMIN_ROLES_MATRIX and SERVER_ROLE_PERMISSIONS_MATRIX share exact 14-key RBAC parity', () => {
   const contentSource = fs.readFileSync(
     path.resolve(process.cwd(), 'src/constants/content.ts'),
     'utf-8'
@@ -107,6 +107,8 @@ test('Client ADMIN_ROLES_MATRIX and SERVER_ROLE_PERMISSIONS_MATRIX share exact 1
     'manageCustomers',
     'managePayments',
     'manageUsersAndRoles',
+    'deleteOrders',
+    'deleteCustomers',
     'softDeleteRecords',
     'restoreTrash',
     'permanentPurge',
@@ -138,8 +140,18 @@ test('Client ADMIN_ROLES_MATRIX and SERVER_ROLE_PERMISSIONS_MATRIX share exact 1
     // Only Super Admin may permanently purge records
     if (serverKey === 'super_admin') {
       assert.equal(SERVER_ROLE_PERMISSIONS_MATRIX[serverKey].permanentPurge, true);
+      assert.equal(SERVER_ROLE_PERMISSIONS_MATRIX[serverKey].deleteOrders, true);
+      assert.equal(SERVER_ROLE_PERMISSIONS_MATRIX[serverKey].deleteCustomers, true);
     } else {
       assert.equal(SERVER_ROLE_PERMISSIONS_MATRIX[serverKey].permanentPurge, false);
+    }
+
+    if (serverKey === 'visa_operations_manager') {
+      assert.equal(SERVER_ROLE_PERMISSIONS_MATRIX[serverKey].deleteOrders, true);
+      assert.equal(SERVER_ROLE_PERMISSIONS_MATRIX[serverKey].deleteCustomers, true);
+    } else if (serverKey === 'document_reviewer' || serverKey === 'customer_support') {
+      assert.equal(SERVER_ROLE_PERMISSIONS_MATRIX[serverKey].deleteOrders, false);
+      assert.equal(SERVER_ROLE_PERMISSIONS_MATRIX[serverKey].deleteCustomers, false);
     }
   }
 });

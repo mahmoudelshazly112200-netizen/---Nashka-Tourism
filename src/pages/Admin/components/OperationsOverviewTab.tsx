@@ -13,7 +13,11 @@ import {
   ApplicationRecordStatus,
   DocumentVerificationStatus,
 } from '../../../types/admin';
-import { formatEgpAmount, getApplicationStatusLabel } from '../../../utils/formatters';
+import {
+  formatApplicantsLabel,
+  formatEgpAmount,
+  getApplicationStatusLabel,
+} from '../../../utils/formatters';
 import { AdminTabKey } from '../../../components/layout/AdminLayout';
 import {
   AdminBadge,
@@ -146,7 +150,7 @@ export function OperationsOverviewTab({
           priority: isHigh ? 'high' : 'medium',
           reasonsAr: reasons,
           titleAr: r.fullName,
-          subtitleAr: `${r.referenceId} • ${r.applicantsCount} أفراد • ${r.createdAt.slice(0, 10)}`,
+          subtitleAr: `${r.referenceId} • ${formatApplicantsLabel(r.applicantsCount)} • ${r.createdAt.slice(0, 10)}`,
           actionLabelAr: primaryAction.label,
           onAction: primaryAction.handler,
         });

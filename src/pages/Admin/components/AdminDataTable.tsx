@@ -290,7 +290,7 @@ export function AdminDataTable<T>({
                   setPageSize(val);
                   setCurrentPage(1);
                 }}
-                className="h-8 rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 text-[12px] font-bold font-nums text-[var(--admin-primary-dark)]"
+                className="admin-select-rtl h-8 rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 text-[12px] font-bold font-nums text-[var(--admin-primary-dark)]"
               >
                 {PAGE_SIZE_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>

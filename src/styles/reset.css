@@ -1,0 +1,53 @@
+/* ============================================================================
+   NASHKA — LOGICAL BASE RESET (src/styles/reset.css)
+   Safe base normalization inside @layer base — avoids 100vw & overflow hacks
+   ============================================================================ */
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    inline-size: 100%;
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+
+  body {
+    inline-size: 100%;
+    min-block-size: var(--nk-svh, 100svh);
+    overflow-x: clip;
+    overflow-wrap: break-word;
+  }
+
+  /* Prevent flex/grid children from forcing unintended horizontal overflow */
+  :is(main, section, article, aside, header, footer, div) {
+    min-inline-size: 0;
+  }
+
+  /* Intrinsic responsive media defaults (§13) */
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    max-inline-size: 100%;
+  }
+
+  img,
+  picture,
+  video {
+    block-size: auto;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+}

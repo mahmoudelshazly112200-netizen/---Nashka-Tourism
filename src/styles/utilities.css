@@ -1,0 +1,58 @@
+/* ============================================================================
+   NASHKA — LOGICAL & INTRINSIC UTILITIES (src/styles/utilities.css)
+   Zero physical left/right layout lock-in, intrinsic aspect-ratio frames
+   ============================================================================ */
+
+@layer utilities {
+  .nk-text-start {
+    text-align: start;
+  }
+
+  .nk-text-end {
+    text-align: end;
+  }
+
+  .nk-mx-auto {
+    margin-inline: auto;
+  }
+
+  .nk-media-frame {
+    position: relative;
+    inline-size: 100%;
+    overflow: hidden;
+    background-color: var(--nk-surface-subtle);
+  }
+
+  .nk-media-frame > img,
+  .nk-media-frame > picture > img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .nk-ratio-16-9 {
+    aspect-ratio: 16 / 9;
+  }
+
+  .nk-ratio-16-10 {
+    aspect-ratio: 16 / 10;
+  }
+
+  .nk-ratio-4-3 {
+    aspect-ratio: 4 / 3;
+  }
+
+  .nk-ratio-4-5 {
+    aspect-ratio: 4 / 5;
+  }
+
+  .nk-ratio-1-1 {
+    aspect-ratio: 1 / 1;
+  }
+
+  .nk-touch-target {
+    min-inline-size: var(--nk-touch-min);
+    min-block-size: var(--nk-touch-min);
+  }
+}

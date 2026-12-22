@@ -1,0 +1,58 @@
+/* ============================================================================
+   NASHKA — CONTAINER QUERIES & SPECIAL VIEWPORTS (src/styles/responsive.css)
+   Continuous adaptation, safe areas, 320px reflow, foldables & compact landscape
+   ============================================================================ */
+
+@layer components {
+  .nk-cq {
+    container-type: inline-size;
+  }
+
+  .nk-cq-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--nk-space-card-gap);
+  }
+
+  @container (min-width: 520px) {
+    .nk-cq-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @container (min-width: 820px) {
+    .nk-cq-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @container (min-width: 1120px) {
+    .nk-cq-grid--4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* Safe-area padding helpers for notched phones & home indicators */
+  .nk-safe-px {
+    padding-inline-start: max(var(--nk-px), var(--nk-safe-inline-start));
+    padding-inline-end: max(var(--nk-px), var(--nk-safe-inline-end));
+  }
+
+  .nk-safe-pb {
+    padding-block-end: max(1rem, var(--nk-safe-bottom));
+  }
+
+  /* Prevent fixed/sticky chrome from exceeding compact landscape height */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .nk-section-shell {
+      padding-block: clamp(1.5rem, 3vh, 2.5rem);
+    }
+  }
+
+  /* 320px minimum reflow & 200% zoom resilience (§17) */
+  @media (max-width: 359px) {
+    :root {
+      --nk-px: 1rem; /* 16px */
+    }
+  }
+}
