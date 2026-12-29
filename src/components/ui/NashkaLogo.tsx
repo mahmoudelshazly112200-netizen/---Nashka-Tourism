@@ -35,7 +35,7 @@ const MARK_SIZE_CLASSES: Record<NashkaLogoSize, string> = {
 /**
  * Official Nashka Tourism brand logo component using local transparent PNG assets.
  * - `light`: Clean horizontal royal-indigo & black logo (`/assets/nashka-logo-light-transparent.png`, 960×250) for light surfaces.
- * - `dark`: Matching white & satin-gold logo (`/assets/nashka-logo-white-transparent.png`, 960×250) for dark surfaces.
+ * - `dark`: Official dark-background logo (`/assets/nashka-logo-white-transparent.png`, 640×230) for dark surfaces.
  * - `mark`: Square standalone 'N' emblem (`/assets/nashka-mark.png`).
  */
 export function NashkaLogo({
@@ -74,10 +74,10 @@ export function NashkaLogo({
     );
   }
 
-  const src =
-    variant === 'dark'
-      ? '/assets/nashka-logo-white-transparent.png'
-      : '/assets/nashka-logo-light-transparent.png';
+  const isDark = variant === 'dark';
+  const src = isDark
+    ? '/assets/nashka-logo-white-transparent.png'
+    : '/assets/nashka-logo-light-transparent.png';
 
   return (
     <span
@@ -90,10 +90,11 @@ export function NashkaLogo({
       <img
         src={src}
         alt="نشكا للسياحة — Nashka Tourism"
-        width={960}
-        height={250}
+        width={isDark ? 640 : 960}
+        height={isDark ? 230 : 250}
         className={[
-          'object-contain aspect-[960/250] block pointer-events-none',
+          'object-contain block pointer-events-none',
+          isDark ? 'aspect-[640/230]' : 'aspect-[960/250]',
           imgClassName ? imgClassName : `w-auto ${horizontalSizeClass}`,
         ].join(' ')}
         decoding="async"

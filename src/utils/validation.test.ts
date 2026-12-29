@@ -1048,8 +1048,9 @@ test('MASTER TOURISM IMAGE & VISUAL APPEAL SYSTEM enforces file budgets, zero-CL
   // Brand logo explicit natural dimensions & aspect ratio for zero CLS
   assert.ok(logoSrc.includes('/assets/nashka-logo-light-transparent.png'));
   assert.ok(logoSrc.includes('/assets/nashka-logo-white-transparent.png'));
-  assert.ok(logoSrc.includes('width={960}'));
-  assert.ok(logoSrc.includes('height={250}'));
+  assert.ok(logoSrc.includes('width={isDark ? 640 : 960}'));
+  assert.ok(logoSrc.includes('height={isDark ? 230 : 250}'));
+  assert.ok(logoSrc.includes('aspect-[640/230]'));
   assert.ok(logoSrc.includes('aspect-[960/250]'));
 });
 
@@ -1365,8 +1366,8 @@ test('NASHKA FULL-WIDTH LAYERED HERO enforces approved copy, 64px mobile header,
   assert.ok(trustSrc.includes('className="tb-item"'));
   assert.ok(trustSrc.includes('className="tb-icon"'));
   assert.ok(trustSrc.includes('className="tb-label"'));
-  assert.ok(trustSrc.includes('data-testid="trust-policy-disclosure"'));
-  assert.ok(trustSrc.includes('/faq#service-policy'));
+  assert.equal(trustSrc.includes('data-testid="trust-policy-disclosure"'), false);
+  assert.equal(trustSrc.includes('الضمانات وفق'), false);
   for (const label of [
     'شركة',
     'مرخصة',
@@ -1431,7 +1432,8 @@ test('NASHKA VISA DETAILS (.nk-visa) section enforces approved copy, 6 SVGs, Int
   // 2. Static minimal card grid structure + isolated numerals + note
   assert.ok(detailsSrc.includes('className="visa-details-grid"'));
   assert.ok(detailsSrc.includes('className="visa-detail-card"'));
-  assert.ok(detailsSrc.includes('className="visa-details-note"'));
+  assert.equal(detailsSrc.includes('className="visa-details-note"'), false);
+  assert.equal(detailsSrc.includes('مدة الإقامة بحد أقصى 90 يومًا، ومدة الإصدار تقديرية.'), false);
   assert.ok(detailsSrc.includes('data-testid="visa-details-grid"'));
   assert.ok(detailsSrc.includes('<bdi dir="ltr"'));
   assert.equal(detailsSrc.includes('<details'), false);
@@ -1658,12 +1660,12 @@ test('VISA PRICING SECTION enforces 7,900 EGP price, approved 6 inclusion items,
   assert.ok(pricingSrc.includes('data-testid="pricing-main-amount"'));
   assert.ok(pricingSrc.includes('data-testid="pricing-apply-cta"'));
   assert.ok(pricingSrc.includes('data-testid="pricing-services-grid"'));
-  assert.ok(pricingSrc.includes('data-testid="pricing-exclusions"'));
+  assert.equal(pricingSrc.includes('data-testid="pricing-exclusions"'), false);
+  assert.equal(pricingSrc.includes('pr-note-bar'), false);
   assert.ok(pricingSrc.includes('to="/apply"'));
   assert.ok(pricingSrc.includes('pr-card'));
   assert.ok(pricingSrc.includes('pr-price-zone'));
   assert.ok(pricingSrc.includes('pr-services-zone'));
-  assert.ok(pricingSrc.includes('pr-note-bar'));
 
   assert.ok(indexCss.includes('#pricing.pr-section'));
   assert.ok(indexCss.includes('#pricing .pr-card'));
@@ -1844,8 +1846,8 @@ test('FINAL CTA & ARCHITECTURAL FOOTER prevent gold CTA color IACVT collision, r
   assert.ok(indexCss.includes('color: #E6F2FA;'));
   assert.ok(indexCss.includes('color: #C1E8FA;'));
   assert.ok(indexCss.includes('footer.nashka-single-footer .nsf-bottom'));
-  assert.ok(indexCss.includes('--nsf-logo-max-w: 72px;'));
-  assert.ok(indexCss.includes('--nsf-logo-max-w: 140px;'));
+  assert.ok(indexCss.includes('--nsf-logo-max-w: 112px;'));
+  assert.ok(indexCss.includes('--nsf-logo-max-w: 168px;'));
 });
 
 test('NASHKA SIGNATURE UI enforces centralized Button System, Soft Duotone Icons (8 categories), Micro-interactions, and hex-free UI components', async () => {
@@ -2038,7 +2040,7 @@ test('NASHKA SIGNATURE UI enforces centralized Button System, Soft Duotone Icons
   assert.ok(sectionSystemSrc.includes('NavChevronRightDuotoneIcon'));
   assert.ok(resilientImgSrc.includes('TravelCompassDuotoneIcon'));
   assert.ok(errorBoundarySrc.includes('NavRefreshDuotoneIcon'));
-  assert.ok(floatingSrc.includes('NavWhatsappDuotoneIcon'));
+  assert.ok(floatingSrc.includes('nk-wa-icon') && floatingSrc.includes('nk-wa-badge'));
   assert.equal(floatingSrc.includes('ابدأ المحادثة'), false);
   assert.equal(floatingSrc.includes('الأسئلة الشائعة'), false);
   assert.ok(floatingSrc.includes('floating_whatsapp_direct'));
@@ -2123,7 +2125,7 @@ test('NASHKA SIGNATURE SHAPES & VISUAL JOURNEY (01-08) enforce hex-free travel a
   assert.ok(benefitsSrc.includes('vb-grid'));
   assert.ok(docsSrc.includes('dm-layout'));
   assert.ok(stepsSrc.includes('st-section') && stepsSrc.includes('st-list'));
-  assert.ok(pricingSrc.includes('pr-card') && pricingSrc.includes('pr-note-bar'));
+  assert.ok(pricingSrc.includes('pr-card') && !pricingSrc.includes('pr-note-bar'));
   assert.ok(
     testimonialsSrc.includes('SignatureQuoteMark') &&
       testimonialsSrc.includes('nk-quote-card') &&

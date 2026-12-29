@@ -102,14 +102,6 @@ export function PricingSection() {
               </ul>
             </div>
           </div>
-
-          {/* Full-width Exclusions Note */}
-          <div className="pr-note-bar">
-            <p className="pr-note-text m-0" data-testid="pricing-exclusions">
-              <strong className="pr-note-label">ملاحظة:</strong>{' '}
-              {PRICING_SECTION_CONTENT.excludedNote}
-            </p>
-          </div>
         </div>
       </div>
     </section>

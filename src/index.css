@@ -6481,15 +6481,16 @@ body .nk-drawer.nashka-drawer-surface {
    Breakpoints: Small Mobile (<480), Mobile (480+), Tablet (768+), Laptop (1024+), Desktop (1280+)
    ========================================================================== */
 footer.nashka-single-footer {
-  --nsf-padding-top: 14px;
-  --nsf-padding-bottom: 12px;
+  --nsf-padding-top: 20px;
+  --nsf-padding-bottom: 16px;
   --nsf-padding-x: 16px;
-  --nsf-row-gap: 10px;
-  --nsf-bottom-pt: 10px;
-  --nsf-logo-max-w: 72px;
+  --nsf-row-gap: 14px;
+  --nsf-bottom-pt: 12px;
+  --nsf-logo-max-w: 112px;
+  --nsf-logo-max-h: 42px;
   --nsf-copy-size: 12px;
   --nsf-link-size: 13px;
-  --nsf-link-gap: 8px;
+  --nsf-link-gap: 10px;
 
   width: 100%;
   margin: 0;
@@ -6497,6 +6498,7 @@ footer.nashka-single-footer {
   background: #14134F;
   color: #E6F2FA;
   border: 0;
+  border-top: 1px solid rgba(193, 232, 250, 0.18);
   border-radius: 0;
   box-shadow: none;
   font-family: "Cairo", "Inter", sans-serif;
@@ -6548,7 +6550,7 @@ footer.nashka-single-footer .nsf-logo-img {
   width: auto;
   height: auto;
   max-width: var(--nsf-logo-max-w);
-  max-height: 40px;
+  max-height: var(--nsf-logo-max-h);
   object-fit: contain;
   pointer-events: none;
 }
@@ -6607,7 +6609,7 @@ footer.nashka-single-footer .nsf-sep {
 footer.nashka-single-footer .nsf-bottom {
   width: 100%;
   padding-top: var(--nsf-bottom-pt);
-  border-top: 1px solid rgba(209, 213, 232, 0.14);
+  border-top: 1px solid rgba(193, 232, 250, 0.14);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -6633,60 +6635,64 @@ footer.nashka-single-footer .nsf-copy-symbol {
 /* Mobile (480px–767px) */
 @media (min-width: 480px) {
   footer.nashka-single-footer {
-    --nsf-padding-top: 16px;
-    --nsf-padding-bottom: 14px;
+    --nsf-padding-top: 22px;
+    --nsf-padding-bottom: 18px;
     --nsf-padding-x: 20px;
-    --nsf-row-gap: 12px;
-    --nsf-bottom-pt: 12px;
-    --nsf-logo-max-w: 84px;
+    --nsf-row-gap: 14px;
+    --nsf-bottom-pt: 14px;
+    --nsf-logo-max-w: 128px;
+    --nsf-logo-max-h: 46px;
     --nsf-copy-size: 12.5px;
     --nsf-link-size: 13px;
-    --nsf-link-gap: 10px;
+    --nsf-link-gap: 12px;
   }
 }
 
 /* Tablet (768px–1023px) */
 @media (min-width: 768px) {
   footer.nashka-single-footer {
-    --nsf-padding-top: 18px;
-    --nsf-padding-bottom: 16px;
-    --nsf-padding-x: 28px;
-    --nsf-row-gap: 12px;
-    --nsf-bottom-pt: 12px;
-    --nsf-logo-max-w: 112px;
+    --nsf-padding-top: 24px;
+    --nsf-padding-bottom: 20px;
+    --nsf-padding-x: 32px;
+    --nsf-row-gap: 16px;
+    --nsf-bottom-pt: 14px;
+    --nsf-logo-max-w: 144px;
+    --nsf-logo-max-h: 52px;
     --nsf-copy-size: 13px;
     --nsf-link-size: 13.5px;
-    --nsf-link-gap: 12px;
+    --nsf-link-gap: 14px;
   }
 }
 
 /* Laptop (1024px–1279px) */
 @media (min-width: 1024px) {
   footer.nashka-single-footer {
-    --nsf-padding-top: 20px;
-    --nsf-padding-bottom: 18px;
-    --nsf-padding-x: 40px;
-    --nsf-row-gap: 14px;
-    --nsf-bottom-pt: 14px;
-    --nsf-logo-max-w: 128px;
+    --nsf-padding-top: 28px;
+    --nsf-padding-bottom: 22px;
+    --nsf-padding-x: 48px;
+    --nsf-row-gap: 16px;
+    --nsf-bottom-pt: 16px;
+    --nsf-logo-max-w: 160px;
+    --nsf-logo-max-h: 58px;
     --nsf-copy-size: 13px;
     --nsf-link-size: 14px;
-    --nsf-link-gap: 14px;
+    --nsf-link-gap: 16px;
   }
 }
 
 /* Desktop (1280px+) */
 @media (min-width: 1280px) {
   footer.nashka-single-footer {
-    --nsf-padding-top: 24px;
-    --nsf-padding-bottom: 20px;
+    --nsf-padding-top: 32px;
+    --nsf-padding-bottom: 24px;
     --nsf-padding-x: 64px;
-    --nsf-row-gap: 14px;
-    --nsf-bottom-pt: 14px;
-    --nsf-logo-max-w: 140px;
+    --nsf-row-gap: 18px;
+    --nsf-bottom-pt: 16px;
+    --nsf-logo-max-w: 168px;
+    --nsf-logo-max-h: 62px;
     --nsf-copy-size: 13.5px;
     --nsf-link-size: 14px;
-    --nsf-link-gap: 16px;
+    --nsf-link-gap: 18px;
   }
 }
 
@@ -8070,20 +8076,111 @@ footer.nashka-single-footer .nsf-copy-symbol {
 
 /* ==========================================================================
    Direct Floating WhatsApp Trigger (.nk-wa-fab)
-   Single focused action, refined motion without distracting pulses.
+   Official WhatsApp green button, subtle attention motion & red "2" badge.
    ========================================================================== */
+@keyframes nk-wa-nudge {
+  0%, 72%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  77% {
+    transform: translate3d(0, -3px, 0) rotate(-7deg);
+  }
+  82% {
+    transform: translate3d(0, -4px, 0) rotate(7deg);
+  }
+  87% {
+    transform: translate3d(0, -2px, 0) rotate(-4deg);
+  }
+  92% {
+    transform: translate3d(0, -1px, 0) rotate(3deg);
+  }
+}
+
+@keyframes nk-wa-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  70%, 100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
 .nk-wa-fab {
+  position: relative;
+  overflow: visible;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  color: #FFFFFF;
+  box-shadow: none;
+  filter: drop-shadow(0 6px 14px rgba(37, 211, 102, 0.32)) drop-shadow(0 2px 5px rgba(20, 19, 79, 0.16));
+  animation: nk-wa-nudge 4.5s ease-in-out infinite;
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    filter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nk-wa-fab::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 9999px;
+  border: 2px solid #25D366;
+  pointer-events: none;
+  animation: nk-wa-ring 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 .nk-wa-fab:hover {
-  transform: translateY(-2px) scale(1.04);
+  background: transparent;
+  animation-play-state: paused;
+  transform: translateY(-2px) scale(1.07);
+  filter: drop-shadow(0 8px 18px rgba(37, 211, 102, 0.42)) drop-shadow(0 3px 8px rgba(20, 19, 79, 0.2));
 }
 
 .nk-wa-fab:active {
-  transform: translateY(0) scale(0.97);
+  transform: translateY(0) scale(0.96);
+}
+
+.nk-wa-icon {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.nk-wa-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: #E53935;
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Inter", "Cairo", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px rgba(229, 57, 53, 0.42);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nk-wa-fab,
+  .nk-wa-fab::before {
+    animation: none !important;
+  }
 }
 
 /* ==========================================================================

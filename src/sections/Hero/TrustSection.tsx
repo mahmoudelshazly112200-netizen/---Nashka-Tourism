@@ -1,5 +1,4 @@
 import type { ComponentType, SVGProps } from 'react';
-import { Link } from 'react-router-dom';
 import { Award, BadgeCheck, ShieldCheck, Wallet } from 'lucide-react';
 
 type TrustIconComponent = ComponentType<
@@ -60,14 +59,6 @@ export function TrustSection() {
             </li>
           ))}
         </ul>
-
-        <p className="tb-note" data-testid="trust-policy-disclosure">
-          الضمانات وفق{' '}
-          <Link to="/faq#service-policy" className="tb-note-link">
-            شروط الخدمة
-          </Link>
-          ، وقرار الإصدار للجهات المختصة.
-        </p>
       </div>
     </section>
   );

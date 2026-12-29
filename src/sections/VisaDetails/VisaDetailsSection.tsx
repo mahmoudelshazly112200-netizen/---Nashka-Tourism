@@ -114,10 +114,6 @@ export function VisaDetailsSection() {
             </li>
           ))}
         </ul>
-
-        <p className="visa-details-note">
-          مدة الإقامة بحد أقصى 90 يومًا، ومدة الإصدار تقديرية.
-        </p>
       </div>
     </section>
   );

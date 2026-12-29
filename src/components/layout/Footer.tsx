@@ -30,8 +30,8 @@ export function Footer(_props: FooterProps) {
             <img
               src="/assets/nashka-logo-white-transparent.png"
               alt="نشكا للسياحة"
-              width={960}
-              height={250}
+              width={640}
+              height={230}
               className="nsf-logo-img"
               decoding="async"
             />

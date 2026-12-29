@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CONTACT_CONFIG } from '../../constants/brand';
-import { NavWhatsappDuotoneIcon } from '../ui/NashkaDuotoneIcons';
 import { trackWhatsAppClick } from '../../tracking/trackingManager';
 
 const INTERACTIVE_SELECTOR =
@@ -210,18 +209,31 @@ export function FloatingWhatsApp() {
         rel="noopener noreferrer"
         tabIndex={isYielding ? -1 : 0}
         onClick={handleWhatsAppClick}
-        aria-label="تواصل معنا عبر واتساب"
+        aria-label="تواصل معنا عبر واتساب (2 محادثة)"
         title="تواصل معنا عبر واتساب"
         className={[
           'nk-btn nk-btn--floating nk-wa-fab w-12 h-12 min-w-[48px] min-h-[48px] !rounded-full p-0',
           isYielding ? 'pointer-events-none' : 'pointer-events-auto',
-          'focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--color-primary)]',
+          'focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#25D366]',
         ].join(' ')}
       >
-        <NavWhatsappDuotoneIcon
+        <img
+          src="/assets/whatsapp-icon.png"
+          alt=""
+          width={48}
+          height={48}
+          draggable={false}
+          decoding="async"
           aria-hidden="true"
-          className="w-[24px] h-[24px] text-[var(--brand-primary)] [--nk-duotone-stroke:currentColor] [--nk-duotone-accent:currentColor] [--nk-duotone-fill:rgba(193,232,250,0.45)]"
+          className="nk-wa-icon"
         />
+        <span
+          data-testid="whatsapp-unread-badge"
+          aria-hidden="true"
+          className="nk-wa-badge"
+        >
+          2
+        </span>
       </a>
     </div>
   );
