@@ -8,91 +8,102 @@
 
 :root {
   /* ==========================================================================
-     BRAND DESIGN SYSTEM V1.0 — CANONICAL ALIASES (§18)
+     BRAND DESIGN SYSTEM V1.0 — OFFICIAL CANONICAL TOKENS (PDF V1.0, p.5 & p.11)
      ========================================================================== */
-  --primary: #2E2F7F;
-  --primary-dark: #1B1C54;
-  --gold: #C9A13B;
-  --gold-text: #947221;
+  --brand-primary: #1F1C8C;
+  --brand-secondary: #C1E8FA;
+  --brand-dark: #14134F;
+  --text-primary: #161A31;
+  --text-muted: #526078;
+  --surface: #F5F8FC;
+  --border: #DCE3EF;
+  --font-ar: 'Cairo', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
+  --font-en: 'Inter', 'Cairo', system-ui, -apple-system, sans-serif;
+
+  /* Backwards-compatible canonical aliases */
+  --primary: #1F1C8C;
+  --primary-dark: #14134F;
+  --gold: #C1E8FA;
+  --gold-text: #1F1C8C;
   --white: #FFFFFF;
-  --background: #F7F8FB;
-  --ivory: #F6F2E9;
-  --text-primary: #161616;
+  --background: #F5F8FC;
+  --ivory: #F5F8FC;
 
   /* ==========================================================================
      TIER 1 — PRIMITIVE TOKENS (Foundation Raw Values)
      ========================================================================== */
 
-  /* 1.1 Color Primitives — Official Royal Blue, Champagne Gold & Neutral Scales */
-  --primitive-royal-50: #F2F3FA;
-  --primitive-royal-100: #E2E5F5;
-  --primitive-royal-200: #C6CBEB;
-  --primitive-royal-300: #9DA4DB;
-  --primitive-royal-400: #6D74C3;
-  --primitive-royal-500: #464DA3;
-  --primitive-royal-600: #383B92;
-  --primitive-royal-700: #2E2F7F; /* Official Nashka Royal Blue */
-  --primitive-royal-800: #232466; /* Deep Hover Royal */
-  --primitive-royal-900: #1B1C54; /* Deep Architectural Navy */
-  --primitive-royal-950: #12133D; /* Midnight Dark Stage */
-  --primitive-royal-gradient-top: #3A3B9E;
-  --primitive-royal-soft: #ECECF6;
-  --primitive-royal-softer: #F3F3FA;
-  --primitive-royal-ref-dark: #1B1C50; /* Prompt 01 Reference Dark Primary */
+  /* 1.1 Color Primitives — Official Royal Indigo, Sky Secondary & Neutral Scales */
+  --primitive-royal-50: #F2F4FC;
+  --primitive-royal-100: #E4E9F8;
+  --primitive-royal-200: #C1E8FA;
+  --primitive-royal-300: #98D5F6;
+  --primitive-royal-400: #64A2DF;
+  --primitive-royal-500: #3D46AD;
+  --primitive-royal-600: #2E2B9B;
+  --primitive-royal-700: #1F1C8C; /* Official Nashka Primary Indigo */
+  --primitive-royal-800: #191773; /* Deep Hover Indigo */
+  --primitive-royal-900: #14134F; /* Official Primary Dark */
+  --primitive-royal-950: #0E0D3B; /* Midnight Dark Stage */
+  --primitive-royal-gradient-top: #2B28A8;
+  --primitive-royal-soft: #EEF1FA;
+  --primitive-royal-softer: #F5F8FC;
+  --primitive-royal-ref-dark: #14134F;
 
-  --primitive-gold-50: #FBF7EC;
-  --primitive-gold-100: #F5EBD0;
-  --primitive-gold-200: #E8D6A4;
-  --primitive-gold-300: #DBBE72;
-  --primitive-gold-400: #C9A13B; /* Official Nashka Gold */
-  --primitive-gold-500: #B8902E; /* Interactive Hover Gold */
-  --primitive-gold-600: #947221; /* Deep Gold Reference */
-  --primitive-gold-gradient-top: #DFBE67;
-  --primitive-gold-gradient-dark: #A9872C;
-  --primitive-gold-text-aa: #88681C; /* WCAG 2.2 AA Gold Text (5.19:1 white, 4.89:1 cloud, 4.85:1 goldSoft, 4.61:1 warmSand) */
-  --primitive-gold-active-bg: #B08828; /* WCAG 2.2 AA Active Gold CTA BG (4.77:1 with #1B1C54) */
-  --primitive-gold-highlight: #F2C96B; /* Luminous Gold Accent on Dark Royal Surfaces */
-  --primitive-gold-700: #7A5C19;
-  --primitive-gold-800: #5E4612;
-  --primitive-gold-900: #42310C;
-  --primitive-border-ref: #E4E6F0;
+  /* Legacy accent slots remapped to official Sky / Indigo (Gold excluded per PDF V1.0 p.5) */
+  --primitive-gold-50: #EDF6FD;
+  --primitive-gold-100: #D8EEFB;
+  --primitive-gold-200: #C1E8FA;
+  --primitive-gold-300: #A9DCF5;
+  --primitive-gold-400: #C1E8FA;
+  --primitive-gold-500: #A9DCF5;
+  --primitive-gold-600: #1F1C8C;
+  --primitive-gold-gradient-top: #C1E8FA;
+  --primitive-gold-gradient-dark: #1F1C8C;
+  --primitive-gold-text-aa: #1F1C8C; /* 13.10:1 on white, 12.27:1 on #F5F8FC, 10.10:1 on #C1E8FA */
+  --primitive-gold-active-bg: #92D0F0; /* 10.05:1 with #14134F */
+  --primitive-gold-highlight: #C1E8FA; /* 12.73:1 on #14134F */
+  --primitive-gold-700: #191773;
+  --primitive-gold-800: #14134F;
+  --primitive-gold-900: #0E0D3B;
+  --primitive-border-ref: #DCE3EF;
 
-  --primitive-royal-surface-card: #272973; /* Elevated Dark Stage Hover Card */
+  --primitive-royal-surface-card: #1C1B66; /* Elevated Dark Stage Hover Card */
   --primitive-white: #FFFFFF;
-  --primitive-cloud: #f5f8fc;
-  --primitive-bg-ref: #F5F6F8; /* Prompt 01 Reference Background */
-  --primitive-gray-border: #DFE5EC;
-  --primitive-gray-subtle: #EDF1F6;
-  --primitive-sky-tint: #DCE3F5;
-  --primitive-sky-rail: #E9EEF9;
-  --primitive-sky-card-tint: #E4E9F6;
-  --primitive-sky-soft: #EEF1FA;
-  --primitive-warm-sand: #F7F1E2;
-  --primitive-ivory: #F6F2E9;
-  --primitive-ivory-deep: #ECE5D5;
-  --primitive-ivory-border: #E5DAC2;
+  --primitive-cloud: #F5F8FC;
+  --primitive-bg-ref: #F5F8FC;
+  --primitive-gray-border: #DCE3EF;
+  --primitive-gray-subtle: #E9EFF7;
+  --primitive-sky-tint: #C1E8FA;
+  --primitive-sky-rail: #E6F2FA;
+  --primitive-sky-card-tint: #DCF0FB;
+  --primitive-sky-soft: #EDF6FD;
+  --primitive-warm-sand: #F5F8FC;
+  --primitive-ivory: #F5F8FC;
+  --primitive-ivory-deep: #E9EFF7;
+  --primitive-ivory-border: #DCE3EF;
 
-  --primitive-ink-black: #161616;
-  --primitive-slate-muted: #4B5565;
+  --primitive-ink-black: #161A31;
+  --primitive-slate-muted: #526078;
   --primitive-slate-placeholder: #647084;
   --primitive-slate-border: #7E8A9D; /* WCAG 1.4.11 >= 3:1 Interactive Control Border (3.49:1 white, 3.29:1 cloud) */
 
-  --primitive-success-700: #15803D;
-  --primitive-success-600: #16A36A;
+  --primitive-success-700: #16734C;
+  --primitive-success-600: #16734C;
   --primitive-success-50: #ECFDF5;
   --primitive-success-border: #A7F3D0;
-  --primitive-warning-700: #B45309;
-  --primitive-warning-600: #C98515;
+  --primitive-warning-700: #8A5600;
+  --primitive-warning-600: #8A5600;
   --primitive-warning-50: #FFF8EB;
   --primitive-warning-border: #F3D19B;
-  --primitive-error-600: #DC3545;
-  --primitive-error-700: #B82534;
+  --primitive-error-600: #B42318;
+  --primitive-error-700: #B42318;
   --primitive-error-50: #FEF2F2;
   --primitive-error-border: #FECACA;
   --primitive-whatsapp-green: #25D366;
 
   /* 1.2 Typography Primitives */
-  --primitive-font-cairo: 'Cairo', system-ui, -apple-system, sans-serif;
+  --primitive-font-cairo: 'Cairo', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
   --primitive-font-inter: 'Inter', 'Cairo', system-ui, -apple-system, sans-serif;
   --primitive-fw-regular: 400;
   --primitive-fw-semibold: 600;
@@ -208,8 +219,8 @@
   --color-primary: var(--primitive-royal-700);
   --color-primary-hover: var(--primitive-royal-800);
   --color-primary-dark: var(--primitive-royal-900);
-  --color-primary-soft: #edf2fa;
-  --color-primary-softer: #f5f8fd;
+  --color-primary-soft: #EDF6FD;
+  --color-primary-softer: #F5F8FC;
   --color-midnight-navy: var(--primitive-royal-950);
   --color-action-blue: var(--primitive-royal-700);
   --color-secondary: var(--primitive-sky-tint);
@@ -235,27 +246,27 @@
   --color-surface: var(--primitive-white);
   --color-surface-canvas: var(--primitive-white);
   --color-surface-subtle: var(--primitive-cloud);
-  --color-surface-dark: #232c4c;
+  --color-surface-dark: #14134F;
   --color-surface-dark-card: var(--primitive-royal-surface-card);
   --color-surface-dark-divider: var(--primitive-sky-rail);
   --color-surface-soft-divider: var(--primitive-sky-card-tint);
   --color-soft-gray: var(--primitive-gray-border);
   --color-border: var(--primitive-border-ref);
-  --color-border-hairline: #e2e8f0;
-  --color-border-subtle: #edf1f6;
-  --color-control-border: #909db0;
+  --color-border-hairline: #DCE3EF;
+  --color-border-subtle: #E9EFF7;
+  --color-control-border: #7E8A9D;
   --color-focus-ring: var(--color-primary);
-  --color-focus-ring-dark: var(--color-gold);
+  --color-focus-ring-dark: var(--color-secondary);
 
   --color-black: var(--primitive-ink-black);
   --color-text-black: var(--primitive-ink-black);
-  --color-text-primary: #242d40;
-  --color-text-secondary: #47566c;
-  --color-text-muted: #526177;
-  --color-text-placeholder: #647287;
-  --color-text-heading: var(--color-primary);
+  --color-text-primary: #161A31;
+  --color-text-secondary: #526078;
+  --color-text-muted: #526078;
+  --color-text-placeholder: #647084;
+  --color-text-heading: var(--color-primary-dark);
   --color-text-brand: var(--color-primary);
-  --color-text-accent: var(--color-gold-accessible);
+  --color-text-accent: var(--color-primary);
   --color-text-inverse: var(--primitive-white);
   --color-text-inverse-muted: var(--primitive-sky-tint);
   --color-text-link: var(--color-primary);
@@ -298,16 +309,16 @@
   --border-gold: var(--border-width-hairline) var(--border-style-solid) var(--color-gold-border);
   --border-focus: var(--border-width-strong) var(--border-style-solid) var(--color-focus-ring);
 
-  --gradient-primary: linear-gradient(120deg,#373b83,#2e2f7f);
-  --gradient-gold: linear-gradient(120deg,#f6eed9,#f3e7c5);
-  --gradient-hero-ambient: radial-gradient(ellipse 58% 60% at 22% 48%, rgba(46, 47, 127, 0.025) 0%, rgba(255, 255, 255, 0) 70%);
-  --gradient-hero-stage: linear-gradient(to left, #FFFFFF 0%, #F7F8FB 55%, #EEF1FA 100%);
-  --gradient-dark-hero-ambient: radial-gradient(ellipse 62% 64% at 20% 46%, rgba(46, 47, 127, 0.24) 0%, rgba(27, 28, 84, 0) 74%);
-  --gradient-royal-stage: linear-gradient(135deg,#2e385e,#273253);
-  --gradient-journey-scrim: linear-gradient(180deg, rgba(27, 28, 84, 0.04) 0%, rgba(27, 28, 84, 0.14) 38%, rgba(27, 28, 84, 0.74) 68%, rgba(27, 28, 84, 0.94) 100%);
-  --gradient-hero-reception-scrim: linear-gradient(to left, rgba(18, 19, 61, 0.90) 0%, rgba(27, 28, 84, 0.76) 44%, rgba(27, 28, 84, 0.40) 76%, rgba(18, 19, 61, 0.24) 100%);
-  --gradient-hero-reception-mobile: linear-gradient(180deg, rgba(18, 19, 61, 0.62) 0%, rgba(27, 28, 84, 0.78) 54%, rgba(18, 19, 61, 0.94) 100%);
-  --gradient-visa-ledger-bar: linear-gradient(90deg,#bca069,#d6c091);
+  --gradient-primary: linear-gradient(120deg, #1F1C8C, #14134F);
+  --gradient-gold: linear-gradient(120deg, #C1E8FA, #DCF0FB);
+  --gradient-hero-ambient: radial-gradient(ellipse 58% 60% at 22% 48%, rgba(31, 28, 140, 0.03) 0%, rgba(255, 255, 255, 0) 70%);
+  --gradient-hero-stage: linear-gradient(to left, #FFFFFF 0%, #F5F8FC 58%, #EDF6FD 100%);
+  --gradient-dark-hero-ambient: radial-gradient(ellipse 62% 64% at 20% 46%, rgba(193, 232, 250, 0.16) 0%, rgba(20, 19, 79, 0) 74%);
+  --gradient-royal-stage: linear-gradient(135deg, #1F1C8C, #14134F);
+  --gradient-journey-scrim: linear-gradient(180deg, rgba(20, 19, 79, 0.04) 0%, rgba(20, 19, 79, 0.16) 38%, rgba(20, 19, 79, 0.76) 68%, rgba(20, 19, 79, 0.94) 100%);
+  --gradient-hero-reception-scrim: linear-gradient(to left, rgba(14, 13, 59, 0.90) 0%, rgba(20, 19, 79, 0.76) 44%, rgba(20, 19, 79, 0.40) 76%, rgba(14, 13, 59, 0.24) 100%);
+  --gradient-hero-reception-mobile: linear-gradient(180deg, rgba(14, 13, 59, 0.62) 0%, rgba(20, 19, 79, 0.78) 54%, rgba(14, 13, 59, 0.94) 100%);
+  --gradient-visa-ledger-bar: linear-gradient(90deg, #1F1C8C, #C1E8FA);
 
   /* 2.3 Semantic Typography Tokens (V1.0 §05: Cairo Arabic + Inter Numerals, Weights 400/600/700) */
   --font-arabic: var(--primitive-font-cairo);
@@ -366,6 +377,7 @@
   --container-px: var(--container-padding);
   --container-wide-max: var(--container-max);
   --container-wide-px: var(--container-padding);
+  --nk-page-gutter: max(clamp(16px, 4vw, 96px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 
   /* 2.5 Responsive Type & Hero Tokens (V1.0 §05 Scale) */
   --header-h: 64px;
@@ -470,9 +482,9 @@
   --form-upload-padding: var(--space-4);
   --form-submit-gap: var(--space-6);
 
-  /* 2.10 Semantic Radius Tokens (NASHKA Signature UI: 14px Unified Button Radius) */
-  --radius-btn: var(--radius-panel);
-  --radius-card: 18px;
+  /* 2.10 Semantic Radius Tokens (Brand Identity V1.0 p.11: Card 12px / Control 10px) */
+  --radius-btn: var(--radius-control);
+  --radius-card: 12px;
 
   /* 2.11 Semantic Icon Tokens (NASHKA Soft Duotone: 24px Standard, 32-40px Section, 48-64px Container) */
   --icon-size: 24px;
@@ -496,10 +508,10 @@
   --nk-duotone-stroke: var(--color-primary);
   --nk-duotone-stroke-deep: var(--color-primary-dark);
   --nk-duotone-stroke-width: 2;
-  --nk-duotone-fill: rgba(46, 47, 127, 0.10);
-  --nk-duotone-fill-hover: rgba(46, 47, 127, 0.16);
-  --nk-duotone-accent: var(--color-gold);
-  --nk-duotone-accent-soft: rgba(201, 161, 59, 0.16);
+  --nk-duotone-fill: rgba(31, 28, 140, 0.10);
+  --nk-duotone-fill-hover: rgba(31, 28, 140, 0.16);
+  --nk-duotone-accent: var(--brand-secondary);
+  --nk-duotone-accent-soft: rgba(193, 232, 250, 0.45);
   --nk-icon-std: 24px;
   --nk-icon-section: 32px;
   --nk-icon-container-sm: 48px;
@@ -507,8 +519,8 @@
   --nk-icon-container-lg: 64px;
   --nk-icon-container-bg: var(--color-primary-soft);
   --nk-icon-container-bg-hover: var(--royal-100);
-  --nk-icon-container-border: rgba(46, 47, 127, 0.14);
-  --nk-icon-container-border-hover: var(--color-gold-border);
+  --nk-icon-container-border: rgba(31, 28, 140, 0.14);
+  --nk-icon-container-border-hover: var(--brand-secondary);
 
   /* 2.12 Semantic Image Tokens */
   --img-ratio-hero: 4 / 3;
@@ -519,26 +531,26 @@
   --img-surface-placeholder: var(--color-cloud-white);
   --img-border-radius: var(--radius-card);
 
-  /* 2.13 Semantic Shadow Tokens (Quiet Minimalist Elevation) */
-  --shadow-card: 0 3px 14px rgb(34 54 86 / 4%);
-  --shadow-card-hover: 0 6px 18px rgb(34 54 86 / 7%);
-  --shadow-ledger: 0 4px 16px rgba(27, 28, 84, 0.06);
-  --shadow-elevated: 0 12px 28px -12px rgba(27, 28, 84, 0.14);
+  /* 2.13 Semantic Shadow Tokens (Brand Identity V1.0 p.7: 0 4px 16px rgba(20, 19, 79, 0.08)) */
+  --shadow-card: 0 4px 16px rgba(20, 19, 79, 0.08);
+  --shadow-card-hover: 0 6px 20px rgba(20, 19, 79, 0.12);
+  --shadow-ledger: 0 4px 16px rgba(20, 19, 79, 0.08);
+  --shadow-elevated: 0 12px 28px -12px rgba(20, 19, 79, 0.16);
   --shadow-dark-stage: var(--shadow-dark-card);
-  --shadow-dark-card: 0 6px 18px rgb(23 37 60 / 10%);
-  --shadow-btn: 0 3px 9px rgb(35 48 94 / 10%);
+  --shadow-dark-card: 0 6px 18px rgba(20, 19, 79, 0.12);
+  --shadow-btn: 0 4px 14px rgba(20, 19, 79, 0.12);
   --shadow-gold: var(--shadow-card);
-  --ring-focus: 0 0 0 4px rgba(46, 47, 127, 0.18);
+  --ring-focus: 0 0 0 3px rgba(31, 28, 140, 0.22);
   --shadow-btn-primary: var(--shadow-btn);
-  --shadow-btn-primary-hover: 0 4px 12px rgb(35 48 94 / 15%);
+  --shadow-btn-primary-hover: 0 6px 16px rgba(20, 19, 79, 0.18);
   --shadow-btn-premium: var(--shadow-card);
   --shadow-btn-premium-hover: var(--shadow-card-hover);
-  --shadow-gold-emblem: 0 2px 10px -4px rgba(27, 28, 84, 0.08);
-  --shadow-journey-text: 0 2px 10px rgba(18, 19, 61, 0.78);
-  --shadow-header-scrolled: 0 4px 16px -10px rgba(27, 28, 84, 0.10);
-  --shadow-modal: 0 20px 48px -16px rgba(27, 28, 84, 0.34);
-  --shadow-floating-cta: 0 4px 14px rgb(24 41 74 / 14%);
-  --shadow-floating-menu: 0 14px 32px -12px rgba(27, 28, 84, 0.18);
+  --shadow-gold-emblem: 0 2px 10px -4px rgba(20, 19, 79, 0.08);
+  --shadow-journey-text: 0 2px 10px rgba(14, 13, 59, 0.78);
+  --shadow-header-scrolled: 0 4px 16px -10px rgba(20, 19, 79, 0.12);
+  --shadow-modal: 0 20px 48px -16px rgba(20, 19, 79, 0.34);
+  --shadow-floating-cta: 0 4px 16px rgba(20, 19, 79, 0.16);
+  --shadow-floating-menu: 0 14px 32px -12px rgba(20, 19, 79, 0.18);
 
   /* 2.14 Micro-interaction System Tokens */
   --ease: cubic-bezier(0.22, 0.9, 0.32, 1);
@@ -550,7 +562,7 @@
   --nk-motion-hover-lift: -2px;
   --nk-motion-press-scale: 0.975;
   --nk-motion-arrow-nudge-rtl: -4px;
-  --nk-motion-icon-glow: 0 0 0 6px rgba(201, 161, 59, 0.10), 0 8px 18px -8px rgba(46, 47, 127, 0.18);
+  --nk-motion-icon-glow: 0 0 0 6px rgba(193, 232, 250, 0.35), 0 8px 18px -8px rgba(31, 28, 140, 0.18);
   --nk-motion-btn-transition: transform var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease),
     background-color var(--dur) var(--ease),
@@ -559,8 +571,8 @@
 
   /* NASHKA Signature Shapes & Visual Journey Tokens */
   --nk-shape-arc-stroke: var(--color-primary);
-  --nk-shape-arc-gold: var(--color-gold);
-  --nk-shape-waypoint-ring: rgba(201, 161, 59, 0.28);
+  --nk-shape-arc-gold: var(--brand-secondary);
+  --nk-shape-waypoint-ring: rgba(193, 232, 250, 0.65);
   --nk-notch-size: 14px;
   --nk-bento-radius: var(--radius-xl);
   --nk-motion-arc-duration: 380ms;
@@ -617,29 +629,29 @@
   --comp-btn-primary-bg-active: var(--color-primary-dark);
   --comp-btn-primary-text: var(--color-white);
 
-  --comp-btn-gold-bg: #f5edd7;
+  --comp-btn-gold-bg: #C1E8FA;
   --comp-btn-gold-gradient: var(--gradient-gold);
-  --comp-btn-gold-gradient-hover: linear-gradient(120deg,#eee3c9,#eee0bb);
-  --comp-btn-gold-bg-hover: #eee0bb;
-  --comp-btn-gold-bg-active: #e5d6ae;
-  --comp-btn-gold-text: var(--color-primary-dark);
+  --comp-btn-gold-gradient-hover: linear-gradient(120deg, #A9DCF5, #C1E8FA);
+  --comp-btn-gold-bg-hover: #A9DCF5;
+  --comp-btn-gold-bg-active: #92D0F0;
+  --comp-btn-gold-text: var(--color-primary);
 
   --comp-btn-secondary-bg: var(--color-white);
-  --comp-btn-secondary-bg-hover: var(--royal-50);
-  --comp-btn-secondary-border: rgba(46, 47, 127, 0.30);
+  --comp-btn-secondary-bg-hover: var(--color-primary-soft);
+  --comp-btn-secondary-border: rgba(31, 28, 140, 0.32);
   --comp-btn-secondary-border-hover: var(--color-primary);
   --comp-btn-secondary-text: var(--color-primary);
 
   --comp-btn-ghost-bg: transparent;
-  --comp-btn-ghost-bg-hover: var(--royal-50);
+  --comp-btn-ghost-bg-hover: var(--color-primary-soft);
   --comp-btn-ghost-text: var(--color-primary-dark);
 
   --comp-btn-floating-bg: var(--color-primary);
-  --comp-btn-floating-border: var(--color-gold);
+  --comp-btn-floating-border: var(--brand-secondary);
   --comp-btn-floating-text: var(--color-white);
 
   --comp-btn-icon-bg: var(--color-white);
-  --comp-btn-icon-bg-hover: var(--royal-50);
+  --comp-btn-icon-bg-hover: var(--color-primary-soft);
   --comp-btn-icon-border: var(--color-border-hairline);
   --comp-btn-icon-border-hover: var(--color-primary);
   --comp-btn-icon-text: var(--color-primary);
@@ -649,24 +661,24 @@
   --comp-btn-outline-text: var(--color-primary);
   --comp-btn-destructive-bg: var(--color-error-bg);
   --comp-btn-destructive-text: var(--color-error-text);
-  --comp-btn-radius: 12px;
+  --comp-btn-radius: var(--radius-control);
   --comp-btn-transition: var(--nk-motion-btn-transition);
 
   /* 3.4 Card & Accordion Component Tokens */
   --comp-card-bg: var(--color-surface-canvas);
   --comp-card-subtle-bg: var(--color-surface-subtle);
   --comp-card-border: var(--color-border-hairline);
-  --comp-card-border-hover: var(--color-gold);
+  --comp-card-border-hover: var(--color-primary);
   --comp-card-radius: var(--radius-card);
   --comp-card-padding: var(--card-padding);
   --comp-card-shadow: var(--shadow-card);
   --comp-card-shadow-hover: var(--shadow-card-hover);
 
-  --comp-accordion-radius: var(--radius-panel);
+  --comp-accordion-radius: var(--radius-card);
   --comp-accordion-bg: var(--color-surface-canvas);
-  --comp-accordion-open-bg: var(--color-gold-soft);
+  --comp-accordion-open-bg: var(--color-primary-soft);
   --comp-accordion-border: var(--color-border-hairline);
-  --comp-accordion-open-border: var(--color-gold);
+  --comp-accordion-open-border: var(--brand-secondary);
 
   /* 3.5 Form Input / Select / Textarea Component Tokens */
   --comp-input-bg: var(--color-surface-canvas);
@@ -677,7 +689,7 @@
   --comp-input-border-error: var(--color-error-text);
   --comp-input-text: var(--color-text-primary);
   --comp-input-placeholder: var(--color-text-placeholder);
-  --comp-input-radius: 12px;
+  --comp-input-radius: var(--radius-control);
   --comp-input-min-h: 48px;
   --comp-input-px: var(--form-input-px);
 
@@ -685,8 +697,8 @@
   --comp-badge-min-text: var(--text-badge);
   --comp-badge-radius: var(--radius-sm);
   --comp-icon-box-bg: var(--color-cloud-white);
-  --comp-icon-box-gold-bg: var(--color-gold-soft);
-  --comp-icon-box-gold-border: var(--color-gold-border);
+  --comp-icon-box-gold-bg: var(--color-primary-soft);
+  --comp-icon-box-gold-border: var(--brand-secondary);
   --comp-icon-box-radius: var(--radius-control);
 
   /* 3.7 Floating Overlays, Drawer & Modal Component Tokens */
@@ -694,14 +706,14 @@
   --comp-consent-banner-bg: rgba(255, 255, 255, 0.98);
   --comp-floating-wa-z: var(--z-floating-cta);
   --comp-floating-wa-bg: var(--color-primary);
-  --comp-floating-wa-border: var(--color-gold);
+  --comp-floating-wa-border: var(--brand-secondary);
   --comp-drawer-z: var(--z-drawer);
   --comp-drawer-bg: var(--color-surface-canvas);
   --comp-drawer-border: var(--color-border-hairline);
   --comp-modal-z: var(--z-modal);
   --comp-modal-bg: var(--color-surface-canvas);
   --comp-modal-border: var(--color-border-hairline);
-  --comp-modal-backdrop: rgba(27, 28, 84, 0.58);
+  --comp-modal-backdrop: rgba(20, 19, 79, 0.58);
 }
 
 /* ============================================================================
@@ -909,58 +921,54 @@
 }
 
 /* Responsive header heights: shared by the navbar, section anchors and fixed-page offsets. */
-@media (min-width: 375px) { :root { --header-h: 68px; } }
-@media (min-width: 480px) { :root { --header-h: 72px; } }
-@media (min-width: 768px) { :root { --header-h: 76px; } }
-@media (min-width: 1200px) { :root { --header-h: 80px; } }
-@media (min-width: 1440px) { :root { --header-h: 84px; } }
+:root { --header-h: 56px; }
+@media (min-width: 360px) { :root { --header-h: 60px; } }
+@media (min-width: 768px) { :root { --header-h: 64px; } }
+@media (min-width: 1024px) { :root { --header-h: 72px; } }
+@media (min-width: 1280px) { :root { --header-h: 80px; } }
 
-/* Shared surfaces and interactive states. Status, validation and disabled tokens remain independent. */
+/* Shared surfaces and interactive states — Brand Identity Guidelines V1.0 */
 body .nk-btn{border-radius:var(--comp-btn-radius);transition:color .18s,background-color .18s,border-color .18s,box-shadow .18s}
-body .nk-btn.nk-btn--primary:not(:disabled){background:#2e2f7f;color:#fff;box-shadow:var(--shadow-btn)}
-body .nk-btn.nk-btn--primary:not(:disabled):hover{background:#272a69;transform:none}
-body .nk-btn.nk-btn--secondary:not(:disabled){background:#fff;color:#30386b;border-color:#c6d0df;box-shadow:none}
-body .nk-btn.nk-btn--secondary:not(:disabled):hover{background:#eff4fa;transform:none}
-body .nk-btn.nk-btn--premium:not(:disabled),body .nashka-gold-cta{background:#f5edd7;color:#293259;box-shadow:none}
+body .nk-btn.nk-btn--primary:not(:disabled){background:#1F1C8C;color:#FFFFFF;box-shadow:var(--shadow-btn)}
+body .nk-btn.nk-btn--primary:not(:disabled):hover{background:#191773;transform:none}
+body .nk-btn.nk-btn--secondary:not(:disabled){background:#FFFFFF;color:#1F1C8C;border-color:#1F1C8C;box-shadow:none}
+body .nk-btn.nk-btn--secondary:not(:disabled):hover{background:#EDF6FD;transform:none}
+body .nk-btn.nk-btn--premium:not(:disabled),body .nashka-gold-cta{background:#C1E8FA;color:#1F1C8C;box-shadow:none}
+body .nk-btn.nk-btn--premium:not(:disabled):hover,body .nashka-gold-cta:hover{background:#A9DCF5;color:#14134F}
 body .nk-btn::before,body .nk-btn::after{animation:none}
-body .nashka-drawer-surface{background:#fff;box-shadow:-6px 0 28px #23365214}
+body .nashka-drawer-surface{background:#FFFFFF;box-shadow:-6px 0 28px rgba(20,19,79,.08)}
 body header[dir=rtl] .nk-btn{box-shadow:none}
-body .nk-wa-fab{background:#fff;color:#303871;border:1px solid #d7e1ee;box-shadow:var(--shadow-floating-cta);animation:none}
-body .nk-wa-fab:hover{background:#f3f7fb;color:#242c65;transform:none}
+body .nk-wa-fab{background:#FFFFFF;color:#1F1C8C;border:1px solid #DCE3EF;box-shadow:var(--shadow-floating-cta);animation:none}
+body .nk-wa-fab:hover{background:#EDF6FD;color:#14134F;transform:none}
 body .nk-wa-fab svg{color:inherit}
 body main :is(h1,h2,h3){text-wrap:balance}
 body main :is(p,li){overflow-wrap:break-word}
-body main :is(input:not([type]),input[type=text],input[type=email],input[type=tel],input[type=search],input[type=date],input[type=password],select,textarea):not([aria-invalid=true]):not(:disabled){border-radius:12px;font-size:max(16px,1rem);min-height:48px;box-shadow:none}
-body main :is(input,select,textarea):focus-visible,body .nashka-drawer-surface :is(button,a):focus-visible,body .nk-btn:focus-visible{outline:3px solid #6378aa;outline-offset:3px}
+body main :is(input:not([type]),input[type=text],input[type=email],input[type=tel],input[type=search],input[type=date],input[type=password],select,textarea):not([aria-invalid=true]):not(:disabled){border-radius:var(--radius-control);font-size:max(16px,1rem);min-height:48px;box-shadow:none}
+body main :is(input,select,textarea):focus-visible,body .nashka-drawer-surface :is(button,a):focus-visible,body .nk-btn:focus-visible{outline:3px solid #1F1C8C;outline-offset:3px}
 body main .nashka-section-header{margin-bottom:clamp(24px,3vw,40px)}
-body main .nashka-section-header h2,body main .nk-heading h2{color:#252e56;line-height:1.45;font-weight:750}
-body main .nashka-section-gold-rule{height:2px;width:36px;background:#b49a60}
+body main .nashka-section-header h2,body main .nk-heading h2{color:#14134F;line-height:1.35;font-weight:700}
+body main .nashka-section-gold-rule{height:2px;width:36px;background:#1F1C8C}
 body main :is(.nk-visa-card,.benefit-tile,.doc-stage,.step-node__card,.nk-testimonial-card,.nk-faq-item,.nk-saudi-map-shell,.nk-journey-card,.nk-why-arch-frame,.nk-soon-card){border-radius:var(--radius-card);box-shadow:var(--shadow-card);border-color:var(--color-border-hairline)}
 body main :is(.nk-visa-card,.benefit-tile,.doc-stage,.step-node__card,.nk-testimonial-card,.nk-faq-item,.nk-journey-card):hover{transform:none;box-shadow:var(--shadow-card-hover)}
 body main :is(.doc-stage__orbit,.step-node__orbit,.nk-final-cta-glow,.nk-trust-accent-line,.benefit-tile__accent,.nk-why-arch-border){display:none}
 body main :is(.nk-bicon-lift,.nk-bicon-float,.nk-doc-lift,.nk-doc-float,.nk-journey-img,.nk-emblem){animation:none;transition:none}
 body main .nk-journey-card:hover .nk-journey-img{transform:none}
 body main .nk-journey-img{filter:saturate(.88)}
-#trust .nk-trust-pavilion{background:white;border:1px solid #e5ebf3;box-shadow:0 6px 22px #2637590c;border-radius:18px}
+#trust .nk-trust-pavilion{background:#FFFFFF;border:1px solid #DCE3EF;box-shadow:0 4px 16px rgba(20,19,79,.08);border-radius:var(--radius-card)}
 #trust .nk-trust-pavilion:before,#trust .nk-trust-card--featured:before,#trust .nk-trust-card--featured:after{display:none}
-#trust .nk-trust-card:nth-child(n),#trust .nk-trust-card:nth-child(n):hover{background:#fff;color:#293454;transform:none;box-shadow:none;border-color:#e4ebf2}
-#trust .nk-trust-card .nk-trust-title{color:#283357;text-shadow:none}
-#trust .nk-trust-card .nk-trust-icon{color:#343e77;background:#f1f5fa;box-shadow:none;border:none}
-#trust .nk-emblem--dark{color:#343e77}
-#benefits .benefit-tile{background:#f7f9fc;border-color:#e5ebf3}
-#benefits .benefit-tile__title{color:#283354}
+#trust .nk-trust-card:nth-child(n),#trust .nk-trust-card:nth-child(n):hover{background:#FFFFFF;color:#161A31;transform:none;box-shadow:none;border-color:#DCE3EF}
+#trust .nk-trust-card .nk-trust-title{color:#14134F;text-shadow:none}
+#trust .nk-trust-card .nk-trust-icon{color:#1F1C8C;background:#EDF6FD;box-shadow:none;border:none}
+#trust .nk-emblem--dark{color:#1F1C8C}
+#benefits .benefit-tile{background:#F5F8FC;border-color:#DCE3EF}
+#benefits .benefit-tile__title{color:#14134F}
 #steps .step-node__num{font-size:15px}
-#testimonials .nk-testimonial-card,#faq .nk-faq-item{background:#fff;border-color:#e0e7f0}
-#faq .nk-faq-item--open{background:#f6f9fc}
+#testimonials .nk-testimonial-card,#faq .nk-faq-item{background:#FFFFFF;border-color:#DCE3EF}
+#faq .nk-faq-item--open{background:#F5F8FC}
 #faq .nk-faq-trigger{min-height:52px}
-#why-nashka,#final-cta{background:#f5f8fc}
-#final-cta .nk-final-cta-card{background:#e9f0f8;color:#242e57;box-shadow:none;border:0;border-radius:20px}
-#final-cta .nk-final-cta-card :is(h2,.nk-final-cta-desc){color:#253254;text-shadow:none}
-#final-cta .nk-final-cta-card .nk-sig-arc{display:none}
-#final-cta .nk-final-cta-actions a:first-child{background:#2e2f7f;color:white;border-color:#2e2f7f;box-shadow:none}
-#final-cta .nk-final-cta-actions a:nth-child(2){background:#fff;color:#2e2f7f;border:1px solid #c6d0df;box-shadow:none}
-body footer.nashka-footer{background:#25304e;color:white;box-shadow:none}
-body footer.nashka-footer .nk-footer-top-rule{height:1px;background:#d3deec40}
-body footer.nashka-footer :is(.nk-footer-contact-link,.nk-footer-legal-link,.nk-footer-legal-btn,.nk-footer-copyright,.nk-footer-cr){color:#e4ebf5}
-body footer.nashka-footer :is(a,button):hover{color:white;text-decoration:underline;text-underline-offset:4px}
+#why-nashka{background:#F5F8FC}
+body footer.nashka-footer:not(.nk-footer--home){background:#14134F;color:#FFFFFF;box-shadow:none}
+body footer.nashka-footer:not(.nk-footer--home) .nk-footer-top-rule{height:1px;background:rgba(193,232,250,.28)}
+body footer.nashka-footer:not(.nk-footer--home) :is(.nk-footer-contact-link,.nk-footer-legal-link,.nk-footer-legal-btn,.nk-footer-copyright,.nk-footer-cr){color:#E6F2FA}
+body footer.nashka-footer:not(.nk-footer--home) :is(a,button):hover{color:#FFFFFF;text-decoration:underline;text-underline-offset:4px}
 @media(prefers-reduced-motion:reduce){body .nk-btn,body .nk-reveal,body .nk-wa-fab{transition:none;animation:none}}

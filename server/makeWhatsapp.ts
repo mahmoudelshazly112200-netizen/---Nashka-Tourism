@@ -53,8 +53,22 @@ function isPrivateOrLoopbackHost(hostname: string): boolean {
     return true;
   }
 
-  // IPv6 private/link-local ranges
+  // IPv6 private/link-local/IPv4-mapped ranges
   if (lower.includes(':')) {
+    if (lower.startsWith('::ffff:')) {
+      const mapped = lower.slice(7);
+      if (mapped.includes('.')) {
+        return isPrivateOrLoopbackHost(mapped);
+      }
+      const hexParts = mapped.split(':');
+      if (hexParts.length === 2 && /^[0-9a-f]{1,4}$/.test(hexParts[0]) && /^[0-9a-f]{1,4}$/.test(hexParts[1])) {
+        const hi = Number.parseInt(hexParts[0], 16);
+        const lo = Number.parseInt(hexParts[1], 16);
+        const ipv4 = `${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`;
+        return isPrivateOrLoopbackHost(ipv4);
+      }
+      return true;
+    }
     if (
       lower.startsWith('fc') ||
       lower.startsWith('fd') ||
@@ -272,6 +286,7 @@ export async function dispatchOrderWhatsappConfirmation(
         method: 'POST',
         headers,
         body: bodyJson,
+        redirect: 'error',
         signal: controller.signal,
       });
 

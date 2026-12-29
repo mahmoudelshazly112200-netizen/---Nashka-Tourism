@@ -84,14 +84,12 @@ export function IntegrationsTab({ getIdToken }: IntegrationsTabProps) {
   const runLiveDiagnostics = useCallback(async () => {
     setIsChecking(true);
     try {
-      const tokenPromise = getIdToken ? getIdToken().catch(() => null) : Promise.resolve(null);
-      const [backendRes, firestoreCheckResult, idToken] = await Promise.allSettled([
-        fetchBackendIntegrationHealth(true),
+      const resolvedToken = getIdToken ? await getIdToken().catch(() => null) : null;
+      const [backendRes, firestoreCheckResult] = await Promise.allSettled([
+        fetchBackendIntegrationHealth(true, resolvedToken),
         getDocFromServer(doc(db, 'applicationTracking', `trk_${'0'.repeat(64)}`)),
-        tokenPromise,
       ]);
 
-      const resolvedToken = idToken.status === 'fulfilled' ? idToken.value : null;
       if (resolvedToken) {
         const metaDiag = await fetchAdminTrackingDiagnostics(resolvedToken);
         setTrackingDiagnostics(metaDiag);

@@ -1,121 +1,125 @@
 # Security Summary
 
-**Reviewed Files**: 22
-**Issues Resolved**: 6
+**Reviewed Files**: 30+ (server routes, helper services, database rules, frontend forms/admin views, and configuration files)
+**Issues Resolved (This Review)**: 8
+**Prior Issues Retained & Verified**: 6
 
-### Issues Resolved
+### Issues Resolved (Comprehensive Code Review)
 | Area | File | Line | What Was Happening | Impact | Status | How It Was Fixed |
 |---|---|---|---|---|---|---|
-| Visual PII & Unapproved Fee Exposure | `public/assets/aistudio/c7e5c66b-2560-48a5-9fa8-c7b6760cf820_9063390b.webp` | Binary asset | The hero visa card image left a scannable QR code, two readable MRZ identity lines, and an `$81` fee value unmasked at the bottom of the graphic. | High | Fixed | Blurred and frosted out the exact `$81`, QR code, and MRZ regions in place while preserving the `1149×1368` layout asset. |
-| Raw User Email & UID Logging | `src/firebase.ts` | 63–91 | `handleFirestoreError` included raw Firebase user email addresses, full `uid`, and `providerData` emails in `console.error` and thrown error JSON. | Medium | Fixed | Added `redactEmailForLog`, truncated `uid`, and removed `email` from `providerInfo` while keeping the JSON structure intact. |
-| Sensitive Cache Persistence on Admin & Tracking Routes | `server.ts` | 1246–1250, 1982 | `/api/admin/*` endpoints (applications, leads, audit logs, trash, session) and `/api/applications/track` returned applicant PII without `Cache-Control: no-store`. | Medium | Fixed | Enforced `Cache-Control: no-store` via `/api/admin` middleware and inside `GET /api/applications/track`. |
-| Untrusted Client Filename Extension Fallback | `server.ts` | 845–849 | `multer` disk storage fell back to sanitized `path.extname(file.originalname)` if `MIME_TO_EXT` missed, letting client-provided extensions touch disk prior to magic-byte inspection. | Low | Fixed | Restricted stored extensions strictly to `MIME_TO_EXT[file.mimetype] || '.bin'`. |
-| Unreferenced Mockups Exposed in Public Bundle | `public/assets/` & `public/assets/aistudio/` | Static assets | 17 unreferenced legacy UI mockups and tokens (including outdated `4,500` and `9,500` EGP screenshots) were copied into `dist/` and publicly reachable. | Medium | Fixed | Verified zero active references in code/tests and deleted all 17 orphaned files. |
-| Broken Favicon & Social Image References | `index.html`, `src/components/ui/NashkaLogo.tsx` | 75–102, 66 | `<link rel="icon">`, `og:image`, `twitter:image`, and `NashkaLogo` (`mark`) pointed to missing `PROFILE_PICTURE-18` / `PROFILE_PICTURE-19` files (404), and Schema.org lacked `logo`/`image` + `canonical`. | Low | Fixed | Created `/public/assets/nashka-mark.png` (`512×512`) and `/public/assets/nashka-og-card.jpg` (`1200×630`), updated all references, and added `canonical`, `og:url`, and Schema.org `logo`/`image`. |
+| Near-Duplicate Submission Replay | `server.ts` | 1915–2010 | Submitting matching name, phone, travel date, and traveler count within two minutes (without a submission ID) replaced the original applicant's receipt token and returned their full record, allowing an unauthorized rollback. | High | Fixed | Removed token rotation and record disclosure on unauthenticated near-duplicate matches; the server now returns a polite `409` message guiding visitors to the tracking page. |
+| Public Deep Health Check Exposure | `server.ts`, `src/services/applicationService.ts`, `src/pages/Admin/components/IntegrationsTab.tsx` | 1433–1468, 1790–1803, 87–95 | `GET /api/health?deep=1` had no login check or rate limit, letting anyone trigger repeated outbound checks to the database, auth keys, and Meta API while viewing internal service diagnostics. | High | Fixed | Added rate limiting and required a verified admin token before running deep checks or returning detailed diagnostics; anonymous requests receive only `{ ok: true, checkedAtIso }`. The admin panel now passes the signed-in admin token. |
+| Unbound Cloud Attachment Creation | `firestore.rules` | 938–943 | Anyone could create attachment documents (`applications/{id}/attachments/{docType}`) up to 820KB for arbitrary IDs without proving a matching application was being created at the same time. | High | Fixed | Bound attachment creation strictly to the same batch that creates the parent application (`!exists` before and `existsAfter` after), passed rules lint with zero errors, and deployed the updated rules. |
+| Proxy Trust & Rate-Limit IP Spoofing | `server.ts` | 645–647, 1353 | Using `trust proxy: true` and reading the first value in `X-Forwarded-For` let callers spoof arbitrary IP addresses and bypass rate limits on submission, tracking, and admin endpoints. | Medium | Fixed | Restricted `trust proxy` to `1` trusted hop and updated `extractRequestClientIp` to rely on Express's validated `req.ip` fallback. |
+| Unvalidated Host & Protocol in SEO Routes | `server.ts` | 1143–1189 | `/robots.txt` and `/sitemap.xml` interpolated `Host`, `X-Forwarded-Host`, and `X-Forwarded-Proto` directly into generated links without checking for safe hostnames or protocols. | Medium | Fixed | Added `isSafeOriginHost` validation, prioritized validated `SITE_URL`/`APP_URL` environment settings, and restricted protocols strictly to `http` or `https`. |
+| Audit Event Role Bypass | `server.ts` | 3252–3291 | `POST /api/admin/audit-logs/event` only checked `viewApplications`, allowing lower-privilege staff accounts to log sensitive event types such as staff revocations or permanent deletions. | Medium | Fixed | Mapped each allowed audit event type to its matching role permission and returned `403` when a user attempts to log an event outside their permissions. |
+| Outbound Webhook Redirect & IPv6-Mapped Guard | `server/makeWhatsapp.ts` | 56–71, 271–277 | The webhook URL check blocked standard private addresses but missed IPv4-mapped IPv6 forms (`::ffff:...`), and `fetch` followed HTTP redirects automatically. | Medium | Fixed | Extended `isPrivateOrLoopbackHost` to inspect dotted-quad and hex IPv4-mapped IPv6 addresses and set `redirect: 'error'` on outbound Make.com requests. |
+| Outdated Firestore Transport Dependency & CSV Prefix Check | `package.json`, `src/utils/csvExport.ts` | 20, 3 | `@firebase/firestore` `4.20.0` pulled in an older `@grpc/grpc-js` (`1.13.5`) with a certificate-validation advisory. CSV export checked leading formula characters but not leading spaces or pipe prefixes. | High / Low | Fixed | Upgraded `@firebase/firestore` to `4.21.0` (updating `@grpc/grpc-js` in `node_modules` to `1.14.7`) and broadened the CSV formula guard to `/^[\s]*[=+\-@|\t]/`. |
+| Direct Admin Document Download Header | `server.ts` | 4352 | `/api/admin/documents/:storedFileName` served files with `Content-Disposition: inline` even though the viewer loads files via blob fetch. | Low | Fixed | Switched the header to `Content-Disposition: attachment` alongside `nosniff`, `private, no-store`, and a sandboxed content policy. |
 
 ### Safeguards Verified
 | Area | File | How It's Protected |
 |---|---|---|
-| Admin Authentication & RBAC | `server.ts`, `src/utils/adminRoles.ts` | Server validates Firebase ID tokens (`verifyFirebaseBearerToken`), enforces bootstrapped super-admin/staff records and per-action permissions (`SERVER_ROLE_PERMISSIONS`), and returns `401`/`403` before route handlers run. |
-| Document Download Confinement | `server.ts` | `/api/admin/documents/:storedFileName` enforces `requireAdminPermission`, `SAFE_STORED_FILENAME_REGEX`, `path.basename`, `path.resolve` directory confinement, `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, and `Content-Security-Policy: sandbox`. |
-| Uploaded File Integrity | `server.ts` | Enforces 10 MB limits, allowlisted MIME types, honeypot checks, and server-side `verifyFileMagicBytes` (JPEG/PNG/WEBP/PDF signatures) with automatic cleanup on failure. |
-| Meta CAPI Domain Isolation & Atomic Deduplication | `server.ts`, `src/utils/metaCapi.ts` | Keeps Pixel `571071882231100` on Graph API `v25.0`, stores secrets in server `process.env`, uses SQLite (`capi_event_dispatches`) atomic locks for deduplication/retry, blocks browser-forged `QualifiedLead`/`Purchase`, and blocks non-production origins when running in live production mode (`META_TEST_EVENT_CODE` unset). |
-| Production Dependency Check | `package.json`, `package-lock.json` | Read-only `npm audit --omit=dev` reported 0 critical/low/moderate advisories and 2 transitive high advisories inside `@grpc/grpc-js` (via `@firebase/firestore`), flagged for future Firebase SDK upgrade coordination. |
+| Admin Authentication & RBAC | `server.ts`, `firestore.rules` | Verifies Firebase RS256 ID tokens against Google public keys, enforces `email_verified`, checks `staffDirectory` roles, protects static admin token checks with SHA-256 constant-time comparison, and applies role checks on every admin route. |
+| Passport Reading & Local Ledger | `server.ts` | Local passport reading is disabled by default (`NASHKA_LOCAL_OCR`), runs without a shell using fixed arguments and strict file-header checks, and zeroes memory buffers afterward. The operations ledger and customer vault encrypt records with AES-256-GCM and per-record authenticated data. |
+| File Upload Validation & Confinement | `server.ts` | Enforces 10 MB limits, allowlisted MIME types, safe server-generated filenames (`MIME_TO_EXT`), magic-byte signature verification, automatic cleanup on failure, and `path.resolve` + separator confinement checks. |
+| Meta Conversions API Isolation | `server/metaCapi.ts`, `src/tracking/domainPolicy.ts` | Keeps tokens strictly in server environment variables, hashes user identifiers with SHA-256, blocks browser-originated `Purchase` and `QualifiedLead` events, uses SQLite atomic locking for deduplication, and isolates non-production domains unless a server test code is set. |
+| Frontend Safety & Consent | `index.html`, `src/tracking/*`, `src/pages/Admin/*` | Defaults analytics and marketing consent to denied, restricts GTM/chat widget loading to the live production domain outside iframes, opens external WhatsApp links with `noopener,noreferrer`, avoids raw HTML injection, and redacts user emails/UIDs from Firestore error logs. |
 
 ---
 
 ## PoC Verification
 
-### Unmasked QR Code, MRZ Identity Lines, and `$81` Fee in Hero Asset
+### Near-Duplicate Application Token Rotation
 #### Summary
 | Field | Value |
 |---|---|
-| Issue Type | Sensitive PII and Conflicting Pricing Exposure in Public Media |
+| Issue Type | Duplicate Submission Account & Receipt Handling |
 | Impact | High |
-| Affected File | `public/assets/aistudio/c7e5c66b-2560-48a5-9fa8-c7b6760cf820_9063390b.webp` |
-| Test Scenario | Direct HTTP `GET /assets/aistudio/c7e5c66b-2560-48a5-9fa8-c7b6760cf820_9063390b.webp` followed by visual inspection at full resolution (`1149×1368`). |
+| Affected File | `server.ts:1915–2010` |
+| Test Scenario | Sending a second `POST /api/applications` request with matching name, phone, travel date, and traveler count without a `clientSubmissionId` within 120 seconds. |
 
 #### How It Was Fixed
-Targeted pixel regions covering `$81` (`82×32+707+792` & `26×32+782+792`), the QR code (`88×84+721+1071`), and both bottom MRZ lines (`544×58+500+1151`) were pixelated/blurred and frosted in place while keeping dimensions and aspect ratio intact.
+The near-duplicate branch now returns `duplicate_conflict` (`HTTP 409`) without modifying `receiptTokenHash` or returning the existing application data.
 
 #### Step-by-Step Trace
 | Step | What Happens in the Code | Outcome |
 |---|---|---|
-| 1 | Browser or external scraper fetches `/assets/aistudio/c7e5c66b-2560-48a5-9fa8-c7b6760cf820_9063390b.webp`. | HTTP `200` (`image/webp`, `1149×1368`) |
-| 2 | Image pixels in the Visa Fees value, QR square, and MRZ band render from the updated WebP file. | Data is non-recoverable frosted blur |
-| 3 | Visual inspection via `view_file` confirms card framing and Arabic/English labels remain crisp. | **Handled Safely** |
+| 1 | A duplicate submission without `clientSubmissionId` hits `POST /api/applications`. | Enters the near-duplicate check at `server.ts:1918` |
+| 2 | `findRecentNearDuplicate` matches an application created within two minutes. | Returns `{ kind: 'duplicate_conflict' }` |
+| 3 | Uploaded temp files are deleted and the client receives HTTP `409` with no token or record data. | **Handled Safely** |
 
 #### Conclusion
-**Fix Verified** - Neither machine scanners nor human viewers can extract passport/name/QR data or conflicting foreign fee amounts from the hero image.
+**Fix Verified** - Repeat submissions without possession of a submission ID cannot rotate another applicant's receipt token or trigger a rollback deletion.
 
 ---
 
-### Raw User Email Exposure in Firestore Error Telemetry
+### Unauthenticated Deep Health Diagnostics
 #### Summary
 | Field | Value |
 |---|---|
-| Issue Type | Sensitive User PII in Error Logs & Thrown Exceptions |
+| Issue Type | Missing Authentication & Rate Limit on Diagnostics Route |
+| Impact | High |
+| Affected File | `server.ts:1433–1468` |
+| Test Scenario | Sending repeated anonymous `GET /api/health?deep=1` requests. |
+
+#### How It Was Fixed
+`/api/health` is now wrapped with `healthRateLimit` and requires a valid admin Bearer token (or configured static admin token) before performing outbound Firestore, Google key, or Meta API probes.
+
+#### Step-by-Step Trace
+| Step | What Happens in the Code | Outcome |
+|---|---|---|
+| 1 | Anonymous caller requests `GET /api/health?deep=1`. | Passes through `healthRateLimit` |
+| 2 | Server finds no valid admin token. | Skips all outbound checks and internal status fields |
+| 3 | Response returns only `{ ok: true, checkedAtIso }` with `Cache-Control: no-store`. | **Handled Safely** |
+
+#### Conclusion
+**Fix Verified** - Anonymous traffic cannot trigger external API probes or read internal configuration status, while signed-in admins retain full diagnostics in the Integrations tab.
+
+---
+
+### Unbound Cloud Attachment Creation
+#### Summary
+| Field | Value |
+|---|---|
+| Issue Type | Missing Parent-Document Binding in Database Rules |
+| Impact | High |
+| Affected File | `firestore.rules:938–943` |
+| Test Scenario | Unauthenticated write directly to `/applications/<randomId>/attachments/passport` without creating the parent application document. |
+
+#### How It Was Fixed
+Added `!exists` and `existsAfter` parent-document assertions inside the `attachments` `create` rule, verified with `eslint firestore.rules`, and deployed the updated rules.
+
+#### Step-by-Step Trace
+| Step | What Happens in the Code | Outcome |
+|---|---|---|
+| 1 | Unauthenticated client attempts to create an orphaned attachment document. | Evaluated by `firestore.rules:938` |
+| 2 | `existsAfter(/databases/$(database)/documents/applications/$(applicationId))` evaluates to `false`. | Write is denied |
+| 3 | Legitimate form submission creates parent application and attachments inside one atomic `writeBatch`. | **Handled Safely** |
+
+#### Conclusion
+**Fix Verified** - Orphaned attachment spam is blocked while normal visa submissions continue to succeed atomically.
+
+---
+
+### Audit Log Event Permission Check
+#### Summary
+| Field | Value |
+|---|---|
+| Issue Type | Overly Broad Role Check on Audit Event Endpoint |
 | Impact | Medium |
-| Affected File | `src/firebase.ts:63-91` |
-| Test Scenario | Simulated `handleFirestoreError(new Error('permission-denied'), OperationType.CREATE, 'applications/test')` with a signed-in user record (`admin@example.com`, UID `abcdef123456`). |
+| Affected File | `server.ts:3252–3291` |
+| Test Scenario | Lower-privilege staff role (such as `document_reviewer`) calling `POST /api/admin/audit-logs/event` with `actionType: 'staff_revoked'`. |
 
 #### How It Was Fixed
-Added `redactEmailForLog` to mask the local part of emails (`a***@example.com`), truncated `userId` to the first 6 characters plus ellipsis, and dropped `provider.email` from `providerInfo`.
+Replaced the shared `allowlist` set with `auditActionPermissions`, requiring at least one matching role permission for each event type before writing to the audit log.
 
 #### Step-by-Step Trace
 | Step | What Happens in the Code | Outcome |
 |---|---|---|
-| 1 | A Firestore operation fails and calls `handleFirestoreError(...)`. | Enters handler at `src/firebase.ts:71` |
-| 2 | `redactEmailForLog(auth.currentUser?.email)` and UID truncation build `errInfo.authInfo`. | Raw email and full UID replaced with masked values |
-| 3 | `console.error` logs and `Error` throws serialized `errInfo` JSON. | **Handled Safely** |
+| 1 | Signed-in `document_reviewer` sends `actionType: 'staff_revoked'`. | Checked against `auditActionPermissions['staff_revoked']` |
+| 2 | `manageUsersAndRoles` is `false` for that role. | Request rejected at `server.ts:3284` |
+| 3 | Server responds with HTTP `403` without writing to `audit_logs.json`. | **Handled Safely** |
 
 #### Conclusion
-**Fix Verified** - Diagnostic context (`operationType`, `path`, `error`) remains intact for troubleshooting without leaking full email addresses or UIDs.
-
----
-
-### Missing `Cache-Control: no-store` on Admin and Customer Tracking Endpoints
-#### Summary
-| Field | Value |
-|---|---|
-| Issue Type | Sensitive Response Caching Risk |
-| Impact | Medium |
-| Affected File | `server.ts:1246-1250`, `server.ts:1982` |
-| Test Scenario | Live `GET /api/admin/applications` (unauthenticated & forged bearer token) and `GET /api/applications/track?referenceId=<id>&phone=01012345678` against `http://127.0.0.1:3000`. |
-
-#### How It Was Fixed
-Added `/api/admin` middleware setting `Cache-Control: no-store` across every admin route and added `res.setHeader('Cache-Control', 'no-store')` before `res.json` in `GET /api/applications/track`.
-
-#### Step-by-Step Trace
-| Step | What Happens in the Code | Outcome |
-|---|---|---|
-| 1 | Client sends `GET /api/admin/applications` or `GET /api/applications/track`. | Enters route / middleware |
-| 2 | `server.ts:1247` / `server.ts:1982` sets `Cache-Control: no-store`; unauthenticated `/api/admin/applications` stops at `requireAdminPermission` with `401` (or `403` for invalid token). | Header present on all responses |
-| 3 | Live `fetch` checks recorded `cache-control: no-store`, `401` (no auth), `403` (forged token), and `200` (valid track). | **Handled Safely** |
-
-#### Conclusion
-**Fix Verified** - Admin records and customer tracking PII are explicitly marked non-cacheable by browsers and intermediary caches.
-
----
-
-### Spoofed File Upload Extension & Magic Bytes Rejection
-#### Summary
-| Field | Value |
-|---|---|
-| Issue Type | Untrusted File Upload Content & Client Extension Trust |
-| Impact | Low |
-| Affected File | `server.ts:845-849`, `server.ts:1695-1710` |
-| Test Scenario | Live multipart `POST /api/applications` attaching `evil.jpg` (`image/jpeg` MIME header) containing `<script>alert(1)</script>` payload instead of JPEG magic bytes. |
-
-#### How It Was Fixed
-`multer` disk storage now ignores client `file.originalname` extensions (`MIME_TO_EXT[file.mimetype] || '.bin'`), and the application route runs `verifyFileMagicBytes` and deletes temp files on mismatch.
-
-#### Step-by-Step Trace
-| Step | What Happens in the Code | Outcome |
-|---|---|---|
-| 1 | Multipart payload reaches `POST /api/applications`. | Temp file written using `MIME_TO_EXT` only |
-| 2 | `verifyFileMagicBytes` inspects file header bytes against `0xFF 0xD8 0xFF`. | Signature mismatch detected |
-| 3 | `cleanupUploadedFiles` unlinks temp files and server returns HTTP `400`. | **Handled Safely** |
-
-#### Conclusion
-**Fix Verified** - Forged non-image payloads cannot bypass upload validation or execute from disk.
+**Fix Verified** - Staff members can only record audit events that match actions their role is authorized to perform.

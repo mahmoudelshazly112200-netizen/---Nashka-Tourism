@@ -92,6 +92,9 @@ const APP_STATUS_LABELS_AR: Record<string, string> = {
   new_submission: 'طلب جديد',
   documents_under_review: 'قيد مراجعة المستندات',
   additional_info_needed: 'مطلوب استكمال بيانات',
+  customer_no_answer: 'العميل لا يرد على الهاتف',
+  customer_postponed: 'العميل طلب التأجيل',
+  contact_requested: 'مطلوب التواصل معنا',
   ready_for_processing: 'جاهز للتنفيذ',
   visa_issued: 'صدرت التأشيرة',
   rejected: 'مرفوض / مغلق',
@@ -280,6 +283,9 @@ const VALID_APP_STATUSES = new Set([
   'new_submission',
   'documents_under_review',
   'additional_info_needed',
+  'customer_no_answer',
+  'customer_postponed',
+  'contact_requested',
   'ready_for_processing',
   'visa_issued',
   'rejected',
@@ -637,10 +643,7 @@ function parseOptionalAttribution(rawInput: unknown): StoredAttributionMetadata 
 }
 
 function extractRequestClientIp(req: Request): string | undefined {
-  const forwardedFor = String(req.headers['x-forwarded-for'] || '')
-    .split(',')[0]
-    .trim();
-  return forwardedFor || req.ip || req.socket.remoteAddress || undefined;
+  return req.ip || req.socket.remoteAddress || undefined;
 }
 
 function parseOptionalTrackingContext(
@@ -1135,22 +1138,50 @@ async function fetchStoredApplicationFromFirestore(
   }
 }
 
+function isSafeOriginHost(rawHost: string): boolean {
+  const host = rawHost.trim();
+  if (!host || host.length > 253) return false;
+  if (/[\s\/\\@?#\r\n]/.test(host)) return false;
+  return /^(?:\[[a-fA-F0-9:]+\]|[a-zA-Z0-9.-]+)(?::\d{1,5})?$/.test(host);
+}
+
 function resolvePublicOrigin(req: Request): string {
   const explicitSiteUrl = (process.env.SITE_URL || '').trim().replace(/\/+$/, '');
   if (explicitSiteUrl) {
-    return explicitSiteUrl;
-  }
-  const host = (req.get('x-forwarded-host') || req.get('host') || '').trim();
-  if (host) {
-    const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
-      .split(',')[0]
-      .trim();
-    const proto = forwardedProto || req.protocol || 'https';
-    return `${proto}://${host}`;
+    try {
+      const parsed = new URL(explicitSiteUrl);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.origin;
+      }
+    } catch {
+      // Ignore malformed SITE_URL and fall back safely
+    }
   }
   const fallbackAppUrl = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
   if (fallbackAppUrl) {
-    return fallbackAppUrl;
+    try {
+      const parsed = new URL(fallbackAppUrl);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.origin;
+      }
+    } catch {
+      // Ignore malformed APP_URL and fall back safely
+    }
+  }
+  const host = (req.get('x-forwarded-host') || req.get('host') || '')
+    .split(',')[0]
+    .trim();
+  if (isSafeOriginHost(host)) {
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    const proto = forwardedProto === 'http' || forwardedProto === 'https'
+      ? forwardedProto
+      : req.protocol === 'https'
+      ? 'https'
+      : 'http';
+    return `${proto}://${host}`;
   }
   return `http://localhost:${PORT}`;
 }
@@ -1346,7 +1377,7 @@ async function startServer(): Promise<void> {
   ensureStorageReady();
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', true);
+  app.set('trust proxy', 1);
 
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -1427,9 +1458,37 @@ async function startServer(): Promise<void> {
   });
   app.use('/api/admin', adminRateLimit);
 
-  app.get('/api/health', async (req, res) => {
+  const healthRateLimit = createRateLimiter(30, 15 * 60 * 1000);
+
+  app.get('/api/health', healthRateLimit, async (req, res) => {
     const deepCheck = req.query.deep === '1';
     const checkedAtIso = new Date().toISOString();
+    res.setHeader('Cache-Control', 'no-store');
+
+    const authHeader = String(req.headers.authorization || '');
+    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const configuredStaticToken = (process.env.ADMIN_ACCESS_TOKEN || '').trim();
+    const headerToken = String(req.headers['x-admin-token'] || '').trim();
+
+    let isAuthenticatedAdmin = false;
+    if (
+      configuredStaticToken &&
+      (timingSafeEqualStrings(bearerToken, configuredStaticToken) ||
+        timingSafeEqualStrings(headerToken, configuredStaticToken))
+    ) {
+      isAuthenticatedAdmin = true;
+    } else if (bearerToken) {
+      const staffSession = await verifyFirebaseStaffSession(bearerToken);
+      isAuthenticatedAdmin = Boolean(staffSession);
+    }
+
+    if (!isAuthenticatedAdmin) {
+      res.json({
+        ok: true,
+        checkedAtIso,
+      });
+      return;
+    }
 
     let uploadsStatus: 'active' | 'attention_needed' = 'active';
     let uploadsDetail = 'التخزين المحلي وفحص الملفات يعملان بشكل سليم.';
@@ -1906,7 +1965,8 @@ async function startServer(): Promise<void> {
             };
           }
         } else {
-          // 2. Short-window near-duplicate submission protection when no clientSubmissionId was sent
+          // 2. Short-window near-duplicate submission protection when no clientSubmissionId was sent.
+          // Never rotate receiptTokenHash or disclose the existing application record without possession proof.
           const nearMatch = findRecentNearDuplicate(existingRecords, {
             fullName,
             phoneNumber,
@@ -1914,19 +1974,8 @@ async function startServer(): Promise<void> {
             applicantsCount,
           });
           if (nearMatch) {
-            const idx = existingRecords.findIndex((item) => item.id === nearMatch.id);
-            const refreshedReceiptToken = crypto.randomBytes(24).toString('base64url');
-            if (idx !== -1) {
-              existingRecords[idx] = {
-                ...nearMatch,
-                receiptTokenHash: hashReceiptToken(refreshedReceiptToken),
-              };
-              writeApplications(existingRecords);
-            }
             return {
-              kind: 'replay' as const,
-              record: idx !== -1 ? existingRecords[idx] : nearMatch,
-              receiptToken: refreshedReceiptToken,
+              kind: 'duplicate_conflict' as const,
             };
           }
         }
@@ -1988,6 +2037,15 @@ async function startServer(): Promise<void> {
           receiptToken,
         };
       });
+
+      if (reservationOutcome.kind === 'duplicate_conflict') {
+        cleanupUploadedFiles(filesDict);
+        res.status(409).json({
+          ok: false,
+          error: 'تم استلام طلب مطابق قبل لحظات. يرجى التحقق من حالة طلبك عبر صفحة تتبع الطلبات.',
+        });
+        return;
+      }
 
       if (reservationOutcome.kind === 'replay') {
         cleanupUploadedFiles(filesDict);
@@ -3250,32 +3308,44 @@ async function startServer(): Promise<void> {
       note?: unknown;
     };
 
-    const allowedClientEvents = new Set([
-      'csv_exported',
-      'staff_role_change',
-      'staff_revoked',
-      'testimonial_change',
-      'note_update',
-      'assignment_update',
-      'status_change',
-      'document_review',
-      'soft_delete',
-      'restore_record',
-      'permanent_purge',
-      'bulk_action',
-    ]);
+    const auditActionPermissions: Record<string, AdminPermissionKey[]> = {
+      csv_exported: ['exportData'],
+      staff_role_change: ['manageUsersAndRoles'],
+      staff_revoked: ['manageUsersAndRoles'],
+      testimonial_change: ['manageCustomers'],
+      note_update: ['updateApplicationStatus', 'manageCustomers'],
+      assignment_update: ['updateApplicationStatus', 'manageCustomers'],
+      status_change: ['updateApplicationStatus'],
+      document_review: ['reviewDocuments'],
+      soft_delete: ['softDeleteRecords', 'deleteOrders', 'deleteCustomers'],
+      restore_record: ['restoreTrash'],
+      permanent_purge: ['permanentPurge'],
+      bulk_action: ['updateApplicationStatus', 'softDeleteRecords', 'deleteOrders'],
+    };
     const actionType = sanitizePlainText(body.actionType, 40);
     const targetType = sanitizePlainText(body.targetType, 24);
     const targetId = sanitizePlainText(body.targetId, 128);
     const summaryAr = sanitizePlainText(body.summaryAr, 220);
 
     if (
-      !allowedClientEvents.has(actionType) ||
+      !Object.prototype.hasOwnProperty.call(auditActionPermissions, actionType) ||
       !['application', 'document', 'customer', 'staff', 'testimonial', 'system'].includes(targetType) ||
       !targetId ||
       !summaryAr
     ) {
       res.status(400).json({ ok: false, error: 'بيانات سجل النشاط غير صالحة.' });
+      return;
+    }
+
+    const requiredPerms = auditActionPermissions[actionType];
+    const hasAuditEventPermission = requiredPerms.some(
+      (perm) => Boolean(SERVER_ROLE_PERMISSIONS[session.role]?.[perm])
+    );
+    if (!hasAuditEventPermission) {
+      res.status(403).json({
+        ok: false,
+        error: 'ليس لديك صلاحية تسجيل هذا النوع من أحداث السجل.',
+      });
       return;
     }
 
@@ -4353,7 +4423,7 @@ async function startServer(): Promise<void> {
       'Content-Security-Policy',
       "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; sandbox"
     );
-    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('Content-Disposition', 'attachment');
     res.setHeader('Cache-Control', 'private, no-store');
     res.sendFile(fullPath);
   });

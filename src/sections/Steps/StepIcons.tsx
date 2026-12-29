@@ -16,12 +16,12 @@ export function SendDocsStepIcon({ className = '' }: StepIconProps) {
     <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={className}>
       <defs>
         <linearGradient id={royalId} x1="11" y1="14" x2="34" y2="40" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#2E2F7F" />
-          <stop offset="100%" stopColor="#1B1C54" />
+          <stop offset="0%" stopColor="#1F1C8C" />
+          <stop offset="100%" stopColor="#14134F" />
         </linearGradient>
         <linearGradient id={goldId} x1="25" y1="10" x2="38" y2="26" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F2C96B" />
-          <stop offset="100%" stopColor="#C9A13B" />
+          <stop offset="0%" stopColor="#C1E8FA" />
+          <stop offset="100%" stopColor="#98D5F6" />
         </linearGradient>
       </defs>
 
@@ -32,11 +32,11 @@ export function SendDocsStepIcon({ className = '' }: StepIconProps) {
         width="17"
         height="22"
         rx="3"
-        fill="#F2F3FA"
-        stroke="#C6CBEB"
+        fill="#F5F8FC"
+        stroke="#DCE3EF"
         strokeWidth="1.4"
       />
-      <circle cx="27.5" cy="19.5" r="3" fill="#2E2F7F" fillOpacity="0.25" />
+      <circle cx="27.5" cy="19.5" r="3" fill="#1F1C8C" fillOpacity="0.22" />
 
       {/* Primary Passport Cover */}
       <rect
@@ -46,18 +46,18 @@ export function SendDocsStepIcon({ className = '' }: StepIconProps) {
         height="24"
         rx="3.2"
         fill={`url(#${royalId})`}
-        stroke="#1B1C54"
+        stroke="#14134F"
         strokeWidth="1.3"
       />
-      <circle cx="20" cy="26.5" r="4.2" stroke="#F2C96B" strokeWidth="1.35" />
-      <ellipse cx="20" cy="26.5" rx="1.9" ry="4.2" stroke="#F2C96B" strokeWidth="1.1" />
-      <line x1="16" y1="34.5" x2="24" y2="34.5" stroke="#F2C96B" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="20" cy="26.5" r="4.2" stroke="#C1E8FA" strokeWidth="1.35" />
+      <ellipse cx="20" cy="26.5" rx="1.9" ry="4.2" stroke="#C1E8FA" strokeWidth="1.1" />
+      <line x1="16" y1="34.5" x2="24" y2="34.5" stroke="#C1E8FA" strokeWidth="1.5" strokeLinecap="round" />
 
-      {/* Gold Upload Crest */}
+      {/* Sky Upload Crest */}
       <circle cx="33.5" cy="14.5" r="6.5" fill={`url(#${goldId})`} stroke="#FFFFFF" strokeWidth="1.4" />
       <path
         d="M33.5 17.5V11.8M31 14.1L33.5 11.5L36 14.1"
-        stroke="#1B1C54"
+        stroke="#14134F"
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -67,7 +67,7 @@ export function SendDocsStepIcon({ className = '' }: StepIconProps) {
 }
 
 /**
- * 02. مراجعة الملف — Document Verification Loupe & Gold Approval Tick
+ * 02. مراجعة الملف — Document Verification Loupe & Sky Approval Tick
  */
 export function ReviewFileStepIcon({ className = '' }: StepIconProps) {
   const uid = useId().replace(/:/g, '');
@@ -79,11 +79,11 @@ export function ReviewFileStepIcon({ className = '' }: StepIconProps) {
       <defs>
         <linearGradient id={sheetId} x1="10" y1="9" x2="32" y2="38" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#F2F3FA" />
+          <stop offset="100%" stopColor="#F5F8FC" />
         </linearGradient>
         <linearGradient id={goldId} x1="23" y1="20" x2="38" y2="37" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F2C96B" />
-          <stop offset="100%" stopColor="#C9A13B" />
+          <stop offset="0%" stopColor="#1F1C8C" />
+          <stop offset="100%" stopColor="#14134F" />
         </linearGradient>
       </defs>
 
@@ -95,16 +95,16 @@ export function ReviewFileStepIcon({ className = '' }: StepIconProps) {
         height="29"
         rx="3.5"
         fill={`url(#${sheetId})`}
-        stroke="#2E2F7F"
+        stroke="#1F1C8C"
         strokeWidth="1.6"
       />
-      <line x1="15" y1="15.5" x2="28" y2="15.5" stroke="#2E2F7F" strokeWidth="1.8" strokeLinecap="round" />
-      <line x1="15" y1="21" x2="24" y2="21" stroke="#C6CBEB" strokeWidth="1.7" strokeLinecap="round" />
-      <line x1="15" y1="26.5" x2="21" y2="26.5" stroke="#C6CBEB" strokeWidth="1.7" strokeLinecap="round" />
+      <line x1="15" y1="15.5" x2="28" y2="15.5" stroke="#1F1C8C" strokeWidth="1.8" strokeLinecap="round" />
+      <line x1="15" y1="21" x2="24" y2="21" stroke="#C1E8FA" strokeWidth="1.7" strokeLinecap="round" />
+      <line x1="15" y1="26.5" x2="21" y2="26.5" stroke="#C1E8FA" strokeWidth="1.7" strokeLinecap="round" />
 
       {/* Precision Verification Lens */}
-      <circle cx="29.5" cy="28" r="8.5" fill="#FFFFFF" stroke="#2E2F7F" strokeWidth="2" />
-      <circle cx="29.5" cy="28" r="5.8" fill="#FBF7EC" />
+      <circle cx="29.5" cy="28" r="8.5" fill="#FFFFFF" stroke="#1F1C8C" strokeWidth="2" />
+      <circle cx="29.5" cy="28" r="5.8" fill="#EDF6FD" />
       <path
         d="M26.8 28.1L28.7 30L32.4 26.1"
         stroke={`url(#${goldId})`}
@@ -112,7 +112,7 @@ export function ReviewFileStepIcon({ className = '' }: StepIconProps) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path d="M35.8 34.3L39.5 38" stroke="#1B1C54" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M35.8 34.3L39.5 38" stroke="#14134F" strokeWidth="2.4" strokeLinecap="round" />
     </svg>
   );
 }
@@ -129,12 +129,12 @@ export function PrepareAppStepIcon({ className = '' }: StepIconProps) {
     <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={className}>
       <defs>
         <linearGradient id={royalId} x1="10" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#2E2F7F" />
-          <stop offset="100%" stopColor="#1B1C54" />
+          <stop offset="0%" stopColor="#1F1C8C" />
+          <stop offset="100%" stopColor="#14134F" />
         </linearGradient>
         <linearGradient id={goldId} x1="25" y1="21" x2="39" y2="39" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F2C96B" />
-          <stop offset="100%" stopColor="#C9A13B" />
+          <stop offset="0%" stopColor="#C1E8FA" />
+          <stop offset="100%" stopColor="#98D5F6" />
         </linearGradient>
       </defs>
 
@@ -146,16 +146,16 @@ export function PrepareAppStepIcon({ className = '' }: StepIconProps) {
         height="28"
         rx="3.5"
         fill="#FFFFFF"
-        stroke="#2E2F7F"
+        stroke="#1F1C8C"
         strokeWidth="1.6"
       />
       <path d="M10 14C10 11.79 11.79 10 14 10H31C33.21 10 35 11.79 35 14V17.5H10V14Z" fill={`url(#${royalId})`} />
-      <line x1="14.5" y1="13.8" x2="23" y2="13.8" stroke="#F2C96B" strokeWidth="1.6" strokeLinecap="round" />
+      <line x1="14.5" y1="13.8" x2="23" y2="13.8" stroke="#C1E8FA" strokeWidth="1.6" strokeLinecap="round" />
 
       {/* Travel Booking Bars */}
-      <line x1="14.5" y1="23" x2="27" y2="23" stroke="#2E2F7F" strokeOpacity="0.45" strokeWidth="1.8" strokeLinecap="round" />
-      <line x1="14.5" y1="28.5" x2="23" y2="28.5" stroke="#C9A13B" strokeWidth="1.8" strokeLinecap="round" />
-      <line x1="14.5" y1="33.5" x2="21" y2="33.5" stroke="#C6CBEB" strokeWidth="1.6" strokeLinecap="round" />
+      <line x1="14.5" y1="23" x2="27" y2="23" stroke="#1F1C8C" strokeOpacity="0.45" strokeWidth="1.8" strokeLinecap="round" />
+      <line x1="14.5" y1="28.5" x2="23" y2="28.5" stroke="#1F1C8C" strokeWidth="1.8" strokeLinecap="round" />
+      <line x1="14.5" y1="33.5" x2="21" y2="33.5" stroke="#C1E8FA" strokeWidth="1.6" strokeLinecap="round" />
 
       {/* Medical Insurance & Coverage Shield */}
       <path
@@ -186,12 +186,12 @@ export function BiometricBookingStepIcon({ className = '' }: StepIconProps) {
     <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={className}>
       <defs>
         <linearGradient id={royalId} x1="9" y1="11" x2="34" y2="37" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#2E2F7F" />
-          <stop offset="100%" stopColor="#1B1C54" />
+          <stop offset="0%" stopColor="#1F1C8C" />
+          <stop offset="100%" stopColor="#14134F" />
         </linearGradient>
         <linearGradient id={goldId} x1="25" y1="22" x2="39" y2="38" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F2C96B" />
-          <stop offset="100%" stopColor="#C9A13B" />
+          <stop offset="0%" stopColor="#C1E8FA" />
+          <stop offset="100%" stopColor="#98D5F6" />
         </linearGradient>
       </defs>
 
@@ -203,18 +203,18 @@ export function BiometricBookingStepIcon({ className = '' }: StepIconProps) {
         height="24"
         rx="3.5"
         fill="#FFFFFF"
-        stroke="#2E2F7F"
+        stroke="#1F1C8C"
         strokeWidth="1.6"
       />
       <path
         d="M9.5 16C9.5 14.07 11.07 12.5 13 12.5H31C32.93 12.5 34.5 14.07 34.5 16V19.5H9.5V16Z"
         fill={`url(#${royalId})`}
       />
-      <line x1="16" y1="10" x2="16" y2="14.5" stroke="#C9A13B" strokeWidth="2" strokeLinecap="round" />
-      <line x1="28" y1="10" x2="28" y2="14.5" stroke="#C9A13B" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="15.5" cy="25" r="1.4" fill="#C6CBEB" />
-      <circle cx="21" cy="25" r="1.4" fill="#C9A13B" />
-      <circle cx="15.5" cy="30.5" r="1.4" fill="#C6CBEB" />
+      <line x1="16" y1="10" x2="16" y2="14.5" stroke="#1F1C8C" strokeWidth="2" strokeLinecap="round" />
+      <line x1="28" y1="10" x2="28" y2="14.5" stroke="#1F1C8C" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="15.5" cy="25" r="1.4" fill="#DCE3EF" />
+      <circle cx="21" cy="25" r="1.4" fill="#1F1C8C" />
+      <circle cx="15.5" cy="30.5" r="1.4" fill="#DCE3EF" />
 
       {/* Biometric Fingerprint Crest */}
       <circle cx="32" cy="30.5" r="8.5" fill={`url(#${royalId})`} stroke="#FFFFFF" strokeWidth="1.5" />
@@ -226,7 +226,7 @@ export function BiometricBookingStepIcon({ className = '' }: StepIconProps) {
       />
       <path
         d="M30.1 33.4V30.9C30.1 29.7 31 28.9 32 28.9C33 28.9 33.9 29.7 33.9 30.9V32.4"
-        stroke="#F2C96B"
+        stroke="#C1E8FA"
         strokeWidth="1.45"
         strokeLinecap="round"
       />
@@ -236,7 +236,7 @@ export function BiometricBookingStepIcon({ className = '' }: StepIconProps) {
 }
 
 /**
- * 05. استلام التأشيرة — Issued Passport & Sovereign Gold Star Stamp
+ * 05. استلام التأشيرة — Issued Passport & Sky Approval Stamp
  */
 export function ReceiveVisaStepIcon({ className = '' }: StepIconProps) {
   const uid = useId().replace(/:/g, '');
@@ -247,12 +247,12 @@ export function ReceiveVisaStepIcon({ className = '' }: StepIconProps) {
     <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" className={className}>
       <defs>
         <linearGradient id={royalId} x1="11" y1="11" x2="37" y2="37" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#2E2F7F" />
-          <stop offset="100%" stopColor="#1B1C54" />
+          <stop offset="0%" stopColor="#1F1C8C" />
+          <stop offset="100%" stopColor="#14134F" />
         </linearGradient>
         <linearGradient id={goldId} x1="22" y1="20" x2="39" y2="38" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F2C96B" />
-          <stop offset="100%" stopColor="#C9A13B" />
+          <stop offset="0%" stopColor="#C1E8FA" />
+          <stop offset="100%" stopColor="#98D5F6" />
         </linearGradient>
       </defs>
 
@@ -264,26 +264,26 @@ export function ReceiveVisaStepIcon({ className = '' }: StepIconProps) {
         height="26"
         rx="3.5"
         fill="#FFFFFF"
-        stroke="#2E2F7F"
+        stroke="#1F1C8C"
         strokeWidth="1.65"
       />
       <path d="M10.5 14.5C10.5 12.57 12.07 11 14 11H16.5V37H14C12.07 37 10.5 35.43 10.5 33.5V14.5Z" fill={`url(#${royalId})`} />
-      <line x1="20" y1="17.5" x2="31" y2="17.5" stroke="#2E2F7F" strokeWidth="1.7" strokeLinecap="round" />
-      <line x1="20" y1="22" x2="27" y2="22" stroke="#C6CBEB" strokeWidth="1.6" strokeLinecap="round" />
+      <line x1="20" y1="17.5" x2="31" y2="17.5" stroke="#1F1C8C" strokeWidth="1.7" strokeLinecap="round" />
+      <line x1="20" y1="22" x2="27" y2="22" stroke="#DCE3EF" strokeWidth="1.6" strokeLinecap="round" />
 
-      {/* Sovereign Gold Approval Seal */}
+      {/* Approval Seal */}
       <circle cx="31.5" cy="30.5" r="8.5" fill={`url(#${goldId})`} stroke="#FFFFFF" strokeWidth="1.5" />
-      <circle cx="31.5" cy="30.5" r="6" stroke="#1B1C54" strokeOpacity="0.35" strokeWidth="1" strokeDasharray="2 2" />
+      <circle cx="31.5" cy="30.5" r="6" stroke="#14134F" strokeOpacity="0.3" strokeWidth="1" strokeDasharray="2 2" />
       <path
         d="M28.5 30.6L30.6 32.7L34.7 28.4"
-        stroke="#1B1C54"
+        stroke="#14134F"
         strokeWidth="2.1"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
 
       {/* Issuing Celebration Spark */}
-      <path d="M35.5 10L36.3 12.1L38.4 12.9L36.3 13.7L35.5 15.8L34.7 13.7L32.6 12.9L34.7 12.1Z" fill="#C9A13B" />
+      <path d="M35.5 10L36.3 12.1L38.4 12.9L36.3 13.7L35.5 15.8L34.7 13.7L32.6 12.9L34.7 12.1Z" fill="#1F1C8C" />
     </svg>
   );
 }

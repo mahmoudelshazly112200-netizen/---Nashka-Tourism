@@ -1,16 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { CustomerTestimonial } from '../../types/testimonial';
-import {
-  FEATURED_CUSTOMER_TESTIMONIALS,
-  subscribeToPublicTestimonials,
-} from '../../services/testimonialService';
+import { subscribeToPublicTestimonials } from '../../services/testimonialService';
 import { SectionHeader, SectionWrapper } from '../../components/layout';
 import { NashkaReveal } from '../../components/ui/NashkaReveal';
-import {
-  NavChevronLeftDuotoneIcon,
-  NavChevronRightDuotoneIcon,
-  NavStarDuotoneIcon,
-} from '../../components/ui/NashkaDuotoneIcons';
 import { SignatureQuoteMark } from '../../components/ui/NashkaSignatureShapes';
 
 function getInitials(name: string): string {
@@ -20,14 +13,12 @@ function getInitials(name: string): string {
   return `${parts[0].slice(0, 1)}${parts[parts.length - 1].slice(0, 1)}`;
 }
 
-function TestimonialAvatar({
+function VerifiedAvatar({
   name,
   avatarUrl,
-  isIllustrative,
 }: {
   name: string;
   avatarUrl: string;
-  isIllustrative: boolean;
 }) {
   const [hasError, setHasError] = useState(false);
 
@@ -39,7 +30,7 @@ function TestimonialAvatar({
     return (
       <span
         aria-hidden="true"
-        className="nk-testimonial-avatar nk-testimonial-avatar--fallback"
+        className="nk-quote-avatar nk-quote-avatar--initials"
       >
         {getInitials(name)}
       </span>
@@ -49,103 +40,87 @@ function TestimonialAvatar({
   return (
     <img
       src={avatarUrl}
-      alt={isIllustrative || !name.trim() ? 'صورة توضيحية لرأي عميل' : `صورة العميل ${name}`}
-      width={44}
-      height={44}
+      alt={`صورة العميل ${name}`}
+      width={48}
+      height={48}
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
-      className="nk-testimonial-avatar object-top"
+      className="nk-quote-avatar object-top"
     />
   );
 }
 
 export function TestimonialsSection() {
-  const [liveTestimonials, setLiveTestimonials] = useState<CustomerTestimonial[]>([]);
-  const [activeSlide, setActiveSlide] = useState(0);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const cardRefs = useRef<Array<HTMLElement | null>>([]);
+  const [verifiedTestimonials, setVerifiedTestimonials] = useState<
+    CustomerTestimonial[]
+  >([]);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   useEffect(() => {
     const unsubscribe = subscribeToPublicTestimonials(
       (items) => {
-        setLiveTestimonials(items);
+        // Strictly display only genuine, consented, approved-for-publication reviews.
+        // Never fall back to illustrative/preview samples.
+        const approved = items.filter(
+          (item) =>
+            !item.isPreviewSample &&
+            !item.softDelete &&
+            item.isVisible === true &&
+            item.consentConfirmed === true &&
+            item.customerName.trim().length > 0 &&
+            item.quote.trim().length > 0
+        );
+        setVerifiedTestimonials(approved);
+        setActiveIndex(0);
       },
       () => {
-        setLiveTestimonials([]);
+        setVerifiedTestimonials([]);
       }
     );
     return unsubscribe;
   }, []);
 
-  const displayedTestimonials =
-    liveTestimonials.length > 0 ? liveTestimonials : FEATURED_CUSTOMER_TESTIMONIALS;
+  // Hide the entire section when no genuine approved testimonials are available.
+  if (verifiedTestimonials.length === 0) {
+    return null;
+  }
 
-  const hasIllustrativeSamples = displayedTestimonials.some((item) => item.isPreviewSample);
+  const total = verifiedTestimonials.length;
+  const safeIndex = Math.min(activeIndex, total - 1);
+  const current = verifiedTestimonials[safeIndex];
+  const currentNum = String(safeIndex + 1).padStart(2, '0');
+  const totalNum = String(total).padStart(2, '0');
 
-  const syncActiveSlideOnScroll = useCallback(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    const trackRect = track.getBoundingClientRect();
-    let closestIdx = 0;
-    let minDistance = Number.POSITIVE_INFINITY;
+  const goTo = (index: number) => {
+    setActiveIndex(((index % total) + total) % total);
+  };
 
-    cardRefs.current.forEach((card, idx) => {
-      if (!card) return;
-      const cardRect = card.getBoundingClientRect();
-      const distance = Math.abs(cardRect.left - trackRect.left);
-      if (distance < minDistance) {
-        minDistance = distance;
-        closestIdx = idx;
-      }
-    });
-
-    setActiveSlide(closestIdx);
-  }, []);
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-
-    let rafId = 0;
-    const handleScroll = () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        syncActiveSlideOnScroll();
-      });
-    };
-
-    track.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      track.removeEventListener('scroll', handleScroll);
-    };
-  }, [syncActiveSlideOnScroll, displayedTestimonials.length]);
-
-  const scrollToSlide = useCallback((index: number) => {
-    const track = trackRef.current;
-    const targetCard = cardRefs.current[index];
-    if (!track || !targetCard) return;
-
-    const trackRect = track.getBoundingClientRect();
-    const cardRect = targetCard.getBoundingClientRect();
-    const nextScrollLeft = track.scrollLeft + (cardRect.left - trackRect.left);
-
-    track.scrollTo({
-      left: nextScrollLeft,
-      behavior: 'smooth',
-    });
-    setActiveSlide(index);
-  }, []);
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (total <= 1) return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      goTo(safeIndex + 1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      goTo(safeIndex - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      goTo(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      goTo(total - 1);
+    }
+  };
 
   return (
     <SectionWrapper
       id="testimonials"
       variant="primary"
       surface="subtle"
-      layoutPattern="cards"
-      className="nashka-testimonials"
+      layoutPattern="featured"
+      className="nashka-testimonials nk-quote-section"
       ariaLabelledBy="testimonials-heading"
     >
       <SectionHeader
@@ -158,132 +133,99 @@ export function TestimonialsSection() {
       />
 
       <NashkaReveal delay={0.04}>
-        <div className="nk-testimonials-stage" dir="rtl">
-          <div
-            ref={trackRef}
-            data-testid="testimonials-track"
-            className="nk-testimonials-track"
-            role="region"
-            aria-label="قائمة آراء العملاء"
-            tabIndex={0}
+        <div
+          dir="rtl"
+          className="nk-quote-stage"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="اقتباسات عملاء معتمدة"
+          tabIndex={0}
+          onKeyDown={handleKeyDown}
+        >
+          <article
+            key={current.id}
+            data-testid="testimonial-card"
+            className="nk-quote-card"
+            aria-live="polite"
           >
-            {displayedTestimonials.map((item, idx) => {
-              const showCustomerName = item.customerName.trim().length > 0;
-              const isSpotlightCard = idx % 3 === 1;
-              return (
-                <article
-                  key={item.id}
-                  ref={(el) => {
-                    cardRefs.current[idx] = el;
-                  }}
-                  data-testid="testimonial-card"
-                  className={
-                    isSpotlightCard
-                      ? 'nk-testimonial-card nk-testimonial-card--spotlight'
-                      : 'nk-testimonial-card'
-                  }
+            <SignatureQuoteMark className="nk-quote-mark" />
+
+            <blockquote className="nk-quote-text m-0">
+              {current.quote}
+            </blockquote>
+
+            <div className="nk-quote-rule" aria-hidden="true" />
+
+            <footer className="nk-quote-attribution">
+              <VerifiedAvatar
+                name={current.customerName}
+                avatarUrl={current.avatarUrl}
+              />
+
+              <div className="nk-quote-author">
+                <h3 className="nk-quote-name m-0">{current.customerName}</h3>
+                <div
+                  className="nk-quote-stars"
+                  role="img"
+                  aria-label={`تقييم ${current.rating} من 5 نجوم`}
                 >
-                  <header className="nk-testimonial-head">
-                    <TestimonialAvatar
-                      name={item.customerName}
-                      avatarUrl={item.avatarUrl}
-                      isIllustrative={Boolean(item.isPreviewSample)}
-                    />
-
-                    <div className="nk-testimonial-meta">
-                      {showCustomerName && (
-                        <h3 className="nk-testimonial-name">{item.customerName}</h3>
-                      )}
-
-                      <div
-                        className="nk-testimonial-stars"
-                        role="img"
-                        aria-label={`تقييم ${item.rating} من 5 نجوم`}
-                      >
-                        {Array.from({ length: 5 }).map((_, starIdx) => {
-                          const isFilled = starIdx < item.rating;
-                          return (
-                            <NavStarDuotoneIcon
-                              key={starIdx}
-                              filled={isFilled}
-                              aria-hidden="true"
-                              className={
-                                isFilled
-                                  ? 'nk-testimonial-star nk-testimonial-star--filled'
-                                  : 'nk-testimonial-star nk-testimonial-star--empty'
-                              }
-                            />
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <SignatureQuoteMark className="nk-testimonial-quote-mark" />
-                  </header>
-
-                  <blockquote className="nk-testimonial-quote">{item.quote}</blockquote>
-                </article>
-              );
-            })}
-          </div>
-
-          {displayedTestimonials.length > 1 && (
-            <div className="nk-testimonials-nav" aria-label="التنقل بين آراء العملاء">
-              <button
-                type="button"
-                className="nk-btn nk-btn--icon nk-btn--icon-circle nk-testimonials-arrow"
-                onClick={() =>
-                  scrollToSlide(
-                    activeSlide > 0 ? activeSlide - 1 : displayedTestimonials.length - 1
-                  )
-                }
-                aria-label="التقييم السابق"
-              >
-                <NavChevronRightDuotoneIcon className="nk-btn__icon" aria-hidden="true" />
-              </button>
-
-              <div className="nk-testimonials-dots" role="tablist" aria-label="اختر التقييم">
-                {displayedTestimonials.map((item, idx) => {
-                  const isActive = idx === activeSlide;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      aria-label={`عرض الرأي رقم ${idx + 1}`}
-                      onClick={() => scrollToSlide(idx)}
-                      className={
-                        isActive
-                          ? 'nk-testimonials-dot nk-testimonials-dot--active'
-                          : 'nk-testimonials-dot'
-                      }
-                    >
-                      <span className="nk-testimonials-dot-bar" aria-hidden="true" />
-                    </button>
-                  );
-                })}
+                  {Array.from({ length: 5 }).map((_, starIdx) => {
+                    const isFilled = starIdx < current.rating;
+                    return (
+                      <Star
+                        key={starIdx}
+                        aria-hidden="true"
+                        className={
+                          isFilled
+                            ? 'nk-quote-star nk-quote-star--filled'
+                            : 'nk-quote-star nk-quote-star--empty'
+                        }
+                        strokeWidth={1.6}
+                      />
+                    );
+                  })}
+                </div>
               </div>
+            </footer>
+          </article>
+
+          {total > 1 && (
+            <nav
+              className="nk-quote-nav"
+              aria-label="التنقل بين آراء العملاء"
+            >
+              <button
+                type="button"
+                onClick={() => goTo(safeIndex - 1)}
+                aria-label="الرأي السابق"
+                className="nk-quote-btn"
+              >
+                <ChevronRight
+                  className="nk-quote-btn-icon"
+                  strokeWidth={1.9}
+                  aria-hidden="true"
+                />
+              </button>
+
+              <span className="nk-quote-counter" aria-live="polite">
+                <bdi dir="ltr" className="font-nums">
+                  {currentNum} / {totalNum}
+                </bdi>
+              </span>
 
               <button
                 type="button"
-                className="nk-btn nk-btn--icon nk-btn--icon-circle nk-testimonials-arrow"
-                onClick={() =>
-                  scrollToSlide(
-                    activeSlide < displayedTestimonials.length - 1 ? activeSlide + 1 : 0
-                  )
-                }
-                aria-label="التقييم التالي"
+                onClick={() => goTo(safeIndex + 1)}
+                aria-label="الرأي التالي"
+                className="nk-quote-btn"
               >
-                <NavChevronLeftDuotoneIcon className="nk-btn__icon" aria-hidden="true" />
+                <ChevronLeft
+                  className="nk-quote-btn-icon"
+                  strokeWidth={1.9}
+                  aria-hidden="true"
+                />
               </button>
-            </div>
-          )}
-
-          {hasIllustrativeSamples && (
-            <p className="nk-testimonials-note">
-              الصور والآراء المعروضة نماذج توضيحية إلى حين نشر التقييمات والصور المعتمدة من العملاء الفعليين.
-            </p>
+            </nav>
           )}
         </div>
       </NashkaReveal>

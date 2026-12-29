@@ -1,9 +1,12 @@
 import React from 'react';
 import {
   AlertCircle,
+  CalendarClock,
   CheckCircle2,
   Clock,
   FileSearch,
+  PhoneCall,
+  PhoneOff,
   Send,
   XCircle,
 } from 'lucide-react';
@@ -30,6 +33,18 @@ export function ApplicationStatusBadge({ status }: ApplicationStatusBadgeProps) 
     [ApplicationRecordStatus.ADDITIONAL_INFO_NEEDED]: {
       colorClass: 'text-[var(--color-warning-text)] bg-[var(--color-warning-bg)] border-[var(--color-warning-border)]',
       Icon: AlertCircle,
+    },
+    [ApplicationRecordStatus.CUSTOMER_NO_ANSWER]: {
+      colorClass: 'text-[var(--color-warning-text)] bg-[var(--color-warning-bg)] border-[var(--color-warning-border)]',
+      Icon: PhoneOff,
+    },
+    [ApplicationRecordStatus.CUSTOMER_POSTPONED]: {
+      colorClass: 'text-[var(--color-gold-accessible)] bg-[var(--color-gold-soft)] border-[var(--color-gold-border)]',
+      Icon: CalendarClock,
+    },
+    [ApplicationRecordStatus.CONTACT_REQUESTED]: {
+      colorClass: 'text-[var(--color-primary)] bg-[var(--color-sky-surface)] border-[var(--royal-200)]',
+      Icon: PhoneCall,
     },
     [ApplicationRecordStatus.READY_FOR_PROCESSING]: {
       colorClass: 'text-[var(--color-primary)] bg-[var(--color-sky-surface)] border-[var(--royal-200)]',

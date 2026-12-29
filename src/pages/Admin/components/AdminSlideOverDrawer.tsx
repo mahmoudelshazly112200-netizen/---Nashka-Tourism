@@ -51,7 +51,7 @@ export function AdminSlideOverDrawer({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#1B1C54]/45 backdrop-blur-[2px] transition-opacity"
+        className="fixed inset-0 bg-[#14134F]/45 backdrop-blur-[2px] transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -59,24 +59,24 @@ export function AdminSlideOverDrawer({
       {/* Panel anchored to the left (end in RTL) */}
       <div
         className={[
-          'relative z-10 w-full h-full bg-white border-r border-[#DFE5EC] shadow-2xl flex flex-col',
+          'relative z-10 w-full h-full bg-white border-r border-[#DCE3EF] shadow-2xl flex flex-col',
           widthClass,
         ].join(' ')}
       >
-        <header className="px-5 py-4 border-b border-[#DFE5EC] bg-[#F7F8FB] flex items-start justify-between gap-3 shrink-0">
+        <header className="px-5 py-4 border-b border-[#DCE3EF] bg-[#F5F8FC] flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h3 id={titleId} className="text-base sm:text-lg font-bold text-[#1B1C54] leading-snug">
+            <h3 id={titleId} className="text-base sm:text-lg font-bold text-[#14134F] leading-snug">
               {title}
             </h3>
             {subtitle && (
-              <p className="mt-0.5 text-xs text-[#4B5565] font-medium truncate">{subtitle}</p>
+              <p className="mt-0.5 text-xs text-[#526078] font-medium truncate">{subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="إغلاق اللوحة الجانبية"
-            className="w-10 h-10 min-w-[44px] min-h-[44px] rounded-xl border border-[#DFE5EC] bg-white hover:bg-[#EDF1F6] text-[#1B1C54] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            className="w-10 h-10 min-w-[44px] min-h-[44px] rounded-xl border border-[#DCE3EF] bg-white hover:bg-[#EDF6FD] text-[#1F1C8C] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
           >
             <NashkaIcon icon={X} size="sm" tone="primary" />
           </button>
@@ -85,7 +85,7 @@ export function AdminSlideOverDrawer({
         <div className="flex-1 overflow-y-auto p-5">{children}</div>
 
         {footer && (
-          <footer className="px-5 py-3.5 border-t border-[#DFE5EC] bg-[#F7F8FB] shrink-0">
+          <footer className="px-5 py-3.5 border-t border-[#DCE3EF] bg-[#F5F8FC] shrink-0">
             {footer}
           </footer>
         )}

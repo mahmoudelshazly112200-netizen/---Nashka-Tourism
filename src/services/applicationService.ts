@@ -1788,9 +1788,15 @@ export interface BackendHealthDiagnosticResponse {
 }
 
 export async function fetchBackendIntegrationHealth(
-  deep = true
+  deep = true,
+  idToken?: string | null
 ): Promise<BackendHealthDiagnosticResponse> {
   const response = await fetch(`/api/health${deep ? '?deep=1' : ''}`, {
+    headers: idToken
+      ? {
+          Authorization: `Bearer ${idToken}`,
+        }
+      : undefined,
     cache: 'no-store',
   });
   if (!response.ok) {
@@ -2730,7 +2736,7 @@ export async function bulkUpdateAdminApplications(params: {
       summaryAr:
         params.action === 'status_update' && params.status
           ? `تحديث جماعي لحالة ${cloudUpdatedCount} طلب إلى «${getApplicationStatusLabel(params.status)}»`
-          : `نقل جماعي لـ ${cloudUpdatedCount} طلب إلى سلة المحذوفات`,
+          : `نقل جماعي لعدد ${cloudUpdatedCount} طلب إلى سلة المحذوفات`,
       ...(cleanReason ? { note: cleanReason } : {}),
       actorEmail: params.actorEmail,
       actorRole: params.actorRole,

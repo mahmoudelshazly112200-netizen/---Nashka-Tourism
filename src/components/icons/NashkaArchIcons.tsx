@@ -76,12 +76,12 @@ export function LicensedCrestIcon(props: NashkaArchIconProps) {
     <EmblemSvg {...props}>
       <defs>
         <linearGradient id={docGrad} x1="7" y1="5" x2="26" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="var(--nk-emb-primary-start, #3C3E9A)" />
-          <stop offset="100%" stopColor="var(--nk-emb-primary-end, #1E1F5E)" />
+          <stop offset="0%" stopColor="var(--nk-emb-primary-start, #1F1C8C)" />
+          <stop offset="100%" stopColor="var(--nk-emb-primary-end, #14134F)" />
         </linearGradient>
         <linearGradient id={goldGrad} x1="20" y1="19" x2="31" y2="31" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="var(--nk-emb-gold-start, #E7C468)" />
-          <stop offset="100%" stopColor="var(--nk-emb-gold-end, #B88F2B)" />
+          <stop offset="0%" stopColor="var(--nk-emb-gold-start, #C1E8FA)" />
+          <stop offset="100%" stopColor="var(--nk-emb-gold-end, #98D5F6)" />
         </linearGradient>
       </defs>
 
@@ -96,7 +96,7 @@ export function LicensedCrestIcon(props: NashkaArchIconProps) {
         width="7.2"
         height="2.4"
         rx="1.2"
-        fill="var(--nk-emb-gold-start, #E7C468)"
+        fill="var(--nk-emb-gold-start, #C1E8FA)"
       />
       <rect
         x="11"
@@ -119,7 +119,7 @@ export function LicensedCrestIcon(props: NashkaArchIconProps) {
       />
       <path
         d="M21.4 25.1L23.5 27.2L27.7 22.9"
-        stroke="var(--nk-emb-check-on-gold, #1B1C54)"
+        stroke="var(--nk-emb-check-on-gold, #14134F)"
         strokeWidth="2.4"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -138,17 +138,17 @@ export function ExpertiseCrestIcon(props: NashkaArchIconProps) {
     <EmblemSvg {...props}>
       <defs>
         <linearGradient id={primaryGrad} x1="6" y1="6" x2="30" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="var(--nk-emb-primary-start, #3C3E9A)" />
-          <stop offset="100%" stopColor="var(--nk-emb-primary-end, #1E1F5E)" />
+          <stop offset="0%" stopColor="var(--nk-emb-primary-start, #1F1C8C)" />
+          <stop offset="100%" stopColor="var(--nk-emb-primary-end, #14134F)" />
         </linearGradient>
         <linearGradient id={goldGrad} x1="12" y1="8" x2="26" y2="28" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="var(--nk-emb-gold-start, #F0D27D)" />
-          <stop offset="100%" stopColor="var(--nk-emb-gold-end, #B88F2B)" />
+          <stop offset="0%" stopColor="var(--nk-emb-gold-start, #C1E8FA)" />
+          <stop offset="100%" stopColor="var(--nk-emb-gold-end, #98D5F6)" />
         </linearGradient>
       </defs>
 
       {/* Soft precision circular halo */}
-      <circle cx="18" cy="18" r="13.5" fill="var(--nk-emb-halo, rgba(46, 47, 127, 0.09))" />
+      <circle cx="18" cy="18" r="13.5" fill="var(--nk-emb-halo, rgba(31, 28, 140, 0.09))" />
       <circle
         cx="18"
         cy="18"
@@ -189,8 +189,8 @@ export function IssuanceCrestIcon(props: NashkaArchIconProps) {
     <EmblemSvg {...props}>
       <defs>
         <linearGradient id={shieldGrad} x1="7" y1="4" x2="29" y2="32" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="var(--nk-emb-shield-start, #F5DA8E)" />
-          <stop offset="100%" stopColor="var(--nk-emb-shield-end, #C2962E)" />
+          <stop offset="0%" stopColor="var(--nk-emb-shield-start, #C1E8FA)" />
+          <stop offset="100%" stopColor="var(--nk-emb-shield-end, #98D5F6)" />
         </linearGradient>
       </defs>
 
@@ -208,7 +208,7 @@ export function IssuanceCrestIcon(props: NashkaArchIconProps) {
       {/* Bold unmistakable checkmark */}
       <path
         d="M12.6 18.2L16.3 21.9L23.7 14.3"
-        stroke="var(--nk-emb-shield-check, #1B1C54)"
+        stroke="var(--nk-emb-shield-check, #14134F)"
         strokeWidth="3.1"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -227,12 +227,12 @@ export function RefundCrestIcon(props: NashkaArchIconProps) {
     <EmblemSvg {...props}>
       <defs>
         <linearGradient id={primaryGrad} x1="5" y1="5" x2="31" y2="31" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="var(--nk-emb-primary-start, #3C3E9A)" />
-          <stop offset="100%" stopColor="var(--nk-emb-primary-end, #1E1F5E)" />
+          <stop offset="0%" stopColor="var(--nk-emb-primary-start, #1F1C8C)" />
+          <stop offset="100%" stopColor="var(--nk-emb-primary-end, #14134F)" />
         </linearGradient>
         <linearGradient id={goldGrad} x1="12" y1="12" x2="24" y2="24" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="var(--nk-emb-gold-start, #F0D27D)" />
-          <stop offset="100%" stopColor="var(--nk-emb-gold-end, #B88F2B)" />
+          <stop offset="0%" stopColor="var(--nk-emb-gold-start, #C1E8FA)" />
+          <stop offset="100%" stopColor="var(--nk-emb-gold-end, #98D5F6)" />
         </linearGradient>
       </defs>
 
@@ -256,7 +256,7 @@ export function RefundCrestIcon(props: NashkaArchIconProps) {
       <circle cx="18.2" cy="18" r="6.8" fill={`url(#${goldGrad})`} />
       <path
         d="M15.6 18L17.4 19.8L21.1 16.2"
-        stroke="var(--nk-emb-check-on-gold, #1B1C54)"
+        stroke="var(--nk-emb-check-on-gold, #14134F)"
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"

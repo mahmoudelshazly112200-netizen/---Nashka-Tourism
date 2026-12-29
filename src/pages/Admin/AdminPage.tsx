@@ -2056,15 +2056,15 @@ function NvAccounts({records,token,open}:{records:AdminApplicationRecord[];token
  return <details className="nv2" dir="rtl" onToggle={e=>{if(e.currentTarget.open&&!ready&&!busy)void load()}}>
  <summary>ملفات العملاء والحسابات <small>نشكا · V2</small></summary>
  <style>{`
- .nv2{margin:0 0 18px;padding:clamp(12px,2vw,24px);background:white;color:#252958;border:1px solid #e5e9f1;border-radius:18px;overflow-wrap:anywhere;line-height:1.7}
- .nv2 summary{cursor:pointer;font-size:19px;font-weight:800}.nv2 small{color:#655634;font-size:13px}
+ .nv2{margin:0 0 18px;padding:clamp(12px,2vw,24px);background:white;color:#161A31;border:1px solid #DCE3EF;border-radius:12px;overflow-wrap:anywhere;line-height:1.7}
+ .nv2 summary{cursor:pointer;font-size:19px;font-weight:800}.nv2 small{color:#526078;font-size:13px}
  .nv2 .nv-row,.nv2 form{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:14px 0}
  .nv2 label,.nv2 .nv-total{flex:1 1 165px;min-width:0;font-size:14px}
- .nv2 input,.nv2 select,.nv2 button{font:inherit;max-width:100%;min-height:44px;border-radius:10px;padding:8px 12px;background:#f3f6fb;color:#282e67}
- .nv2 input,.nv2 select{display:block;width:100%;border:1px solid #d6dfed;background:white}
- .nv2 button{font-size:14px;font-weight:700;cursor:pointer}.nv2 button:disabled{opacity:.5}.nv2 button.nv-main{color:white;background:#2e2f7f}
- .nv2 .nv-total{background:#f3f6fb;border-radius:14px;padding:14px}.nv2 strong{display:block;font-size:18px}
- .nv2 article{border-top:1px solid #e7eaf0;padding:12px 0}.nv2 .nv-msg{color:#724d0d;background:#fffaef;padding:10px;border-radius:10px}
+ .nv2 input,.nv2 select,.nv2 button{font:inherit;max-width:100%;min-height:44px;border-radius:10px;padding:8px 12px;background:#F5F8FC;color:#14134F}
+ .nv2 input,.nv2 select{display:block;width:100%;border:1px solid #DCE3EF;background:white}
+ .nv2 button{font-size:14px;font-weight:700;cursor:pointer}.nv2 button:disabled{opacity:.5}.nv2 button.nv-main{color:white;background:#1F1C8C}
+ .nv2 .nv-total{background:#F5F8FC;border-radius:12px;padding:14px}.nv2 strong{display:block;font-size:18px}
+ .nv2 article{border-top:1px solid #DCE3EF;padding:12px 0}.nv2 .nv-msg{color:#8A5600;background:#FFF8EB;padding:10px;border-radius:10px}
  @media print{body:has(.nv-print) *{visibility:hidden!important}.nv2 .nv-print,.nv2 .nv-print *{visibility:visible!important}.nv2 .nv-print{position:absolute;inset:0;background:white}.nv2 .nv-print button{display:none}}
  `}</style>
  <div className="nv-row"><label>بحث بالاسم أو الهاتف أو رقم الطلب<input type="search" value={query} onChange={e=>search(e.target.value)}/></label>
@@ -2208,24 +2208,24 @@ function ManualCustomerIntake({token,existing,created,review}:{token:()=>Promise
  const manual=existing.filter(c=>c.leadId?.startsWith('CUS-'));
  return <section dir="rtl" className="nv2 c3" aria-label="تسجيل عميل">
  <style>{`
- .nv2.c3{background:white;padding:clamp(14px,2vw,26px);border:1px solid #e5eaf2;border-radius:20px;margin-bottom:16px;color:#242858}
+ .nv2.c3{background:white;padding:clamp(14px,2vw,26px);border:1px solid #DCE3EF;border-radius:12px;margin-bottom:16px;color:#14134F}
  .c3 .c-head,.c3 .c-end{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
  .c3 .c-head h2{font-weight:800;font-size:21px;margin:0}
- .c3 .c-head p,.c3 .hint{font-size:13px;color:#55627a;margin:3px 0}
+ .c3 .c-head p,.c3 .hint{font-size:13px;color:#526078;margin:3px 0}
  .c3 .c-grid{display:grid;width:100%;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:14px;margin:10px 0}
  .c3 .c-grid label{font-size:14px;font-weight:700;min-width:0}
- .c3 .c-grid input,.c3 select{display:block;width:100%;min-width:0;min-height:45px;border:1px solid #dbe2ee;background:#fbfcfe;border-radius:10px;font-weight:500;padding:9px 12px;margin-top:6px}
- .c3 .c-grid input:focus{outline:2px solid #2e2f7f}
- .c3 .c-grid input[readonly]{background:#f1f5fa}
+ .c3 .c-grid input,.c3 select{display:block;width:100%;min-width:0;min-height:48px;border:1px solid #DCE3EF;background:#FFFFFF;border-radius:10px;font-weight:500;padding:9px 12px;margin-top:6px}
+ .c3 .c-grid input:focus{outline:2px solid #1F1C8C}
+ .c3 .c-grid input[readonly]{background:#F5F8FC}
  .c3 fieldset{width:100%;min-width:0;padding:0;margin:10px 0;border:0}
- .c3 legend{font-size:17px;font-weight:800;border-inline-start:3px solid #b49248;padding-inline-start:9px}
- .c3 .c-main{background:#2e2f7f;color:white;min-height:46px;padding:10px 18px;border-radius:12px;font-weight:700}
- .c3 .c-summary{padding:10px 14px;border-radius:12px;background:#f2f6fc;align-self:end;font-size:14px;overflow-wrap:anywhere}
- .c3 .c-upload{display:block;padding:14px;background:#f6f8fc;border-radius:12px;margin:10px 0}
+ .c3 legend{font-size:17px;font-weight:800;border-inline-start:3px solid #1F1C8C;padding-inline-start:9px}
+ .c3 .c-main{background:#1F1C8C;color:white;min-height:48px;padding:10px 18px;border-radius:10px;font-weight:700}
+ .c3 .c-summary{padding:10px 14px;border-radius:12px;background:#F5F8FC;align-self:end;font-size:14px;overflow-wrap:anywhere}
+ .c3 .c-upload{display:block;padding:14px;background:#F5F8FC;border-radius:12px;margin:10px 0}
  .c3 .c-files{display:flex;gap:12px;align-items:center;justify-content:space-between;overflow-wrap:anywhere}
  .c3 .c-end{justify-content:flex-start;width:100%}
- .c3 button{cursor:pointer}.c3 button:disabled{opacity:.6}.c3 [role=alert]{color:#982d28;width:100%}
- .c3 .c-copy{display:flex;align-items:center;gap:8px;font-size:14px}.c3 .c-copy input{width:18px;height:18px;min-height:18px;accent-color:#2e2f7f}
+ .c3 button{cursor:pointer}.c3 button:disabled{opacity:.6}.c3 [role=alert]{color:#B42318;width:100%}
+ .c3 .c-copy{display:flex;align-items:center;gap:8px;font-size:14px}.c3 .c-copy input{width:18px;height:18px;min-height:18px;accent-color:#1F1C8C}
  `}</style>
  <div className="c-head"><div><h2>{editing?'إضافة عميل جديد':'تسجيل العملاء'}</h2><p>{editing?'بيانات العميل والخدمة في ملف واحد':'سجّل بيانات العميل قبل إنشاء أول طلب له.'}</p></div>
  {!editing&&<button type="button" className="c-main" disabled={busy} onClick={()=>{reset();edit(true)}}>إضافة عميل جديد</button>}</div>

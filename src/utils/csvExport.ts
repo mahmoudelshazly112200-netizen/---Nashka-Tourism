@@ -1,6 +1,6 @@
 function sanitizeCsvCell(rawValue: unknown): string {
   const text = String(rawValue ?? '').replace(/\r?\n|\r/g, ' ');
-  const formulaSafe = /^[=+\-@\t]/.test(text) ? `'${text}` : text;
+  const formulaSafe = /^[\s]*[=+\-@|\t]/.test(text) ? `'${text}` : text;
   const escaped = formulaSafe.replace(/"/g, '""');
   return `"${escaped}"`;
 }

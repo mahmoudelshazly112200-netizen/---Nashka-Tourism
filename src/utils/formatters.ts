@@ -65,6 +65,12 @@ export function getApplicationStatusLabel(status: ApplicationRecordStatus | stri
       return 'قيد مراجعة المستندات';
     case ApplicationRecordStatus.ADDITIONAL_INFO_NEEDED:
       return 'مطلوب استكمال بيانات';
+    case ApplicationRecordStatus.CUSTOMER_NO_ANSWER:
+      return 'العميل لا يرد على الهاتف';
+    case ApplicationRecordStatus.CUSTOMER_POSTPONED:
+      return 'العميل طلب التأجيل';
+    case ApplicationRecordStatus.CONTACT_REQUESTED:
+      return 'مطلوب التواصل معنا';
     case ApplicationRecordStatus.READY_FOR_PROCESSING:
       return 'جاهز للتنفيذ';
     case ApplicationRecordStatus.VISA_ISSUED:

@@ -33,9 +33,9 @@ const MARK_SIZE_CLASSES: Record<NashkaLogoSize, string> = {
 };
 
 /**
- * Official Nashka Tourism brand logo component using transparent PNG assets.
- * - `light`: Dark ink + Royal-Blue horizontal lockup on transparent PNG for light headers.
- * - `dark`: White-ink horizontal lockup on transparent PNG for Royal-Blue Footer / Admin Sidebar / Auth Gate.
+ * Official Nashka Tourism brand logo component using local transparent PNG assets.
+ * - `light`: Clean horizontal royal-indigo & black logo (`/assets/nashka-logo-light-transparent.png`, 960×250) for light surfaces.
+ * - `dark`: Matching white & satin-gold logo (`/assets/nashka-logo-white-transparent.png`, 960×250) for dark surfaces.
  * - `mark`: Square standalone 'N' emblem (`/assets/nashka-mark.png`).
  */
 export function NashkaLogo({
@@ -74,29 +74,10 @@ export function NashkaLogo({
     );
   }
 
-  if (variant === 'dark') {
-    return (
-      <span
-        dir="ltr"
-        className={[
-          'inline-flex items-center shrink-0 select-none',
-          className,
-        ].join(' ')}
-      >
-        <img
-          src="/assets/nashka-logo-white-transparent.png"
-          alt="نشكا للسياحة — Nashka Tourism"
-          width={210}
-          height={54}
-          className={[
-            'object-contain block pointer-events-none',
-            imgClassName ? imgClassName : `w-auto ${horizontalSizeClass}`,
-          ].join(' ')}
-          decoding="async"
-        />
-      </span>
-    );
-  }
+  const src =
+    variant === 'dark'
+      ? '/assets/nashka-logo-white-transparent.png'
+      : '/assets/nashka-logo-light-transparent.png';
 
   return (
     <span
@@ -107,12 +88,12 @@ export function NashkaLogo({
       ].join(' ')}
     >
       <img
-        src="/assets/nashka-logo-light-transparent.png"
+        src={src}
         alt="نشكا للسياحة — Nashka Tourism"
-        width={210}
-        height={54}
+        width={960}
+        height={250}
         className={[
-          'object-contain block pointer-events-none',
+          'object-contain aspect-[960/250] block pointer-events-none',
           imgClassName ? imgClassName : `w-auto ${horizontalSizeClass}`,
         ].join(' ')}
         decoding="async"

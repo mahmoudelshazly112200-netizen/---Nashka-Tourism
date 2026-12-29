@@ -40,11 +40,11 @@ export function HomePage() {
         {/* SECTION 06: Application Steps (Interactive Progressive Spine) */}
         <ApplicationStepsSection />
 
-        {/* SECTION 07: Pricing & Inclusions Ledger (Transparent Commercial Centerpiece) */}
-        <PricingSection />
-
-        {/* SECTION 08: Why Nashka (Warm Ivory Editorial Split) */}
+        {/* SECTION 07: Why Nashka (Interactive Trust Bridge Before Pricing) */}
         <WhyNashkaSection />
+
+        {/* SECTION 08: Pricing & Inclusions Ledger (Transparent Commercial Centerpiece) */}
+        <PricingSection />
 
         {/* SECTION 09: Discover Saudi Arabia (Interactive Map + Twilight Gallery) */}
         <JourneySection />

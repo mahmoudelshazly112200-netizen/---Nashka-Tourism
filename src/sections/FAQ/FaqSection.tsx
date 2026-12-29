@@ -1,199 +1,149 @@
-import React, { useState } from 'react';
-import { CONTACT_CONFIG } from '../../constants/brand';
+import React, { useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Minus, Plus } from 'lucide-react';
 import { FAQ_ITEMS, FAQ_SECTION_CONTENT } from '../../constants/content';
-import { FaqItem } from '../../types/visa';
-import { SectionHeader, SectionWrapper } from '../../components/layout';
-import { NashkaReveal } from '../../components/ui/NashkaReveal';
-import {
-  NavHelpDuotoneIcon,
-  NavMinusDuotoneIcon,
-  NavPhoneDuotoneIcon,
-  NavPlusDuotoneIcon,
-  NavWhatsappDuotoneIcon,
-} from '../../components/ui/NashkaDuotoneIcons';
-import {
-  trackPhoneClick,
-  trackWhatsAppClick,
-} from '../../tracking/trackingManager';
+import { FormattedFaqAnswer } from '../../components/faq/FormattedFaqAnswer';
 
-function FormattedAnswer({ answer }: { answer: string }) {
-  const lines = answer
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-  const blocks: Array<{ type: 'p'; text: string } | { type: 'ul'; items: string[] }> = [];
-
-  for (const line of lines) {
-    if (line.startsWith('- ')) {
-      const itemText = line.slice(2).trim();
-      const lastBlock = blocks[blocks.length - 1];
-      if (lastBlock && lastBlock.type === 'ul') {
-        lastBlock.items.push(itemText);
-      } else {
-        blocks.push({ type: 'ul', items: [itemText] });
-      }
-    } else {
-      blocks.push({ type: 'p', text: line });
-    }
-  }
-
-  return (
-    <div className="nk-faq-prose">
-      {blocks.map((block, index) =>
-        block.type === 'ul' ? (
-          <ul key={`ul-${index}`} className="nk-faq-list">
-            {block.items.map((bullet, bulletIdx) => (
-              <li key={`li-${bulletIdx}`} className="nk-faq-list-item">
-                <span aria-hidden="true" className="nk-faq-bullet" />
-                <span>{bullet}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p key={`p-${index}`} className="nk-faq-para">
-            {block.text}
-          </p>
-        )
-      )}
-    </div>
-  );
-}
+/**
+ * Sales-priority ordering specified in FAQ Implementation Document V1.0 (§8),
+ * preserving all approved FAQ_ITEMS verbatim without altering facts, prices,
+ * or refund policy.
+ */
+const FAQ_PRIORITY_IDS: readonly string[] = [
+  'faq-7', // هل يمكن أداء العمرة؟
+  'faq-2', // ما المستندات المطلوبة؟
+  'faq-4', // كم تستغرق التأشيرة؟
+  'faq-1', // كم سعر التأشيرة؟
+  'faq-5', // هل الحضور لتساهيل إلزامي؟
+  'faq-8', // هل توجد رسوم إضافية؟
+  'faq-6', // هل قبول التأشيرة مضمون؟
+  'faq-10', // ماذا لو تعذّر إصدار التأشيرة؟
+  'faq-3', // متى يُطلب كشف الحساب؟
+  'faq-9', // كيف أبدأ التقديم؟
+];
 
 export function FaqSection() {
   const [openId, setOpenId] = useState<string | null>(null);
+  const triggerRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const firstColumn = FAQ_ITEMS.slice(0, 5);
-  const secondColumn = FAQ_ITEMS.slice(5, 10);
+  const orderedItems = useMemo(() => {
+    const itemById = new Map(FAQ_ITEMS.map((item) => [item.id, item]));
+    const prioritized = FAQ_PRIORITY_IDS.map((id) => itemById.get(id)).filter(
+      (item): item is (typeof FAQ_ITEMS)[number] => Boolean(item)
+    );
+    const seen = new Set(prioritized.map((item) => item.id));
+    const remaining = FAQ_ITEMS.filter((item) => !seen.has(item.id));
+    return [...prioritized, ...remaining];
+  }, []);
 
   const handleToggle = (id: string) => {
     setOpenId((prev) => (prev === id ? null : id));
   };
 
-  const renderItem = (item: FaqItem) => {
-    const isOpen = openId === item.id;
-    const panelId = `${item.id}-panel`;
-    const buttonId = `${item.id}-button`;
+  const handleKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    idx: number
+  ) => {
+    const len = orderedItems.length;
+    if (len === 0) return;
 
-    return (
-      <article
-        key={item.id}
-        data-testid="faq-item"
-        data-open={isOpen ? 'true' : 'false'}
-        className={isOpen ? 'nk-faq-item nk-faq-item--open' : 'nk-faq-item'}
-      >
-        <h3 className="nk-faq-heading">
-          <button
-            id={buttonId}
-            type="button"
-            aria-expanded={isOpen}
-            aria-controls={panelId}
-            onClick={() => handleToggle(item.id)}
-            className="nk-faq-trigger"
-          >
-            <span className="nk-faq-question">{item.question}</span>
-
-            <span aria-hidden="true" className="nk-faq-indicator">
-              {isOpen ? (
-                <NavMinusDuotoneIcon className="nk-faq-indicator-icon" />
-              ) : (
-                <NavPlusDuotoneIcon className="nk-faq-indicator-icon" />
-              )}
-            </span>
-          </button>
-        </h3>
-
-        <div
-          id={panelId}
-          role="region"
-          aria-labelledby={buttonId}
-          aria-hidden={!isOpen}
-          className={isOpen ? 'nk-faq-panel nk-faq-panel--open' : 'nk-faq-panel'}
-        >
-          <div className="nk-faq-panel-inner">
-            <div className="nk-faq-answer-wrap">
-              <FormattedAnswer answer={item.answer} />
-            </div>
-          </div>
-        </div>
-      </article>
-    );
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      triggerRefs.current[(idx + 1) % len]?.focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      triggerRefs.current[(idx - 1 + len) % len]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      triggerRefs.current[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      triggerRefs.current[len - 1]?.focus();
+    }
   };
 
   return (
-    <SectionWrapper
+    <section
       id="faq"
-      variant="primary"
-      surface="canvas"
-      layoutPattern="accordion"
-      divider={false}
-      className="nashka-faq"
-      ariaLabelledBy="faq-heading"
+      dir="rtl"
+      aria-labelledby="faq-heading"
+      className="faq-section nashka-scroll-target"
     >
-      <SectionHeader
-        id="faq-heading"
-        title={FAQ_SECTION_CONTENT.title}
-        headingVariant="featured"
-        goldRule
-        align="center"
-        reveal
-      />
+      <div className="faq-container">
+        <header className="faq-header">
+          <h2 id="faq-heading" className="faq-title m-0">
+            {FAQ_SECTION_CONTENT.title}
+          </h2>
+          <p className="faq-description m-0">
+            كل ما تحتاج معرفته قبل التقديم.
+          </p>
+        </header>
 
-      {/* Two-Column Architectural Card Accordion (All Closed Initially, Single Active Row) */}
-      <NashkaReveal delay={0.04}>
-        <div data-testid="faq-grid" className="nk-faq-grid">
-          <div className="nk-faq-col">{firstColumn.map((item) => renderItem(item))}</div>
-          <div className="nk-faq-col">{secondColumn.map((item) => renderItem(item))}</div>
+        <div data-testid="faq-grid" className="faq-grid">
+          {orderedItems.map((item, idx) => {
+            const isOpen = openId === item.id;
+            const buttonId = `${item.id}-button`;
+            const panelId = `${item.id}-panel`;
+
+            return (
+              <div
+                key={item.id}
+                data-testid="faq-item"
+                data-state={isOpen ? 'open' : 'closed'}
+                className="faq-card"
+              >
+                <h3 className="faq-card-heading m-0">
+                  <button
+                    ref={(el) => {
+                      triggerRefs.current[idx] = el;
+                    }}
+                    id={buttonId}
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => handleToggle(item.id)}
+                    onKeyDown={(event) => handleKeyDown(event, idx)}
+                    className="faq-trigger"
+                  >
+                    <span className="faq-question">{item.question}</span>
+                    <span className="faq-icon" aria-hidden="true">
+                      {isOpen ? (
+                        <Minus className="faq-icon-svg" strokeWidth={2} />
+                      ) : (
+                        <Plus className="faq-icon-svg" strokeWidth={2} />
+                      )}
+                    </span>
+                  </button>
+                </h3>
+
+                <div
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={buttonId}
+                  aria-hidden={!isOpen}
+                  data-state={isOpen ? 'open' : 'closed'}
+                  className="faq-panel"
+                >
+                  <div className="faq-panel-inner">
+                    <div className="faq-answer">
+                      <FormattedFaqAnswer answer={item.answer} variant="v1" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
-      </NashkaReveal>
 
-      {/* Integrated Architectural Support Strip */}
-      <NashkaReveal delay={0.08}>
-        <div className="nk-faq-support" data-testid="faq-support-strip">
-          <div className="nk-faq-support-meta">
-            <span className="nk-faq-support-icon" aria-hidden="true">
-              <NavHelpDuotoneIcon className="w-[24px] h-[24px]" />
-            </span>
-            <p className="nk-faq-support-prompt">{FAQ_SECTION_CONTENT.supportPrompt}</p>
-          </div>
-
-          <div className="nk-faq-support-actions">
-            <a
-              href={CONTACT_CONFIG.getWhatsappHref()}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() =>
-                trackWhatsAppClick({
-                  button_name: 'faq_whatsapp_contact',
-                  button_location: 'faq_support_bar',
-                  section_name: 'faq',
-                  event_source: 'faq_section',
-                })
-              }
-              className="nk-btn nk-btn--primary nk-btn--md nk-faq-btn nk-faq-btn--whatsapp"
-            >
-              <NavWhatsappDuotoneIcon className="nk-btn__icon" aria-hidden="true" />
-              <span>{FAQ_SECTION_CONTENT.whatsappLabel}</span>
-            </a>
-
-            <a
-              href={CONTACT_CONFIG.getPhoneHref()}
-              onClick={() =>
-                trackPhoneClick({
-                  button_name: 'faq_phone_request',
-                  button_location: 'faq_support_bar',
-                  section_name: 'faq',
-                  event_source: 'faq_section',
-                })
-              }
-              className="nk-btn nk-btn--secondary nk-btn--md nk-faq-btn nk-faq-btn--phone"
-            >
-              <NavPhoneDuotoneIcon className="nk-btn__icon" aria-hidden="true" />
-              <span>{FAQ_SECTION_CONTENT.phoneLabel}</span>
-            </a>
-          </div>
+        <div className="faq-contact">
+          <p className="faq-contact-prompt m-0">
+            {FAQ_SECTION_CONTENT.supportPrompt}
+          </p>
+          <Link to="/contact" className="faq-contact-btn">
+            تواصل معنا
+          </Link>
         </div>
-      </NashkaReveal>
-    </SectionWrapper>
+      </div>
+    </section>
   );
 }

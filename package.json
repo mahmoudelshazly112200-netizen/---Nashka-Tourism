@@ -12,12 +12,12 @@
     "lint": "tsc --noEmit",
     "audit:cleanup": "node scripts/audit-project.mjs",
     "test": "tsx --test src/utils/validation.test.ts src/tracking/tracking.test.ts src/utils/adminV1.test.ts",
-    "postinstall": "find node_modules -name '*.map' -delete 2>/dev/null || true; rm -rf node_modules/lucide-react/dist/umd node_modules/@firebase/auth/dist/cordova node_modules/@firebase/auth/dist/rn node_modules/@firebase/firestore/dist/*.rn.* 2>/dev/null || true"
+    "postinstall": "find node_modules -name '*.map' -delete 2>/dev/null || true; rm -rf node_modules/lucide-react/dist/umd node_modules/lucide-react/dist/cjs node_modules/lucide-react/dist/lucide-react.prefixed.d.ts node_modules/lucide-react/dist/lucide-react.suffixed.d.ts node_modules/lucide-react/dynamic.d.ts node_modules/lucide-react/dynamicIconImports.d.ts node_modules/@firebase/auth/dist/cordova node_modules/@firebase/auth/dist/rn node_modules/@firebase/auth/dist/web-extension-cjs node_modules/@firebase/auth/dist/web-extension-esm node_modules/@firebase/auth/dist/node node_modules/@firebase/auth/dist/node-esm node_modules/@firebase/auth/dist/src node_modules/@firebase/auth/dist/test node_modules/@firebase/auth/dist/index.webworker.js node_modules/@firebase/firestore/dist/*.rn.* node_modules/@firebase/firestore/dist/*.node.* node_modules/@firebase/firestore/dist/intermediate node_modules/@firebase/firestore/dist/lite 2>/dev/null || true; if [ -d node_modules/@tailwindcss/oxide-linux-x64-gnu ]; then rm -rf node_modules/@tailwindcss/oxide-wasm32-wasi 2>/dev/null || true; fi"
   },
   "dependencies": {
     "@firebase/app": "^0.16.6",
     "@firebase/auth": "^1.13.10",
-    "@firebase/firestore": "^4.20.0",
+    "@firebase/firestore": "4.21.0",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "lucide-react": "^0.546.0",

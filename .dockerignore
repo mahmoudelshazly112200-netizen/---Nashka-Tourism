@@ -1,0 +1,17 @@
+# AI Studio internal workspace artifacts (not part of the application)
+.aistudio
+
+# Local runtime data & caches
+.data
+.git
+.cache
+.vite
+.playwright-cli
+coverage
+
+# Documentation & scratch files not needed in production
+docs
+*.log
+*.tmp
+walkthrough.md
+security_spec.md

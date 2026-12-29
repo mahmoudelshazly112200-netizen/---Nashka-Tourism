@@ -4,48 +4,48 @@
    ============================================================================ */
 
 .nashka-admin-root {
-  /* §02 Color System */
-  --admin-primary: var(--color-primary, #2E2F7F);
-  --admin-primary-hover: var(--color-primary-hover, #232466);
-  --admin-primary-dark: var(--color-primary-dark, #1B1C54);
-  --admin-gold: var(--color-gold, #C9A13B);
-  --admin-gold-text: var(--color-gold-accessible, #947221);
-  --admin-gold-soft: var(--color-gold-soft, #FBF7EC);
+  /* §02 Color System — Brand Identity V1.0 */
+  --admin-primary: var(--color-primary, #1F1C8C);
+  --admin-primary-hover: var(--color-primary-hover, #191773);
+  --admin-primary-dark: var(--color-primary-dark, #14134F);
+  --admin-gold: var(--brand-secondary, #C1E8FA);
+  --admin-gold-text: var(--color-primary, #1F1C8C);
+  --admin-gold-soft: #EDF6FD;
 
-  --admin-bg: var(--color-surface-subtle, #F7F8FB);
+  --admin-bg: var(--color-surface-subtle, #F5F8FC);
   --admin-surface: var(--color-surface-canvas, #FFFFFF);
-  --admin-surface-muted: #F8FAFC;
-  --admin-surface-subtle: #F1F5F9;
+  --admin-surface-muted: #F5F8FC;
+  --admin-surface-subtle: #EEF3FA;
 
-  --admin-text-primary: var(--color-text-primary, #161616);
-  --admin-text-secondary: var(--color-text-secondary, #64748B);
-  --admin-border: var(--color-border-hairline, #E2E8F0);
-  --admin-border-strong: #CBD5E1;
+  --admin-text-primary: var(--color-text-primary, #161A31);
+  --admin-text-secondary: var(--color-text-secondary, #526078);
+  --admin-border: var(--color-border-hairline, #DCE3EF);
+  --admin-border-strong: #C3CEE0;
 
-  --admin-success: #15803D;
+  --admin-success: #16734C;
   --admin-success-bg: #ECFDF5;
-  --admin-success-border: #BBF7D0;
+  --admin-success-border: #A7F3D0;
 
-  --admin-warning: #B45309;
-  --admin-warning-bg: #FFFBEB;
-  --admin-warning-border: #FDE68A;
+  --admin-warning: #8A5600;
+  --admin-warning-bg: #FFF8EB;
+  --admin-warning-border: #F3D19B;
 
-  --admin-danger: #B91C1C;
+  --admin-danger: #B42318;
   --admin-danger-bg: #FEF2F2;
   --admin-danger-border: #FECACA;
 
-  --admin-info: #2563EB;
-  --admin-info-bg: #EFF6FF;
-  --admin-info-border: #BFDBFE;
+  --admin-info: #1F1C8C;
+  --admin-info-bg: #EDF6FD;
+  --admin-info-border: #A9DCF5;
 
-  --admin-neutral-bg: #F1F5F9;
-  --admin-neutral-text: #475569;
+  --admin-neutral-bg: #EEF3FA;
+  --admin-neutral-text: #526078;
 
-  --admin-primary-tint: var(--color-primary-soft, #EEF0FA);
-  --admin-primary-border: #C7CBEF;
+  --admin-primary-tint: var(--color-primary-soft, #EDF6FD);
+  --admin-primary-border: #C1E8FA;
 
   /* §03 Typography System */
-  --admin-font-ar: 'Cairo', system-ui, -apple-system, sans-serif;
+  --admin-font-ar: 'Cairo', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
   --admin-font-en: 'Inter', 'Cairo', system-ui, -apple-system, sans-serif;
 
   /* §04 Spacing System (4px base grid) */
@@ -64,13 +64,13 @@
   --admin-sidebar-collapsed: 72px;
   --admin-topbar-height: 64px;
   --admin-radius-card: var(--radius-card, 12px);
-  --admin-radius-btn: 8px;
-  --admin-radius-field: 8px;
+  --admin-radius-btn: var(--radius-control, 10px);
+  --admin-radius-field: var(--radius-control, 10px);
 
   /* §08 Subtle Elevation */
   --admin-shadow-none: none;
-  --admin-shadow-subtle: var(--shadow-card, 0 1px 2px rgba(22, 22, 22, 0.04));
-  --admin-shadow-popover: 0 10px 28px rgba(15, 23, 42, 0.10);
+  --admin-shadow-subtle: var(--shadow-card, 0 4px 16px rgba(20, 19, 79, 0.08));
+  --admin-shadow-popover: 0 10px 28px rgba(20, 19, 79, 0.12);
 
   /* §14 Motion System (150ms–200ms subtle transitions) */
   --admin-duration-fast: 150ms;
@@ -115,7 +115,7 @@
 .nashka-admin-root .admin-field:focus {
   outline: none;
   border-color: var(--admin-primary);
-  box-shadow: 0 0 0 2px rgba(46, 47, 127, 0.12);
+  box-shadow: 0 0 0 3px rgba(31, 28, 140, 0.14);
 }
 
 .nashka-admin-root select.admin-field,

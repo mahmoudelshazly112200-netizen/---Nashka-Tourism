@@ -1,82 +1,89 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { GENERATED_IMAGES, WHY_NASHKA_CONTENT } from '../../constants/content';
-import { SectionWrapper } from '../../components/layout';
-import { NashkaReveal } from '../../components/ui/NashkaReveal';
-import { NavArrowRtlDuotoneIcon } from '../../components/ui/NashkaDuotoneIcons';
-import { trackCtaClick } from '../../tracking/trackingManager';
+import { FileCheck, Receipt, ShieldCheck } from 'lucide-react';
+import { WHY_NASHKA_CONTENT } from '../../constants/content';
 
-export function WhyNashkaSection() {
+/**
+ * Custom minimal stroke SVG matching Lucide's 1.75px Bell Check style,
+ * since lucide-react does not export a BellCheck glyph.
+ */
+function BellCheckIcon({ className }: { className?: string }) {
   return (
-    <SectionWrapper
-      id="why-nashka"
-      variant="primary"
-      surface="canvas"
-      layoutPattern="split"
-      className="nashka-why"
-      ariaLabelledBy="why-nashka-heading"
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
     >
-      <NashkaReveal>
-        <div className="nk-why-stage" dir="rtl">
-          <div className="nk-why-visual">
-            <div className="nk-why-arch-frame">
-              <img
-                src={GENERATED_IMAGES.heroKingdomGateway}
-                alt="أفق المملكة العربية السعودية في لحظة الغروب"
-                width={1200}
-                height={900}
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className="nk-why-img"
-              />
-              <span className="nk-why-arch-border" aria-hidden="true" />
-            </div>
-          </div>
+      <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+      <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+      <path d="m9.5 11.5 1.8 1.8 3.5-3.6" />
+    </svg>
+  );
+}
 
-          <div className="nk-why-content">
-            <div className="nk-why-header">
-              <p className="nk-why-eyebrow">{WHY_NASHKA_CONTENT.eyebrow}</p>
-              <h2 id="why-nashka-heading" className="nashka-featured-heading m-0">
-                {WHY_NASHKA_CONTENT.title}
-              </h2>
-              <span className="nashka-section-gold-rule" aria-hidden="true" />
-              <p className="nk-why-subtitle">{WHY_NASHKA_CONTENT.subtitle}</p>
-            </div>
+const PILLAR_ICONS = {
+  'precise-review': FileCheck,
+  'transparent-cost': Receipt,
+  'continuous-followup': BellCheckIcon,
+  'trusted-experience': ShieldCheck,
+} as const;
 
-            <ul className="nk-why-ledger" role="list">
-              {WHY_NASHKA_CONTENT.pillars.map((pillar) => (
-                <li key={pillar.id} className="nk-why-item">
-                  <span className="nk-why-marker" aria-hidden="true" />
-                  <div className="nk-why-copy">
-                    <h3 className="nk-why-item-title">{pillar.title}</h3>
-                    <p className="nk-why-item-desc">{pillar.description}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+/**
+ * Minimal Premium Cards — Why Nashka Section
+ * - Static informational cards (no numbers, badges, buttons, or hover motion)
+ * - Circular icons centered across the top border (50% inside / 50% outside)
+ * - Alternating shadow: cards 1 & 3 elevated, cards 2 & 4 flat
+ * - RTL CSS Grid: 4×1 (Desktop/Laptop), 2×2 (Tablet), 1×4 (Mobile/Small Mobile)
+ */
+export function WhyNashkaSection() {
+  const pillars = WHY_NASHKA_CONTENT.pillars;
 
-            <div className="nk-why-actions">
-              <Link
-                to="/apply"
-                className="nk-btn nk-btn--primary nk-btn--md"
-                onClick={() =>
-                  trackCtaClick({
-                    button_name: 'why_nashka_apply',
-                    button_location: 'why_nashka_section',
-                    section_name: 'why_nashka',
-                    event_source: 'why_nashka_section',
-                    target_path: '/apply',
-                  })
+  return (
+    <section
+      id="why-nashka"
+      dir="rtl"
+      aria-labelledby="why-nashka-heading"
+      className="wn-section nashka-scroll-target"
+    >
+      <div className="wn-container">
+        <header className="wn-header">
+          <h2 id="why-nashka-heading" className="wn-title m-0">
+            {WHY_NASHKA_CONTENT.title}
+          </h2>
+          <p className="wn-subtitle m-0">{WHY_NASHKA_CONTENT.subtitle}</p>
+        </header>
+
+        <ul
+          role="list"
+          aria-label="مميزات التعامل مع نشكا للسياحة"
+          className="wn-grid m-0 p-0 list-none"
+        >
+          {pillars.map((pillar, index) => {
+            const Icon =
+              PILLAR_ICONS[pillar.id as keyof typeof PILLAR_ICONS] ?? FileCheck;
+            const isElevated = index === 0 || index === 2;
+
+            return (
+              <li
+                key={pillar.id}
+                className={
+                  isElevated ? 'wn-card wn-card--elevated' : 'wn-card wn-card--flat'
                 }
               >
-                <span>قدّم الآن</span>
-                <NavArrowRtlDuotoneIcon className="nk-btn__arrow" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </NashkaReveal>
-    </SectionWrapper>
+                <span className="wn-icon-circle" aria-hidden="true">
+                  <Icon className="wn-icon-svg" strokeWidth={1.75} />
+                </span>
+                <h3 className="wn-card-title m-0">{pillar.title}</h3>
+                <p className="wn-card-desc m-0">{pillar.description}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
   );
 }

@@ -4,23 +4,24 @@
    ============================================================================ */
 
 :root {
-  /* Brand Identity Tokens (§16) */
-  --nk-primary: #2e2f7f;
-  --nk-primary-dark: #1b1c54;
-  --nk-primary-hover: #232466;
-  --nk-gold: #c9a13b;
-  --nk-gold-text: #947221;
-  --nk-gold-text-aa: #88681c;
-  --nk-bg: #f7f8fb;
+  /* Brand Identity Tokens V1.0 */
+  --nk-primary: #1f1c8c;
+  --nk-primary-dark: #14134f;
+  --nk-primary-hover: #191773;
+  --nk-secondary: #c1e8fa;
+  --nk-gold: #c1e8fa;
+  --nk-gold-text: #1f1c8c;
+  --nk-gold-text-aa: #1f1c8c;
+  --nk-bg: #f5f8fc;
   --nk-surface: #ffffff;
   --nk-surface-subtle: #f5f8fc;
-  --nk-surface-warm: #fbf8f0;
-  --nk-text: #161616;
-  --nk-text-body: #242d40;
-  --nk-text-secondary: #47566c;
-  --nk-text-muted: #526177;
-  --nk-border: #e2e8f0;
-  --nk-border-subtle: #edf1f6;
+  --nk-surface-warm: #f5f8fc;
+  --nk-text: #161a31;
+  --nk-text-body: #161a31;
+  --nk-text-secondary: #526078;
+  --nk-text-muted: #526078;
+  --nk-border: #dce3ef;
+  --nk-border-subtle: #e9eff7;
 
   /* Safe-Area Insets (§14 / §17) */
   --nk-safe-top: env(safe-area-inset-top, 0px);

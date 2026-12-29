@@ -11,54 +11,12 @@ import {
 } from '../ui/NashkaDuotoneIcons';
 import { NashkaIcon } from '../ui/NashkaIcon';
 import { trackWhatsAppClick } from '../../tracking/trackingManager';
+import { FormattedFaqAnswer } from './FormattedFaqAnswer';
 
 interface FaqAccordionProps {
   items?: FaqItem[];
   enableFiltering?: boolean;
   columns?: 1 | 2;
-}
-
-function FormattedFaqAnswer({ answer }: { answer: string }) {
-  const lines = answer.split('\n').map((line) => line.trim()).filter(Boolean);
-  const blocks: Array<{ type: 'p'; text: string } | { type: 'ul'; items: string[] }> = [];
-
-  for (const line of lines) {
-    if (line.startsWith('- ')) {
-      const itemText = line.slice(2).trim();
-      const lastBlock = blocks[blocks.length - 1];
-      if (lastBlock && lastBlock.type === 'ul') {
-        lastBlock.items.push(itemText);
-      } else {
-        blocks.push({ type: 'ul', items: [itemText] });
-      }
-    } else {
-      blocks.push({ type: 'p', text: line });
-    }
-  }
-
-  return (
-    <div className="type-prose space-y-[var(--paragraph-gap)] text-right type-body text-[var(--color-text-secondary)]">
-      {blocks.map((block, index) =>
-        block.type === 'ul' ? (
-          <ul key={`ul-${index}`} className="space-y-[var(--list-item-gap)] pr-[4px] m-0 list-none">
-            {block.items.map((bullet, bulletIdx) => (
-              <li key={`li-${bulletIdx}`} className="flex items-start gap-[8px]">
-                <span
-                  aria-hidden="true"
-                  className="w-1.5 h-1.5 rounded-full bg-[var(--color-gold)] shrink-0 mt-[10px]"
-                />
-                <span>{bullet}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p key={`p-${index}`} className="m-0">
-            {block.text}
-          </p>
-        )
-      )}
-    </div>
-  );
 }
 
 export function FaqAccordion({

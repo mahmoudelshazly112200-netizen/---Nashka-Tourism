@@ -24,8 +24,8 @@ export function PassportDocumentArtwork({ className = '' }: ArtworkProps) {
       >
         <defs>
           <linearGradient id={haloId} x1="36" y1="10" x2="144" y2="114" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#C9A13B" stopOpacity="0.32" />
-            <stop offset="100%" stopColor="#2E2F7F" stopOpacity="0.16" />
+            <stop offset="0%" stopColor="#C1E8FA" stopOpacity="0.9" />
+            <stop offset="100%" stopColor="#1F1C8C" stopOpacity="0.24" />
           </linearGradient>
         </defs>
         <circle
@@ -80,8 +80,8 @@ export function PersonalPhotoArtwork({ className = '' }: ArtworkProps) {
       >
         <defs>
           <linearGradient id={cornerGradId} x1="40" y1="12" x2="140" y2="112" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#F2C96B" />
-            <stop offset="100%" stopColor="#C9A13B" />
+            <stop offset="0%" stopColor="#C1E8FA" />
+            <stop offset="100%" stopColor="#1F1C8C" />
           </linearGradient>
         </defs>
         <circle
@@ -89,12 +89,12 @@ export function PersonalPhotoArtwork({ className = '' }: ArtworkProps) {
           cy="62"
           r="52"
           stroke={`url(#${cornerGradId})`}
-          strokeOpacity="0.26"
+          strokeOpacity="0.32"
           strokeWidth="1.2"
           strokeDasharray="4 5"
         />
-        <path d="M40 16V108" stroke="#C9A13B" strokeOpacity="0.45" strokeWidth="1.2" strokeDasharray="3 3" />
-        <path d="M37 16H43M37 108H43" stroke="#C9A13B" strokeWidth="1.35" strokeLinecap="round" />
+        <path d="M40 16V108" stroke="#1F1C8C" strokeOpacity="0.35" strokeWidth="1.2" strokeDasharray="3 3" />
+        <path d="M37 16H43M37 108H43" stroke="#1F1C8C" strokeWidth="1.35" strokeLinecap="round" />
       </svg>
 
       <div className="nk-doc-media__frame nk-doc-media__frame--photo nk-doc-lift">
@@ -139,8 +139,8 @@ export function BankStatementArtwork({ className = '' }: ArtworkProps) {
       >
         <defs>
           <linearGradient id={arcGradId} x1="36" y1="10" x2="204" y2="96" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#C9A13B" stopOpacity="0.38" />
-            <stop offset="100%" stopColor="#2E2F7F" stopOpacity="0.2" />
+            <stop offset="0%" stopColor="#C1E8FA" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#1F1C8C" stopOpacity="0.24" />
           </linearGradient>
         </defs>
         <path
@@ -149,8 +149,8 @@ export function BankStatementArtwork({ className = '' }: ArtworkProps) {
           strokeWidth="1.25"
           strokeDasharray="4 5"
         />
-        <rect x="64" y="14" width="96" height="94" rx="5" fill="#ECEEF8" stroke="#C6CBEB" strokeWidth="1.1" />
-        <rect x="80" y="10" width="96" height="94" rx="5" fill="#FBF7EC" stroke="#E8D6A4" strokeWidth="1.1" />
+        <rect x="64" y="14" width="96" height="94" rx="5" fill="#EDF6FD" stroke="#DCE3EF" strokeWidth="1.1" />
+        <rect x="80" y="10" width="96" height="94" rx="5" fill="#F5F8FC" stroke="#C1E8FA" strokeWidth="1.1" />
       </svg>
 
       <div className="nk-doc-media__frame nk-doc-media__frame--bank nk-doc-lift">

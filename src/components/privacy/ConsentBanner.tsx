@@ -103,7 +103,7 @@ export function ConsentBanner() {
         <aside
           aria-label="إعدادات الخصوصية والتتبع"
           data-testid="consent-banner"
-          className="fixed bottom-0 inset-x-0 md:bottom-[8px] md:inset-x-[16px] lg:bottom-[12px] lg:inset-x-[24px] md:max-w-[1024px] md:mx-auto z-[var(--comp-consent-banner-z)] rounded-none md:rounded-[var(--comp-card-radius)] bg-[var(--comp-consent-banner-bg)] backdrop-blur-md border-t border-x-0 md:border border-[var(--color-border-hairline)] shadow-[0_-8px_24px_-12px_rgba(27,28,84,0.18)] md:shadow-[0_14px_32px_-12px_rgba(27,28,84,0.18)] px-[12px] py-[8px] sm:px-[16px] sm:py-[8px] md:px-[16px] md:py-[7px] lg:px-[24px] lg:py-[8px] text-right font-cairo"
+          className="fixed bottom-0 inset-x-0 md:bottom-[8px] md:inset-x-[16px] lg:bottom-[12px] lg:inset-x-[24px] md:max-w-[1024px] md:mx-auto z-[var(--comp-consent-banner-z)] rounded-none md:rounded-[var(--comp-card-radius)] bg-[var(--comp-consent-banner-bg)] backdrop-blur-md border-t border-x-0 md:border border-[var(--color-border-hairline)] shadow-[0_-8px_24px_-12px_rgba(20,19,79,0.12)] md:shadow-[0_14px_32px_-12px_rgba(20,19,79,0.12)] px-[12px] py-[8px] sm:px-[16px] sm:py-[8px] md:px-[16px] md:py-[7px] lg:px-[24px] lg:py-[8px] text-right font-cairo"
         >
           <div className="flex flex-row items-center justify-between gap-[8px] md:gap-[12px] lg:gap-[16px]">
             <div className="flex items-center gap-2 min-w-0 flex-1">

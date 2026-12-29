@@ -17,7 +17,9 @@ function createFirestoreClient() {
     return initializeFirestore(
       app,
       {
-        experimentalAutoDetectLongPolling: true,
+        // Force WebChannel long-polling so buffering proxies, VPNs, or preview
+        // iframes cannot stall the initial stream past the 10s online timer.
+        experimentalForceLongPolling: true,
       },
       firebaseConfig.firestoreDatabaseId
     );

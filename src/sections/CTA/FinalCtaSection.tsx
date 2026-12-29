@@ -1,84 +1,81 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { MessageCircle } from 'lucide-react';
+import { CONTACT_CONFIG } from '../../constants/brand';
 import { FINAL_CTA_CONTENT } from '../../constants/content';
-import { SectionWrapper } from '../../components/layout';
-import { NashkaReveal } from '../../components/ui/NashkaReveal';
-import {
-  NavArrowRtlDuotoneIcon,
-  NavSearchDuotoneIcon,
-} from '../../components/ui/NashkaDuotoneIcons';
-import { trackCtaClick } from '../../tracking/trackingManager';
-import { SignatureFlightArcBackdrop } from '../../components/ui/NashkaSignatureShapes';
+import { trackCtaClick, trackWhatsAppClick } from '../../tracking/trackingManager';
 
+/**
+ * Compact Final CTA Section
+ * Separated cleanly from the dark footer on a calm #F7F8FB surface.
+ * - Desktop/Tablet: Single row (Title right, Primary & Secondary buttons left in RTL)
+ * - Mobile: Stacked centered title with side-by-side buttons below
+ * Preserves existing WhatsApp & /track destinations and analytics tracking.
+ */
 export function FinalCtaSection() {
+  const whatsappHref = CONTACT_CONFIG.getWhatsappHref(
+    'مرحباً نشكا للسياحة، جاهز للسفر وأرغب في بدء إجراءات التأشيرة السياحية السعودية'
+  );
+
   return (
-    <SectionWrapper
+    <section
       id="final-cta"
-      variant="beforeFooter"
-      surface="subtle"
-      layoutPattern="centered"
-      divider={false}
-      className="nashka-final-cta"
-      ariaLabelledBy="final-cta-heading"
+      dir="rtl"
+      data-surface="soft"
+      data-layout-pattern="compact-cta"
+      aria-labelledby="final-cta-heading"
+      className="nashka-final-cta fcta-section"
     >
-      <NashkaReveal>
-        <div data-testid="final-cta-card" className="nk-final-cta-card">
-          <div className="nk-final-cta-glow" aria-hidden="true">
-            <SignatureFlightArcBackdrop variant="cta" />
-          </div>
+      <div className="fcta-container" data-testid="final-cta-card">
+        <h2 id="final-cta-heading" className="type-section-h2 fcta-title m-0">
+          {FINAL_CTA_CONTENT.title}
+        </h2>
 
-          <div className="nk-final-cta-copy">
-            <span className="nk-final-cta-rule" aria-hidden="true" />
+        <div className="fcta-actions">
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="final-cta-primary-btn"
+            onClick={() =>
+              trackWhatsAppClick({
+                button_name: 'final_cta_whatsapp',
+                button_location: 'final_cta_actions',
+                section_name: 'final_cta',
+                event_source: 'final_cta_section',
+                target_path: whatsappHref,
+              })
+            }
+            className="fcta-btn fcta-btn--primary"
+          >
+            <MessageCircle
+              className="fcta-wa-icon"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <span>{FINAL_CTA_CONTENT.primaryCtaLabel}</span>
+          </a>
 
-            <h2 id="final-cta-heading" className="type-section-h2 nk-final-cta-title">
-              {FINAL_CTA_CONTENT.title}
-            </h2>
-
-            <p className="nk-final-cta-desc">{FINAL_CTA_CONTENT.description}</p>
-          </div>
-
-          <div className="nk-final-cta-actions">
-            <Link
-              to="/apply"
-              data-testid="final-cta-primary-btn"
-              onClick={() =>
-                trackCtaClick({
-                  button_name: 'final_cta_apply',
-                  button_location: 'final_cta_actions',
-                  section_name: 'final_cta',
-                  event_source: 'final_cta_section',
-                  target_path: '/apply',
-                })
-              }
-              className="nk-btn nk-btn--premium nk-btn--lg nk-btn--mobile-full nk-final-cta-btn nk-final-cta-btn--primary"
-            >
-              <span>{FINAL_CTA_CONTENT.primaryCtaLabel}</span>
-              <NavArrowRtlDuotoneIcon
-                className="nk-btn__arrow nk-final-cta-arrow"
-                aria-hidden="true"
-              />
-            </Link>
-
-            <Link
-              to="/track"
-              data-testid="final-cta-secondary-btn"
-              onClick={() =>
-                trackCtaClick({
-                  button_name: 'final_cta_track',
-                  button_location: 'final_cta_actions',
-                  section_name: 'final_cta',
-                  event_source: 'final_cta_section',
-                  target_path: '/track',
-                })
-              }
-              className="nk-btn nk-btn--lg nk-btn--mobile-full nk-final-cta-btn nk-final-cta-btn--secondary"
-            >
-              <NavSearchDuotoneIcon className="nk-btn__icon" aria-hidden="true" />
-              <span>{FINAL_CTA_CONTENT.secondaryCtaLabel}</span>
-            </Link>
-          </div>
+          <Link
+            to="/track"
+            data-testid="final-cta-secondary-btn"
+            onClick={() =>
+              trackCtaClick({
+                button_name: 'final_cta_track',
+                button_location: 'final_cta_actions',
+                section_name: 'final_cta',
+                event_source: 'final_cta_section',
+                target_path: '/track',
+              })
+            }
+            className="fcta-btn fcta-btn--secondary"
+          >
+            <span>
+              تتبع طلب<span className="fcta-secondary-suffix"> سابق</span>
+            </span>
+          </Link>
         </div>
-      </NashkaReveal>
-    </SectionWrapper>
+      </div>
+    </section>
   );
 }

@@ -1,10 +1,17 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Compass, Landmark, Users } from 'lucide-react';
 import { GENERATED_IMAGES, HERO_SECTION_CONTENT } from '../../constants/content';
 import { trackCtaClick } from '../../tracking/trackingManager';
 import { TrustSection } from './TrustSection';
 
 const VISA_SAMPLE_SRC = '/assets/hero/interactive/08_scene__visa.webp';
+
+const HERO_USAGE_FEATURES = [
+  { id: 'tourism', label: 'السياحة', Icon: Compass },
+  { id: 'umrah', label: 'العمرة', Icon: Landmark },
+  { id: 'visit', label: 'الزيارة', Icon: Users },
+] as const;
 
 export function HeroSection() {
   const handleApplyClick = () => {
@@ -27,85 +34,422 @@ export function HeroSection() {
         className="nk-salon nashka-scroll-target"
       >
         <style>{`
-#hero.nk-salon{background:#f1f6fb;color:#252d4d}
-#hero .nk-salon__backdrop{inset:0}
-#hero .nk-salon__arch-img{opacity:.24;filter:saturate(.55);object-position:38% center;transform:none;will-change:auto}
-#hero .nk-salon__veil{background:linear-gradient(180deg,#fbfcfefe,#f4f8fce8 40%,#edf4fa70 74%,#f3f7fc)}
-@media(min-width:768px){#hero .nk-salon__veil{background:linear-gradient(270deg,#fff 0%,#f8fbfded 35%,#f4f8fc75 72%,#edf4fa38),linear-gradient(0deg,#eff5fa,transparent 50%)}}
-
-#hero .nk-salon__container{display:grid;grid-template-columns:minmax(0,1fr);max-width:1440px;gap:clamp(24px,6vw,36px);min-height:0;padding:28px 16px 68px;align-items:center;justify-items:center}
-#hero .nk-salon__editorial{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;min-width:0;max-width:590px;gap:0}
-#hero .nk-salon__editorial>*{order:0;max-width:100%;text-wrap:balance}
-#hero .nk-salon__eyebrow{display:inline-flex;align-items:center;gap:12px;color:#67542a;font-size:clamp(14px,3vw,17px);line-height:1.65;font-weight:700;margin:0 0 6px}
-#hero .nk-salon__eyebrow-rule,#hero .nk-salon__eyebrow:after{content:"";width:32px;height:2px;border-radius:2px;background:#c9a13b}
-#hero .nk-salon__title{font-size:clamp(34px,10vw,54px);font-weight:800;line-height:1.32;letter-spacing:normal;color:#202755;margin:0;text-shadow:none}
-#hero .nk-salon__tagline{font-size:clamp(21px,5.5vw,29px);line-height:1.55;font-weight:700;color:#36415b;margin:3px 0 0}
-#hero .nk-salon__brand{color:#2e2f7f}
-#hero .nk-salon__description{display:block;color:#48576b;line-height:1.65;font-size:clamp(12px,3.6vw,14.5px);font-weight:500;margin:10px 0 0;max-width:100%}
-#hero .nk-salon__pillars{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;color:#3e4a63;font-size:15px;font-weight:700;line-height:1.6;border:0;margin:12px 0 0;padding:0}
-#hero .nk-salon__dot{width:4px;height:4px;border-radius:50%;background:#e6bf61}
-#hero .nk-salon__actions{display:flex;flex-flow:row wrap;justify-content:center;align-items:center;gap:8px 14px;width:100%;margin:19px 0 0}
-#hero .nk-salon__actions>a{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:0;max-width:100%;line-height:1.55;white-space:normal;text-align:center;gap:7px;font-size:15px;min-height:48px;padding:9px 4px;border:0}
-#hero .nk-salon__actions .nk-salon__cta{font-weight:800;color:white;background:#2e2f7f;padding:11px 17px;border-radius:13px;min-height:52px;box-shadow:0 4px 12px #27357317}
-#hero .nk-salon__cta:hover{filter:brightness(1.06)}
-#hero .nk-salon__secondary-link{color:#343c70;background:none;font-weight:650;text-decoration:none}
-#hero .nk-salon__secondary-link:hover{text-decoration:underline;text-underline-offset:6px}
-#hero .nk-salon__actions>a:focus-visible{outline:3px solid #5465a1;outline-offset:4px}
-#hero .nk-salon__cta-arrow{color:inherit;font-size:21px}
-#hero .nk-salon__secondary-arrow{color:#806326;font-size:20px}
-#hero .nk-salon__stage{display:flex;order:1;width:100%;max-width:430px;aspect-ratio:1.48;align-items:center;justify-content:center;padding:0;margin:0;isolation:isolate}
-
-#hero .nk-salon__plate{display:block;width:32%;border-radius:clamp(10px,1.6vw,20px);border:2px solid white;box-shadow:0 6px 16px #1c31591a;will-change:auto}
-#hero .nk-salon__plate img{opacity:1;filter:saturate(.78)}
-#hero .nk-salon__plate:after{background:linear-gradient(0deg,#16164469,transparent 60%)}
-#hero .nk-salon__plate--makkah{left:2%;top:9%;right:auto;bottom:auto;aspect-ratio:4/5}
-#hero .nk-salon__plate--riyadh{right:2%;bottom:9%;left:auto;top:auto;aspect-ratio:4/5}
-#hero .nk-salon__folio-wrap{width:43%;margin:0}
-#hero .nk-salon__folio{padding:clamp(4px,.65vw,9px);border-radius:clamp(9px,1.4vw,17px);background:#fff;border:1px solid #dce4ee;box-shadow:0 10px 30px #26365020;animation:none;transform:none;will-change:auto}
-#hero .nk-salon__visa-sheet{border-radius:7px}
-@media(max-width:359px){#hero .nk-salon__actions{gap:4px 9px}#hero .nk-salon__actions>a{font-size:14px}#hero .nk-salon__actions .nk-salon__cta{padding-inline:12px}}
-@media(min-width:480px){#hero .nk-salon__container{padding:36px 24px 76px}#hero .nk-salon__actions{column-gap:24px}#hero .nk-salon__actions>a{font-size:17px}#hero .nk-salon__actions .nk-salon__cta{padding-inline:26px}}
-@media(min-width:768px){
-#hero .nk-salon__container{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,62px);padding:clamp(42px,5vw,76px) 32px clamp(80px,7vw,104px);min-height:clamp(470px,44vw,660px)}
-
-#hero .nk-salon__editorial{align-items:flex-start;text-align:right;justify-self:start}
-#hero .nk-salon__eyebrow:after{display:none}
-#hero .nk-salon__eyebrow{margin-bottom:10px}
-#hero .nk-salon__title{font-size:clamp(40px,5.05vw,74px)}
-#hero .nk-salon__tagline{font-size:clamp(24px,2.45vw,36px)}
-#hero .nk-salon__description{font-size:clamp(16px,1.4vw,20px);line-height:1.8;margin-top:14px;max-width:44ch;text-wrap:pretty}
-#hero .nk-salon__pillars{font-size:clamp(16px,1.3vw,18px);gap:18px;margin-top:16px}
-#hero .nk-salon__actions{justify-content:flex-start;margin-top:26px;column-gap:16px}
-#hero .nk-salon__actions>a{font-size:16px}
-#hero .nk-salon__actions .nk-salon__cta{padding-inline:19px}
-#hero .nk-salon__stage{max-width:650px;aspect-ratio:1.29}
-#hero .nk-salon__folio-wrap{width:49%}
-#hero .nk-salon__plate{width:31%}
+/* Mobile First (< 768px) — NASHKA Hero Design System */
+#hero.nk-salon{
+  --hero-px:16px;
+  --hero-py:32px;
+  --hero-eyebrow:14px;
+  --hero-title:36px;
+  --hero-tagline:22px;
+  --hero-desc:15px;
+  --hero-pillars:14px;
+  --hero-visual-max:320px;
+  --hero-gap:28px;
+  position:relative;
+  width:100%;
+  min-height:0;
+  height:auto;
+  overflow-x:clip;
+  background:#F5F8FC;
+  color:#161A31;
+  font-family:'Cairo','Noto Sans Arabic',system-ui,-apple-system,sans-serif;
+  margin-top:var(--header-h,60px);
+  scroll-margin-top:var(--header-h,60px);
 }
-@media(min-width:1024px){#hero .nk-salon__container{padding-inline:clamp(32px,3.33vw,48px)}#hero .nk-salon__actions{gap:28px}#hero .nk-salon__actions>a{font-size:18px;gap:12px}#hero .nk-salon__actions .nk-salon__cta{min-height:56px;padding-inline:30px}}
-@media(prefers-reduced-motion:reduce){#hero .nk-salon__stage *{animation:none!important;transition:none!important}}
+#hero .nk-salon__backdrop{
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+}
+#hero .nk-salon__arch-img{
+  opacity:.10;
+  filter:saturate(.35);
+  object-position:38% center;
+  transform:none;
+  will-change:auto;
+}
+#hero .nk-salon__veil{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.97) 0%,rgba(245,248,252,.94) 52%,rgba(245,248,252,.84) 82%,#F5F8FC 100%);
+}
+#hero .nk-salon__container{
+  position:relative;
+  z-index:1;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  max-width:100%;
+  min-height:0;
+  height:auto;
+  margin-inline:auto;
+  box-sizing:border-box;
+  gap:var(--hero-gap);
+  padding:var(--hero-py) var(--hero-px);
+  align-items:start;
+  justify-items:center;
+}
+#hero .nk-salon__editorial{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  width:100%;
+  min-width:0;
+  max-width:600px;
+  gap:0;
+  animation:none;
+}
+#hero .nk-salon__editorial>*{
+  order:0;
+  max-width:100%;
+}
+#hero .nk-salon__eyebrow{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  color:#1F1C8C;
+  font-size:var(--hero-eyebrow);
+  line-height:1.4;
+  font-weight:600;
+  letter-spacing:normal;
+  margin:0 0 8px;
+  padding:0;
+}
+#hero .nk-salon__eyebrow-rule{
+  content:"";
+  display:inline-block;
+  width:24px;
+  height:2px;
+  border-radius:2px;
+  background:#1F1C8C;
+  flex-shrink:0;
+}
+#hero .nk-salon__eyebrow:after{
+  content:none;
+  display:none;
+}
+#hero .nk-salon__title{
+  font-size:var(--hero-title);
+  font-weight:800;
+  line-height:1.2;
+  letter-spacing:normal;
+  color:#14134F;
+  margin:0 0 8px;
+  padding:0;
+  text-shadow:none;
+  text-wrap:balance;
+}
+#hero .nk-salon__tagline{
+  font-size:var(--hero-tagline);
+  line-height:1.35;
+  font-weight:700;
+  letter-spacing:normal;
+  color:#161A31;
+  margin:0 0 16px;
+  padding:0;
+  text-wrap:balance;
+}
+#hero .nk-salon__brand{
+  color:#1F1C8C;
+}
+#hero .nk-salon__description{
+  display:block;
+  color:#161A31;
+  line-height:1.65;
+  font-size:var(--hero-desc);
+  font-weight:400;
+  letter-spacing:normal;
+  white-space:normal;
+  margin:0 0 24px;
+  padding:0;
+  max-width:52ch;
+  text-wrap:pretty;
+}
+#hero .nk-salon__pillars{
+  display:flex;
+  flex-direction:row;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  list-style:none;
+  border:0;
+  margin:0 0 24px;
+  padding:0;
+  max-width:100%;
+}
+#hero .nk-salon__feature{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  height:36px;
+  padding:0 12px;
+  border-radius:8px;
+  background:#C1E8FA;
+  color:#1F1C8C;
+  font-size:var(--hero-pillars);
+  font-weight:600;
+  line-height:1;
+  white-space:nowrap;
+  flex-shrink:0;
+  box-sizing:border-box;
+}
+#hero .nk-salon__feature-icon{
+  width:18px;
+  height:18px;
+  color:#1F1C8C;
+  flex-shrink:0;
+}
+#hero .nk-salon__actions{
+  display:flex;
+  flex-direction:column;
+  flex-wrap:nowrap;
+  justify-content:center;
+  align-items:stretch;
+  gap:12px;
+  width:100%;
+  margin:0;
+  padding:0;
+}
+#hero .nk-salon__actions>a{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  width:100%;
+  min-width:0;
+  height:56px;
+  min-height:56px;
+  padding:0 20px;
+  border-radius:10px;
+  font-size:16px;
+  font-weight:700;
+  line-height:1.25;
+  white-space:nowrap;
+  text-align:center;
+  text-decoration:none;
+  box-sizing:border-box;
+  transition:background-color .18s cubic-bezier(.16,1,.3,1),color .18s cubic-bezier(.16,1,.3,1),border-color .18s cubic-bezier(.16,1,.3,1),box-shadow .18s cubic-bezier(.16,1,.3,1),transform .18s cubic-bezier(.16,1,.3,1);
+}
+#hero .nk-salon__actions .nk-salon__cta{
+  color:#FFFFFF;
+  background:#1F1C8C;
+  border:0;
+  box-shadow:0 4px 16px rgba(20,19,79,0.08);
+}
 #hero .nk-salon__cta:before{content:none}
-@media(min-width:768px) and (max-width:900px){
-#hero .nk-salon__actions{gap:8px 12px}
-#hero .nk-salon__actions>a{font-size:15px;gap:6px}
-#hero .nk-salon__actions .nk-salon__cta{padding-inline:14px}
+#hero .nk-salon__cta:hover{
+  background:#191773;
+  box-shadow:0 6px 20px rgba(20,19,79,0.14);
 }
-@media(min-width:560px) and (max-height:540px){
-#hero .nk-salon__container{min-height:0;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);padding:16px 20px 54px;gap:18px}
-#hero .nk-salon__editorial{align-items:flex-start;text-align:right}
-#hero .nk-salon__eyebrow{font-size:14px;margin-bottom:2px}
-#hero .nk-salon__eyebrow:after{display:none}
-#hero .nk-salon__title{font-size:clamp(30px,5vw,44px)}
-#hero .nk-salon__tagline{font-size:20px;margin:0}
-#hero .nk-salon__description{margin-top:5px;font-size:15px;line-height:1.55}
-#hero .nk-salon__pillars{margin-top:5px;font-size:14px}
-#hero .nk-salon__stage{max-width:360px}
-#hero .nk-salon__actions{justify-content:flex-start;margin-top:10px;gap:4px 10px}
-#hero .nk-salon__actions>a{font-size:14px;gap:5px;padding:6px 2px}
-#hero .nk-salon__actions .nk-salon__cta{padding:8px 12px;min-height:48px}
+#hero .nk-salon__cta:active{
+  transform:translateY(1px);
 }
-@media(max-width:370px){#hero .nk-salon__actions .nk-salon__cta{width:min(100%,260px)}}
+#hero .nk-salon__actions .nk-salon__secondary-link{
+  color:#1F1C8C;
+  background:transparent;
+  border:1.5px solid #1F1C8C;
+}
+#hero .nk-salon__secondary-link:hover{
+  background:rgba(193,232,250,0.35);
+  text-decoration:none;
+}
+#hero .nk-salon__secondary-link:active{
+  transform:translateY(1px);
+}
+#hero .nk-salon__actions>a:focus-visible{
+  outline:3px solid #1F1C8C;
+  outline-offset:3px;
+}
+#hero .nk-salon__cta-arrow{
+  color:inherit;
+  font-size:18px;
+  line-height:1;
+}
+#hero .nk-salon__secondary-arrow{
+  color:#1F1C8C;
+  font-size:18px;
+  line-height:1;
+}
+#hero .nk-salon__stage{
+  display:flex;
+  order:1;
+  position:relative;
+  width:100%;
+  max-width:var(--hero-visual-max);
+  aspect-ratio:1.36;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  margin:0 auto;
+  isolation:isolate;
+}
+#hero .nk-salon__plate{
+  display:block;
+  position:absolute;
+  width:31%;
+  border-radius:12px;
+  border:2px solid #FFFFFF;
+  box-shadow:0 4px 16px rgba(20,19,79,0.08);
+  will-change:auto;
+}
+#hero .nk-salon__plate img{opacity:1;filter:saturate(.78)}
+#hero .nk-salon__plate:after{background:linear-gradient(0deg,rgba(20,19,79,0.42),transparent 60%)}
+#hero .nk-salon__plate--makkah{left:2%;top:8%;right:auto;bottom:auto;aspect-ratio:4/5}
+#hero .nk-salon__plate--riyadh{right:2%;bottom:8%;left:auto;top:auto;aspect-ratio:4/5}
+#hero .nk-salon__folio-wrap{width:46%;margin:0;position:relative;z-index:2}
+#hero .nk-salon__folio{
+  padding:6px;
+  border-radius:12px;
+  background:#FFFFFF;
+  border:1px solid #DCE3EF;
+  box-shadow:0 4px 16px rgba(20,19,79,0.10);
+  animation:none;
+  transform:none;
+  will-change:auto;
+}
+#hero .nk-salon__visa-sheet{border-radius:8px}
+#hero .nk-salon__redact{
+  background:#F0F4FA;
+  border:1px solid #DCE3EF;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  border-radius:4px;
+}
+#hero .nk-salon__redact--photo{top:9.3%;left:4.4%;width:24.1%;height:18.4%}
+#hero .nk-salon__redact--qr{top:82.1%;left:41.7%;width:14.6%;height:8.9%}
+#hero .nk-salon__redact--mrz{top:91.3%;left:20.5%;width:58.5%;height:5.7%}
 
+/* Very small phones (320px–359px): guarantee 3 chips remain in 1 row with zero overflow */
+@media(max-width:359px){
+  #hero .nk-salon__pillars{gap:6px}
+  #hero .nk-salon__feature{padding:0 8px;gap:4px}
+}
+
+/* Tablet (768px–1023px): min-height 540px, padding 48px/32px, right-aligned & vertically centered */
+@media(min-width:768px){
+  #hero.nk-salon{
+    --hero-px:32px;
+    --hero-py:48px;
+    --hero-eyebrow:16px;
+    --hero-title:48px;
+    --hero-tagline:24px;
+    --hero-desc:16px;
+    --hero-pillars:14px;
+    --hero-visual-max:320px;
+    --hero-gap:24px;
+    min-height:540px;
+    display:flex;
+    align-items:center;
+  }
+  #hero .nk-salon__veil{
+    background:linear-gradient(270deg,rgba(255,255,255,.98) 0%,rgba(255,255,255,.95) 48%,rgba(245,248,252,.84) 76%,rgba(245,248,252,.78) 100%),linear-gradient(0deg,#F5F8FC 0%,transparent 28%);
+  }
+  #hero .nk-salon__container{
+    grid-template-columns:minmax(0,1.28fr) minmax(0,0.72fr);
+    max-width:100%;
+    min-height:540px;
+    align-items:center;
+    justify-items:stretch;
+  }
+  #hero .nk-salon__editorial{
+    align-items:flex-start;
+    text-align:right;
+    justify-self:start;
+    max-width:none;
+    width:100%;
+  }
+  #hero .nk-salon__eyebrow{justify-content:flex-start}
+  #hero .nk-salon__eyebrow-rule{order:1}
+  #hero .nk-salon__description{max-width:46ch}
+  #hero .nk-salon__pillars{justify-content:flex-start}
+  #hero .nk-salon__actions{
+    flex-direction:row;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:flex-start;
+    width:auto;
+    gap:12px;
+  }
+  #hero .nk-salon__actions .nk-salon__cta{
+    width:200px;
+    padding:0 16px;
+  }
+  #hero .nk-salon__actions .nk-salon__secondary-link{
+    width:180px;
+    padding:0 16px;
+  }
+  #hero .nk-salon__stage{
+    justify-self:end;
+    margin:0;
+    margin-inline-start:auto;
+    aspect-ratio:1.3;
+  }
+  #hero .nk-salon__plate{border-radius:12px}
+  #hero .nk-salon__folio-wrap{width:49%}
+  #hero .nk-salon__folio{padding:8px;border-radius:12px}
+}
+
+/* Desktop (1024px+): 1440px max, 600px min-height, 48px gap/px, 64px py, 600px text / 620px visual */
+@media(min-width:1024px){
+  #hero.nk-salon{
+    --hero-px:48px;
+    --hero-py:64px;
+    --hero-eyebrow:18px;
+    --hero-title:64px;
+    --hero-tagline:30px;
+    --hero-desc:18px;
+    --hero-pillars:15px;
+    --hero-visual-max:620px;
+    --hero-gap:48px;
+    min-height:600px;
+  }
+  #hero .nk-salon__container{
+    grid-template-columns:minmax(0,600px) minmax(0,620px);
+    max-width:1440px;
+    min-height:600px;
+    gap:48px;
+    justify-content:center;
+    align-items:center;
+  }
+  #hero .nk-salon__editorial{
+    max-width:600px;
+    width:100%;
+    justify-self:start;
+    align-items:flex-start;
+    text-align:right;
+  }
+  #hero .nk-salon__eyebrow{margin-bottom:8px}
+  #hero .nk-salon__title{margin-bottom:4px}
+  #hero .nk-salon__tagline{margin-bottom:16px}
+  #hero .nk-salon__description{max-width:50ch;margin-bottom:24px}
+  #hero .nk-salon__pillars{margin-bottom:24px}
+  #hero .nk-salon__actions{flex-wrap:nowrap;margin-bottom:0}
+  #hero .nk-salon__stage{
+    width:100%;
+    max-width:620px;
+    justify-self:stretch;
+    margin:0;
+    aspect-ratio:1.26;
+  }
+  #hero .nk-salon__plate{width:32%}
+  #hero .nk-salon__plate--makkah{left:0;top:6%}
+  #hero .nk-salon__plate--riyadh{right:0;bottom:6%}
+  #hero .nk-salon__folio-wrap{width:54%}
+}
+
+@media(prefers-reduced-motion:reduce){
+  #hero .nk-salon__stage *,
+  #hero .nk-salon__actions>a{
+    animation:none!important;
+    transition:none!important;
+  }
+}
 `}</style>
         {/* Depth Layer 0: Luxury Saudi Architectural Reception Arch & Twilight Horizon */}
         <div className="nk-salon__backdrop" aria-hidden="true">
@@ -142,15 +486,23 @@ export function HeroSection() {
               رحلتك تبدأ مع <span className="nk-salon__brand">نشكا</span>
             </p>
 
-            <p className="nk-salon__description">نتولى مراجعة مستنداتك وتجهيز طلبك بعناية، ونتابع معك جميع الإجراءات خطوة بخطوة حتى استلام التأشيرة.</p>
-
-            <p className="nk-salon__pillars" aria-label="أغراض التأشيرة">
-              <span>السياحة</span>
-              <span className="nk-salon__dot" aria-hidden="true" />
-              <span>العمرة</span>
-              <span className="nk-salon__dot" aria-hidden="true" />
-              <span>الزيارة</span>
+            <p className="nk-salon__description">
+              نتولى مراجعة مستنداتك وتجهيز طلبك بعناية، ونتابع معك جميع الإجراءات خطوة بخطوة حتى استلام التأشيرة.
             </p>
+
+            <ul className="nk-salon__pillars" aria-label="مميزات الاستخدام">
+              {HERO_USAGE_FEATURES.map(({ id, label, Icon }) => (
+                <li key={id} className="nk-salon__feature">
+                  <Icon
+                    size={18}
+                    strokeWidth={1.75}
+                    className="nk-salon__feature-icon"
+                    aria-hidden="true"
+                  />
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
 
             <div className="nk-salon__actions">
               <Link
@@ -172,29 +524,31 @@ export function HeroSection() {
             </div>
           </div>
 
-          {/* Saudi visa showcase (Left in RTL Desktop/Tablet, Center Stage on Mobile) */}
+          {/* Saudi visa showcase (Left in RTL Desktop/Tablet, Below Actions on Mobile) */}
           <div className="nk-salon__stage">
-            {/* Spiritual Anchor Depth Plate: Makkah Al-Haram at Twilight */}
+            {/* Spiritual Anchor Depth Plate: Makkah Al-Haram & Madinah Montage */}
             <figure className="nk-salon__plate nk-salon__plate--makkah" aria-hidden="true">
               <img
-                src={GENERATED_IMAGES.makkahHaram}
+                src="/assets/hero/hero-plate-makkah.webp"
                 alt=""
+                width={480}
+                height={640}
                 loading="eager"
                 decoding="async"
                 draggable={false}
-                referrerPolicy="no-referrer"
               />
             </figure>
 
-            {/* Modern Tourism Depth Plate: Riyadh Kingdom Tower Boulevard */}
+            {/* Modern Tourism Depth Plate: Riyadh Landmarks Montage */}
             <figure className="nk-salon__plate nk-salon__plate--riyadh" aria-hidden="true">
               <img
-                src={GENERATED_IMAGES.riyadhSkyline}
+                src="/assets/hero/hero-plate-riyadh.webp"
                 alt=""
+                width={480}
+                height={640}
                 loading="eager"
                 decoding="async"
                 draggable={false}
-                referrerPolicy="no-referrer"
               />
             </figure>
 

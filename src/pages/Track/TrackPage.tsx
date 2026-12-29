@@ -47,6 +47,9 @@ function getStageProgressIndex(status: string): number {
       return 0;
     case ApplicationRecordStatus.DOCUMENTS_UNDER_REVIEW:
     case ApplicationRecordStatus.ADDITIONAL_INFO_NEEDED:
+    case ApplicationRecordStatus.CUSTOMER_NO_ANSWER:
+    case ApplicationRecordStatus.CUSTOMER_POSTPONED:
+    case ApplicationRecordStatus.CONTACT_REQUESTED:
       return 1;
     case ApplicationRecordStatus.READY_FOR_PROCESSING:
     case ApplicationRecordStatus.REJECTED:

@@ -115,6 +115,9 @@ service cloud.firestore {
         'new_submission',
         'documents_under_review',
         'additional_info_needed',
+        'customer_no_answer',
+        'customer_postponed',
+        'contact_requested',
         'ready_for_processing',
         'visa_issued',
         'rejected'
@@ -935,7 +938,9 @@ service cloud.firestore {
         allow create: if isValidId(applicationId)
           && isValidAttachment(incoming(), docType)
           && incoming().applicationId == applicationId
-          && incoming().createdAt == request.time;
+          && incoming().createdAt == request.time
+          && !exists(/databases/$(database)/documents/applications/$(applicationId))
+          && existsAfter(/databases/$(database)/documents/applications/$(applicationId));
 
         allow update: if false;
         allow delete: if isBootstrappedAdmin() && isValidId(applicationId);
