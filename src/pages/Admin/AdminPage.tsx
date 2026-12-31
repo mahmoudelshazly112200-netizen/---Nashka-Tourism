@@ -1901,13 +1901,6 @@ function AdminWorkspaceContent() {
             />
           )}
 
-          {activeTab === 'customers' && permissions.manageCustomers && permissions.managePayments && permissions.reviewDocuments && (
-            <ManualCustomerIntake existing={customers} token={getIdToken} review={permissions.reviewDocuments}
-              created={item=>setProgressiveLeads(prev=>[item,...prev.filter(x=>x.id!==item.id)])} />
-          )}
-          {activeTab === 'customers' && permissions.manageCustomers && permissions.managePayments && (
-            <NvAccounts records={records} token={getIdToken} open={handleOpenApplicationFromAnywhere} />
-          )}
           {activeTab === 'customers' && (
             <CustomersTab
               customers={customers}

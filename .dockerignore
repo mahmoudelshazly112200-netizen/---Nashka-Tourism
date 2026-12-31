@@ -15,3 +15,8 @@ docs
 *.tmp
 walkthrough.md
 security_spec.md
+
+# Sensitive environment files (never bake into images)
+.env
+.env.*
+!.env.example

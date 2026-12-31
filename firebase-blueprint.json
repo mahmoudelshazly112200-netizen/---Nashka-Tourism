@@ -790,6 +790,176 @@
         "ownerAdminEmail",
         "createdAt"
       ]
+    },
+    "CrmCustomer": {
+      "title": "CrmCustomer",
+      "description": "Nashka CRM customer record with Arabic-normalized duplicate prevention keys and aggregated payment counters.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "normalizedName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "phoneNumber": { "type": "string", "minLength": 9, "maxLength": 20, "pattern": "^\\+?[0-9\\s\\-()]{9,20}$" },
+        "phoneLast9": { "type": "string", "minLength": 9, "maxLength": 9, "pattern": "^[0-9]{9}$" },
+        "email": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "nationality": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "profession": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "passportNumber": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "beneficiariesCount": { "type": "integer" },
+        "ordersCount": { "type": "integer" },
+        "totalQuotedEgp": { "type": "number" },
+        "totalPaidEgp": { "type": "number" },
+        "ownerAdminEmail": { "type": "string", "format": "email", "enum": ["nashkatourism@gmail.com"], "minLength": 23, "maxLength": 23 },
+        "createdByUid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAtIso": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 35 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fullName", "normalizedName", "phoneNumber", "phoneLast9", "nationality", "beneficiariesCount", "ordersCount", "totalQuotedEgp", "totalPaidEgp", "ownerAdminEmail", "createdByUid", "createdAtIso", "createdAt", "updatedAt"]
+    },
+    "CrmBeneficiary": {
+      "title": "CrmBeneficiary",
+      "description": "Beneficiary or travel companion linked under a parent CrmCustomer document.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "relationshipAr": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "nationality": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "passportNumber": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "passportExpiryDate": { "type": "string", "minLength": 0, "maxLength": 10, "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$" },
+        "phoneNumber": { "type": "string", "minLength": 0, "maxLength": 20 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "ownerAdminEmail": { "type": "string", "format": "email", "enum": ["nashkatourism@gmail.com"], "minLength": 23, "maxLength": 23 },
+        "createdByUid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAtIso": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 35 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "customerId", "fullName", "relationshipAr", "nationality", "ownerAdminEmail", "createdByUid", "createdAtIso", "createdAt", "updatedAt"]
+    },
+    "CrmVisaOrder": {
+      "title": "CrmVisaOrder",
+      "description": "CRM visa application record supporting multiple orders per customer, full lifecycle tracking, and paid/remaining balances.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 6, "maxLength": 32, "pattern": "^[A-Z0-9\\-]+$" },
+        "customerId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "customerPhone": { "type": "string", "minLength": 9, "maxLength": 20 },
+        "linkedApplicationId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "beneficiaryIds": { "type": "array" },
+        "beneficiaryNames": { "type": "array" },
+        "applicantsCount": { "type": "integer" },
+        "visaType": { "type": "string", "enum": ["tourist_standard", "tourist_evisa", "umrah", "visit", "other"], "minLength": 5, "maxLength": 24 },
+        "status": { "type": "string", "enum": ["received", "under_review", "needs_action", "biometrics", "ready_submission", "issued", "rejected", "postponed"], "minLength": 6, "maxLength": 24 },
+        "priority": { "type": "string", "enum": ["normal", "urgent"], "minLength": 6, "maxLength": 8 },
+        "expectedTravelDate": { "type": "string", "minLength": 0, "maxLength": 10, "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$" },
+        "biometricsDate": { "type": "string", "minLength": 0, "maxLength": 10, "pattern": "^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$" },
+        "biometricsCenter": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "totalAmountEgp": { "type": "number" },
+        "paidAmountEgp": { "type": "number" },
+        "remainingAmountEgp": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "partial", "paid"], "minLength": 4, "maxLength": 8 },
+        "documentsCount": { "type": "integer" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "ownerAdminEmail": { "type": "string", "format": "email", "enum": ["nashkatourism@gmail.com"], "minLength": 23, "maxLength": 23 },
+        "createdByUid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAtIso": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 35 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderCode", "customerId", "customerName", "customerPhone", "applicantsCount", "visaType", "status", "priority", "totalAmountEgp", "paidAmountEgp", "remainingAmountEgp", "paymentStatus", "documentsCount", "ownerAdminEmail", "createdByUid", "createdAtIso", "createdAt", "updatedAt"]
+    },
+    "CrmPayment": {
+      "title": "CrmPayment",
+      "description": "Individual payment installment recorded against a CrmVisaOrder.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderCode": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "customerId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "amountEgp": { "type": "number" },
+        "method": { "type": "string", "enum": ["bank_transfer", "instapay", "cash", "pos_card", "online", "other"], "minLength": 4, "maxLength": 16 },
+        "reference": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "paymentDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "recordedByEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "recordedByUid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerAdminEmail": { "type": "string", "format": "email", "enum": ["nashkatourism@gmail.com"], "minLength": 23, "maxLength": 23 },
+        "createdAtIso": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 35 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "orderId", "orderCode", "customerId", "customerName", "amountEgp", "method", "paymentDate", "recordedByEmail", "recordedByUid", "ownerAdminEmail", "createdAtIso", "createdAt"]
+    },
+    "CrmDocument": {
+      "title": "CrmDocument",
+      "description": "Uploaded customer or visa order document (image or PDF) stored within Firestore 1MB limit for staff review and download.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "customerId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "beneficiaryName": { "type": "string", "minLength": 0, "maxLength": 150 },
+        "category": { "type": "string", "enum": ["passport", "personal_photo", "supporting_visa", "bank_statement", "biometrics_appointment", "payment_receipt", "issued_visa", "other"], "minLength": 5, "maxLength": 24 },
+        "labelAr": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp", "application/pdf"], "minLength": 9, "maxLength": 20 },
+        "fileSizeBytes": { "type": "integer" },
+        "verificationStatus": { "type": "string", "enum": ["pending", "approved", "needs_replacement"], "minLength": 7, "maxLength": 20 },
+        "dataUrl": { "type": "string", "minLength": 20, "maxLength": 780000 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "uploadedByEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "uploadedByUid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerAdminEmail": { "type": "string", "format": "email", "enum": ["nashkatourism@gmail.com"], "minLength": 23, "maxLength": 23 },
+        "createdAtIso": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 35 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "customerId", "category", "labelAr", "fileName", "mimeType", "fileSizeBytes", "verificationStatus", "dataUrl", "uploadedByEmail", "uploadedByUid", "ownerAdminEmail", "createdAtIso", "createdAt", "updatedAt"]
+    },
+    "CrmTimelineEntry": {
+      "title": "CrmTimelineEntry",
+      "description": "Immutable chronological log entry for customer conversations, actions, payments, documents, and future WhatsApp notifications.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "customerId": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["conversation", "status_action", "document_action", "payment_action", "biometrics_action", "whatsapp_draft", "system_note"], "minLength": 11, "maxLength": 20 },
+        "channel": { "type": "string", "enum": ["internal", "phone_call", "whatsapp_manual", "whatsapp_future_hook", "in_person", "email"], "minLength": 5, "maxLength": 24 },
+        "titleAr": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "actorEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "actorUid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerAdminEmail": { "type": "string", "format": "email", "enum": ["nashkatourism@gmail.com"], "minLength": 23, "maxLength": 23 },
+        "createdAtIso": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 35 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "customerId", "category", "channel", "titleAr", "actorEmail", "actorUid", "ownerAdminEmail", "createdAtIso", "createdAt"]
+    },
+    "CrmWorkspaceSettings": {
+      "title": "CrmWorkspaceSettings",
+      "description": "CRM pricing defaults and future-ready WhatsApp notification draft templates (no external integration active).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["workspace"], "minLength": 9, "maxLength": 9 },
+        "defaultVisaPricesEgp": { "type": "object" },
+        "whatsappHookEnabled": { "type": "boolean" },
+        "whatsappProviderPlaceholder": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "whatsappTemplates": { "type": "array" },
+        "autoLogStatusChanges": { "type": "boolean" },
+        "ownerAdminEmail": { "type": "string", "format": "email", "enum": ["nashkatourism@gmail.com"], "minLength": 23, "maxLength": 23 },
+        "updatedByUid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAtIso": { "type": "string", "format": "date-time", "minLength": 20, "maxLength": 35 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "defaultVisaPricesEgp", "whatsappHookEnabled", "whatsappTemplates", "autoLogStatusChanges", "ownerAdminEmail", "updatedByUid", "updatedAtIso", "updatedAt"]
     }
   },
   "firestore": {
@@ -824,6 +994,34 @@
     "/testimonials/{testimonialId}": {
       "schema": "CustomerTestimonial",
       "description": "Admin-managed customer testimonials; publicly readable only when visible and consent-confirmed."
+    },
+    "/crmCustomers/{customerId}": {
+      "schema": "CrmCustomer",
+      "description": "Staff-only CRM customer directory with duplicate prevention and payment aggregates."
+    },
+    "/crmCustomers/{customerId}/beneficiaries/{beneficiaryId}": {
+      "schema": "CrmBeneficiary",
+      "description": "Staff-only beneficiaries/companions scoped strictly under parent CRM customer."
+    },
+    "/crmOrders/{orderId}": {
+      "schema": "CrmVisaOrder",
+      "description": "Staff-only CRM visa orders supporting multiple orders per customer and full lifecycle tracking."
+    },
+    "/crmPayments/{paymentId}": {
+      "schema": "CrmPayment",
+      "description": "Staff-only payment installment ledger linked to CRM visa orders."
+    },
+    "/crmDocuments/{documentId}": {
+      "schema": "CrmDocument",
+      "description": "Staff-only uploaded document images and PDFs linked to CRM customers and orders."
+    },
+    "/crmTimeline/{entryId}": {
+      "schema": "CrmTimelineEntry",
+      "description": "Staff-only immutable chronological timeline of conversations, actions, and future WhatsApp drafts."
+    },
+    "/crmSettings/{settingId}": {
+      "schema": "CrmWorkspaceSettings",
+      "description": "Staff-only CRM workspace defaults and future-ready WhatsApp notification draft templates."
     }
   }
 }

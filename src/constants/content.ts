@@ -181,32 +181,32 @@ export const PRICING_SECTION_CONTENT = {
   services: [
     {
       id: 'visa-form',
-      title: 'تعبئة طلب التأشيرة',
+      title: 'تعبئة طلب التأشيرة واستكمال بياناته.',
       iconKey: 'fileText',
     },
     {
       id: 'enjaz-fees',
-      title: 'سداد رسوم إنجاز',
+      title: 'سداد رسوم إنجاز وإتمام إجراءاته.',
       iconKey: 'badgeCheck',
     },
     {
       id: 'fingerprint-appointment',
-      title: 'حجز وسداد موعد البصمة',
+      title: 'حجز موعد البصمة وسداد رسومه.',
       iconKey: 'fingerprint',
     },
     {
       id: 'bookings',
-      title: 'تجهيز الحجوزات المطلوبة',
+      title: 'تجهيز الحجوزات واستيفاء متطلباتها.',
       iconKey: 'plane',
     },
     {
       id: 'medical-insurance',
-      title: 'إصدار التأمين الطبي المعتمد',
+      title: 'إصدار التأمين الطبي واستكمال إجراءاته.',
       iconKey: 'shieldCheck',
     },
     {
       id: 'application-followup',
-      title: 'متابعة الطلب حتى صدور التأشيرة',
+      title: 'متابعة الطلب واستكمال متطلباته.',
       iconKey: 'clock',
     },
   ],

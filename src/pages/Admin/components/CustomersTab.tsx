@@ -4,10 +4,9 @@ import {
   ArrowLeft,
   Eye,
   FileSpreadsheet,
+  FileText,
   MessageCircle,
-  ShieldAlert,
   Trash2,
-  UserCheck,
 } from 'lucide-react';
 import {
   AdminApplicationRecord,
@@ -18,13 +17,12 @@ import {
   formatApplicantsLabel,
   formatEgpAmount,
   getApplicationStatusLabel,
+  getBankStatementStatusLabel,
 } from '../../../utils/formatters';
 import { buildCustomerWhatsappHref, normalizeWhatsappDigits } from '../../../constants/brand';
-import { ApplicationStatusBadge } from '../../../components/ui/StatusBadge';
 import { Button } from '../../../components/ui/Button';
 import {
   ActionMenu,
-  AdminBadge,
   AdminButton,
   ConfirmDialog,
   InlineAlert,
@@ -119,17 +117,31 @@ export function CustomersTab({
     if (!selectedCustomer) return [];
     const targetDigits = selectedCustomer.phoneNumber.replace(/[^\d]/g, '').slice(-9);
     const targetName = selectedCustomer.fullName.trim().replace(/\s+/g, ' ').toLowerCase();
-    return records.filter((rec) => {
-      const recDigits = rec.phoneNumber.replace(/[^\d]/g, '').slice(-9);
-      const recName = rec.fullName.trim().replace(/\s+/g, ' ').toLowerCase();
-      return recDigits === targetDigits && recName === targetName;
-    });
+    return records
+      .filter((rec) => {
+        const recDigits = rec.phoneNumber.replace(/[^\d]/g, '').slice(-9);
+        const recName = rec.fullName.trim().replace(/\s+/g, ' ').toLowerCase();
+        return recDigits === targetDigits && recName === targetName;
+      })
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   }, [records, selectedCustomer]);
 
   const matchingLeadForSelected = useMemo(() => {
     if (!selectedCustomer?.leadId) return null;
     return progressiveLeads.find((l) => l.id === selectedCustomer.leadId) || null;
   }, [progressiveLeads, selectedCustomer]);
+
+  const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
+  const activeRecordForSelected = useMemo(() => {
+    if (linkedRecordsForSelected.length === 0) return null;
+    if (activeOrderId) {
+      return (
+        linkedRecordsForSelected.find((r) => r.id === activeOrderId) ||
+        linkedRecordsForSelected[0]
+      );
+    }
+    return linkedRecordsForSelected[0];
+  }, [linkedRecordsForSelected, activeOrderId]);
 
   const sharedPhoneRecordsForComparison = useMemo(() => {
     if (!comparisonPhone) return [];
@@ -214,7 +226,7 @@ export function CustomersTab({
         widthClass: 'w-[220px]',
         sortValue: (c) => c.fullName,
         renderCell: (cust) => (
-          <div className="min-w-0 space-y-1">
+          <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2 min-w-0">
               <span
                 className="font-bold text-[var(--admin-text-primary)] truncate"
@@ -222,11 +234,11 @@ export function CustomersTab({
               >
                 {cust.fullName}
               </span>
-              {cust.isLeadOnly ? (
-                <AdminBadge tone="warning" label="عميل محتمل" />
-              ) : cust.hasLeadOrigin ? (
-                <AdminBadge tone="info" label="مسجل" />
-              ) : null}
+              {cust.isLeadOnly && (
+                <span className="text-[11px] font-medium text-[var(--admin-warning)] shrink-0">
+                  · غير مكتمل
+                </span>
+              )}
             </div>
             {cust.hasSharedPhoneConflict && (
               <button
@@ -235,10 +247,10 @@ export function CustomersTab({
                   e.stopPropagation();
                   setComparisonPhone(cust.phoneNumber);
                 }}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--admin-radius-btn)] bg-[var(--admin-warning-bg)] border border-[var(--admin-warning-border)] text-[11px] font-semibold text-[var(--admin-warning)] cursor-pointer"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--admin-warning)] hover:underline cursor-pointer"
               >
                 <AlertTriangle size={12} aria-hidden="true" />
-                <span>تطابق رقم ({cust.sharedPhoneDistinctNamesCount} أسماء) — مقارنة</span>
+                <span>رقم مشترك ({cust.sharedPhoneDistinctNamesCount}) — مقارنة</span>
               </button>
             )}
           </div>
@@ -325,7 +337,10 @@ export function CustomersTab({
                 variant="secondary"
                 size="sm"
                 leadingIcon={Eye}
-                onClick={() => setSelectedCustomer(cust)}
+                onClick={() => {
+                  setActiveOrderId(null);
+                  setSelectedCustomer(cust);
+                }}
               >
                 الملف
               </AdminButton>
@@ -404,8 +419,8 @@ export function CustomersTab({
   return (
     <div className="space-y-4">
       <PageHeader
-        title="إدارة العملاء"
-        subtitle="دليل موحد للعملاء والعملاء المحتملين مع مقارنة آمنة غير مدمرة لأرقام الهواتف المشتركة."
+        title="العملاء"
+        subtitle="بيانات العملاء المقدّمة أثناء تعبئة نموذج الطلب."
         actions={
           canManageCustomers && (
             <AdminButton
@@ -471,7 +486,10 @@ export function CustomersTab({
         emptyDescription="لم يتم العثور على عملاء أو عملاء محتملين يطابقون معايير التصفية الحالية."
         defaultPageSize={25}
         columnsStorageKey="nashka_customers_columns_v2"
-        onRowClick={(cust) => setSelectedCustomer(cust)}
+        onRowClick={(cust) => {
+          setActiveOrderId(null);
+          setSelectedCustomer(cust);
+        }}
         renderMobileCard={(cust) => (
           <div className="space-y-3">
             <div className="flex items-start justify-between gap-2">
@@ -487,7 +505,9 @@ export function CustomersTab({
                 </p>
               </div>
               {cust.isLeadOnly ? (
-                <AdminBadge tone="warning" label="عميل محتمل" />
+                <span className="text-[12px] font-medium text-[var(--admin-warning)] shrink-0">
+                  غير مكتمل
+                </span>
               ) : (
                 <span className="text-[12px] font-bold font-nums text-[var(--admin-primary)] shrink-0">
                   {cust.applicationsCount} طلب
@@ -499,10 +519,10 @@ export function CustomersTab({
               <button
                 type="button"
                 onClick={() => setComparisonPhone(cust.phoneNumber)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--admin-radius-btn)] bg-[var(--admin-warning-bg)] border border-[var(--admin-warning-border)] text-[12px] font-semibold text-[var(--admin-warning)]"
+                className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--admin-warning)] hover:underline cursor-pointer"
               >
                 <AlertTriangle size={14} aria-hidden="true" />
-                <span>تطابق رقم هاتف — مقارنة آمنة</span>
+                <span>رقم هاتف مشترك — مقارنة</span>
               </button>
             )}
 
@@ -512,7 +532,10 @@ export function CustomersTab({
                 size="sm"
                 fullWidth
                 leadingIcon={Eye}
-                onClick={() => setSelectedCustomer(cust)}
+                onClick={() => {
+                  setActiveOrderId(null);
+                  setSelectedCustomer(cust);
+                }}
               >
                 عرض الملف
               </AdminButton>
@@ -532,213 +555,276 @@ export function CustomersTab({
         )}
       />
 
-      {/* Unified Customer Profile Slide-Over Drawer (§28) */}
+      {/* Clean Customer Profile Drawer — Submitted Application Data Only */}
       <AdminSlideOverDrawer
         open={Boolean(selectedCustomer)}
-        onClose={() => setSelectedCustomer(null)}
+        onClose={() => {
+          setSelectedCustomer(null);
+          setActiveOrderId(null);
+        }}
         title={selectedCustomer ? selectedCustomer.fullName : 'ملف العميل'}
         subtitle={
           selectedCustomer
-            ? `${selectedCustomer.nationality} · ${selectedCustomer.currentProfession}`
+            ? activeRecordForSelected
+              ? `رقم الطلب ${activeRecordForSelected.referenceId} · ${activeRecordForSelected.createdAt.slice(0, 10)}`
+              : matchingLeadForSelected
+                ? `تسجيل مبدئي · ${matchingLeadForSelected.createdAt.slice(0, 10)}`
+                : undefined
             : undefined
         }
         footer={
           selectedCustomer ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                {normalizeWhatsappDigits(selectedCustomer.phoneNumber) && (
-                  <Button
-                    href={buildCustomerWhatsappHref(
-                      selectedCustomer.phoneNumber,
-                      `مرحباً ${selectedCustomer.fullName}، معك فريق شركة نشكا للسياحة`
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    variant="whatsapp"
-                    size="sm"
-                    leadingIcon={MessageCircle}
-                  >
-                    مراسلة واتساب
-                  </Button>
-                )}
-                {canSoftDeleteRecords && (
-                  <AdminButton
-                    variant="danger"
-                    size="sm"
-                    leadingIcon={Trash2}
-                    disabled={!isSuperAdmin && Boolean(selectedCustomer.hasActiveOrConfirmedOrders)}
-                    title={
-                      !isSuperAdmin && selectedCustomer.hasActiveOrConfirmedOrders
-                        ? 'لا يمكن حذف ملف عميل يمتلك طلبات نشطة أو مسددة'
-                        : 'نقل لسلة المحذوفات'
-                    }
-                    onClick={() => {
-                      setTrashError(null);
-                      setTrashTarget(selectedCustomer);
-                    }}
-                  >
-                    نقل لسلة المحذوفات
-                  </AdminButton>
-                )}
-                {canPermanentlyDeleteCustomer(selectedCustomer) && (
-                  <AdminButton
-                    variant="danger"
-                    size="sm"
-                    leadingIcon={Trash2}
-                    onClick={() => {
-                      setPermanentDeleteError(null);
-                      setPermanentDeleteTarget(selectedCustomer);
-                    }}
-                  >
-                    حذف نهائي
-                  </AdminButton>
-                )}
-              </div>
-
-              {!selectedCustomer.isLeadOnly && (
-                <AdminButton
-                  variant="primary"
+            <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+              {normalizeWhatsappDigits(selectedCustomer.phoneNumber) ? (
+                <Button
+                  href={buildCustomerWhatsappHref(
+                    selectedCustomer.phoneNumber,
+                    `مرحباً ${selectedCustomer.fullName}، معك فريق شركة نشكا للسياحة`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  variant="whatsapp"
                   size="sm"
-                  onClick={() => {
-                    const target = selectedCustomer;
-                    setSelectedCustomer(null);
-                    onOpenCustomerOrders(target);
-                  }}
+                  leadingIcon={MessageCircle}
                 >
-                  عرض جميع طلبات العميل
-                </AdminButton>
+                  واتساب
+                </Button>
+              ) : (
+                <span />
               )}
+
+              {activeRecordForSelected ? (
+                <div className="flex items-center gap-2">
+                  {linkedRecordsForSelected.length > 1 && (
+                    <AdminButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        const target = selectedCustomer;
+                        setSelectedCustomer(null);
+                        setActiveOrderId(null);
+                        onOpenCustomerOrders(target);
+                      }}
+                    >
+                      كل الطلبات ({linkedRecordsForSelected.length})
+                    </AdminButton>
+                  )}
+                  <AdminButton
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      const targetId = activeRecordForSelected.id;
+                      setSelectedCustomer(null);
+                      setActiveOrderId(null);
+                      onOpenApplication(targetId);
+                    }}
+                  >
+                    فتح الطلب
+                  </AdminButton>
+                </div>
+              ) : undefined}
             </div>
           ) : undefined
         }
       >
         {selectedCustomer && (
-          <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-3 bg-[var(--admin-surface-muted)] border border-[var(--admin-border)] rounded-[var(--admin-radius-card)] p-4 text-[12px]">
-              <div>
-                <span className="text-[var(--admin-text-secondary)] block">رقم الهاتف</span>
-                <span
-                  className="font-bold font-nums text-[var(--admin-text-primary)] inline-block mt-0.5"
-                  dir="ltr"
-                >
-                  {selectedCustomer.phoneNumber}
-                </span>
-              </div>
-              <div>
-                <span className="text-[var(--admin-text-secondary)] block">
-                  إجمالي قيمة الباقات
-                </span>
-                <span className="font-bold font-nums text-[var(--admin-primary)] block mt-0.5">
-                  {formatEgpAmount(selectedCustomer.totalSpentEgp)} ج.م
-                </span>
-              </div>
-              <div>
-                <span className="text-[var(--admin-text-secondary)] block">عدد الطلبات</span>
-                <span className="font-bold font-nums text-[var(--admin-text-primary)] block mt-0.5">
-                  {selectedCustomer.applicationsCount} طلب
-                </span>
-              </div>
-              <div>
-                <span className="text-[var(--admin-text-secondary)] block">آخر نشاط</span>
-                <span
-                  className="font-bold font-nums text-[var(--admin-text-primary)] inline-block mt-0.5"
-                  dir="ltr"
-                >
-                  {selectedCustomer.lastActivityAt.slice(0, 10)}
-                </span>
-              </div>
-            </div>
-
-            {selectedCustomer.hasActiveOrConfirmedOrders && canSoftDeleteRecords && !isSuperAdmin && (
-              <InlineAlert
-                type="info"
-                title="سجل محمي من الحذف المباشر"
-                message="يمتلك هذا العميل طلبات نشطة أو مسددة مالياً؛ لإزالة أي طلب مكرر استخدم سلة المحذوفات من شاشة الطلب."
-              />
-            )}
-
-            {matchingLeadForSelected && (
-              <InlineAlert
-                type="warning"
-                title="بيانات عميل محتمل (الخطوة الأولى)"
-                message={`مسجل بتاريخ ${matchingLeadForSelected.createdAt.slice(0, 10)} ولم يُكمل إرسال طلب نهائي بعد.`}
-              />
-            )}
-
-            {selectedCustomer.hasSharedPhoneConflict && (
-              <div className="rounded-[var(--admin-radius-card)] border border-[var(--admin-warning-border)] bg-[var(--admin-warning-bg)] p-3.5 space-y-2">
-                <div className="flex items-start gap-2 text-[12px] font-bold text-[var(--admin-warning)]">
-                  <ShieldAlert size={16} className="shrink-0 mt-0.5" aria-hidden="true" />
-                  <div>
-                    <p>
-                      تنبيه: رقم الهاتف مرتبط بـ {selectedCustomer.sharedPhoneDistinctNamesCount}{' '}
-                      أسماء مختلفة
-                    </p>
-                    {selectedCustomer.sharedPhoneCounterpartNames &&
-                      selectedCustomer.sharedPhoneCounterpartNames.length > 0 && (
-                        <p className="font-normal text-[var(--admin-text-primary)] mt-1">
-                          الأسماء الأخرى المرتبطة:{' '}
-                          {selectedCustomer.sharedPhoneCounterpartNames.join('، ')}
-                        </p>
-                      )}
-                  </div>
-                </div>
-                <AdminButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setComparisonPhone(selectedCustomer.phoneNumber)}
-                >
-                  فتح المقارنة جنباً إلى جنب (بدون دمج)
-                </AdminButton>
-              </div>
-            )}
-
-            <div className="space-y-2.5">
-              <h4 className="text-[14px] font-bold text-[var(--admin-primary-dark)] flex items-center gap-2">
-                <UserCheck size={18} className="text-[var(--admin-primary)]" aria-hidden="true" />
-                <span>الطلبات المرتبطة ({linkedRecordsForSelected.length})</span>
-              </h4>
-              {linkedRecordsForSelected.length === 0 ? (
-                <p className="text-[12px] text-[var(--admin-text-secondary)]">
-                  لا توجد طلبات مكتملة مرتبطة بهذا العميل حتى الآن.
-                </p>
-              ) : (
-                <div className="space-y-2.5">
-                  {linkedRecordsForSelected.map((app) => (
-                    <div
+          <div className="space-y-6">
+            {/* Switcher only if the customer submitted more than one application */}
+            {linkedRecordsForSelected.length > 1 && (
+              <div
+                className="flex flex-wrap items-center gap-1.5 pb-1"
+                role="tablist"
+                aria-label="طلبات العميل"
+              >
+                {linkedRecordsForSelected.map((app) => {
+                  const isActive = activeRecordForSelected?.id === app.id;
+                  return (
+                    <button
                       key={app.id}
-                      className="p-3.5 rounded-[var(--admin-radius-card)] border border-[var(--admin-border)] bg-[var(--admin-surface)] flex items-center justify-between gap-3"
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveOrderId(app.id)}
+                      className={[
+                        'px-3 py-1.5 rounded-[var(--admin-radius-btn)] text-[12px] font-semibold font-nums transition-colors cursor-pointer',
+                        isActive
+                          ? 'bg-[var(--admin-primary)] text-white'
+                          : 'bg-[var(--admin-surface-muted)] text-[var(--admin-text-secondary)] hover:text-[var(--admin-text-primary)]',
+                      ].join(' ')}
+                      dir="ltr"
                     >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className="text-[12px] font-bold font-nums text-[var(--admin-primary)]"
-                            dir="ltr"
-                          >
-                            {app.referenceId}
-                          </span>
-                          <ApplicationStatusBadge status={app.status} />
-                        </div>
-                        <p className="text-[12px] text-[var(--admin-text-secondary)] font-nums">
-                          {formatApplicantsLabel(app.applicantsCount)} · {formatEgpAmount(app.totalAmountEgp)} ج.م ·
-                          سفر: <span dir="ltr">{app.expectedTravelDate}</span>
-                        </p>
-                      </div>
-                      <AdminButton
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => {
-                          setSelectedCustomer(null);
-                          onOpenApplication(app.id);
-                        }}
-                      >
-                        فتح
-                      </AdminButton>
-                    </div>
-                  ))}
+                      {app.referenceId}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Section 1: Basic Applicant Info entered on /apply */}
+            <section className="space-y-3">
+              <h4 className="text-[13px] font-bold text-[var(--admin-text-secondary)]">
+                بيانات العميل
+              </h4>
+              <dl className="divide-y divide-[var(--admin-border)] border-t border-b border-[var(--admin-border)] text-[14px]">
+                <div className="py-3 flex items-baseline justify-between gap-4">
+                  <dt className="text-[13px] text-[var(--admin-text-secondary)] shrink-0">
+                    الاسم بالكامل
+                  </dt>
+                  <dd className="font-semibold text-[var(--admin-text-primary)] text-left break-words">
+                    {activeRecordForSelected?.fullName || selectedCustomer.fullName}
+                  </dd>
                 </div>
-              )}
-            </div>
+                <div className="py-3 flex items-baseline justify-between gap-4">
+                  <dt className="text-[13px] text-[var(--admin-text-secondary)] shrink-0">
+                    رقم الهاتف / واتساب
+                  </dt>
+                  <dd
+                    className="font-semibold font-nums text-[var(--admin-text-primary)] text-left"
+                    dir="ltr"
+                  >
+                    {activeRecordForSelected?.phoneNumber || selectedCustomer.phoneNumber}
+                  </dd>
+                </div>
+                <div className="py-3 flex items-baseline justify-between gap-4">
+                  <dt className="text-[13px] text-[var(--admin-text-secondary)] shrink-0">
+                    الجنسية
+                  </dt>
+                  <dd className="font-semibold text-[var(--admin-text-primary)] text-left">
+                    {activeRecordForSelected?.nationality || selectedCustomer.nationality || '—'}
+                  </dd>
+                </div>
+                <div className="py-3 flex items-baseline justify-between gap-4">
+                  <dt className="text-[13px] text-[var(--admin-text-secondary)] shrink-0">
+                    المهنة الحالية
+                  </dt>
+                  <dd className="font-semibold text-[var(--admin-text-primary)] text-left">
+                    {activeRecordForSelected?.currentProfession ||
+                      selectedCustomer.currentProfession ||
+                      '—'}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            {/* Section 2: Application Submission Details (only if a full application exists) */}
+            {activeRecordForSelected ? (
+              <>
+                <section className="space-y-3">
+                  <h4 className="text-[13px] font-bold text-[var(--admin-text-secondary)]">
+                    تفاصيل التقديم
+                  </h4>
+                  <dl className="divide-y divide-[var(--admin-border)] border-t border-b border-[var(--admin-border)] text-[14px]">
+                    <div className="py-3 flex items-baseline justify-between gap-4">
+                      <dt className="text-[13px] text-[var(--admin-text-secondary)] shrink-0">
+                        تاريخ السفر المتوقع
+                      </dt>
+                      <dd
+                        className="font-semibold font-nums text-[var(--admin-text-primary)] text-left"
+                        dir="ltr"
+                      >
+                        {activeRecordForSelected.expectedTravelDate || '—'}
+                      </dd>
+                    </div>
+                    <div className="py-3 flex items-baseline justify-between gap-4">
+                      <dt className="text-[13px] text-[var(--admin-text-secondary)] shrink-0">
+                        عدد المتقدمين
+                      </dt>
+                      <dd className="font-semibold font-nums text-[var(--admin-text-primary)] text-left">
+                        {formatApplicantsLabel(activeRecordForSelected.applicantsCount)}
+                      </dd>
+                    </div>
+                    <div className="py-3 flex items-baseline justify-between gap-4">
+                      <dt className="text-[13px] text-[var(--admin-text-secondary)] shrink-0">
+                        كشف الحساب البنكي
+                      </dt>
+                      <dd className="font-semibold text-[var(--admin-text-primary)] text-left">
+                        {getBankStatementStatusLabel(activeRecordForSelected.bankStatementStatus)}
+                      </dd>
+                    </div>
+                    <div className="py-3 flex items-baseline justify-between gap-4">
+                      <dt className="text-[13px] text-[var(--admin-text-secondary)] shrink-0">
+                        حالة الطلب
+                      </dt>
+                      <dd className="font-semibold text-[var(--admin-text-primary)] text-left">
+                        {getApplicationStatusLabel(activeRecordForSelected.status)}
+                      </dd>
+                    </div>
+                  </dl>
+                </section>
+
+                {/* Section 3: Applicant Notes */}
+                <section className="space-y-2">
+                  <h4 className="text-[13px] font-bold text-[var(--admin-text-secondary)]">
+                    ملاحظات العميل
+                  </h4>
+                  <p className="text-[14px] leading-relaxed text-[var(--admin-text-primary)] whitespace-pre-line">
+                    {activeRecordForSelected.explanatoryNotes?.trim() || 'لا توجد ملاحظات.'}
+                  </p>
+                </section>
+
+                {/* Section 4: Files uploaded during submission */}
+                {(() => {
+                  const submittedDocs = (activeRecordForSelected.documents || []).filter(
+                    (d) => !d.softDelete
+                  );
+                  if (submittedDocs.length === 0) return null;
+                  return (
+                    <section className="space-y-3">
+                      <h4 className="text-[13px] font-bold text-[var(--admin-text-secondary)]">
+                        المرفقات المقدّمة
+                      </h4>
+                      <ul className="divide-y divide-[var(--admin-border)] border-t border-b border-[var(--admin-border)]">
+                        {submittedDocs.map((doc) => (
+                          <li
+                            key={doc.id}
+                            className="py-3 flex items-center justify-between gap-3 text-[13.5px]"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <FileText
+                                size={16}
+                                className="text-[var(--admin-text-secondary)] shrink-0"
+                                aria-hidden="true"
+                              />
+                              <div className="min-w-0">
+                                <span className="font-semibold text-[var(--admin-text-primary)] block truncate">
+                                  {doc.labelAr}
+                                </span>
+                                <span
+                                  className="text-[12px] text-[var(--admin-text-secondary)] block truncate"
+                                  dir="ltr"
+                                >
+                                  {doc.fileName}
+                                </span>
+                              </div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  );
+                })()}
+              </>
+            ) : (
+              <p className="text-[13.5px] text-[var(--admin-text-secondary)] leading-relaxed">
+                أكمل العميل البيانات الأساسية فقط ولم يرسل بقية تفاصيل الطلب بعد.
+              </p>
+            )}
+
+            {/* Quiet shared-phone comparison link only when strictly needed */}
+            {selectedCustomer.hasSharedPhoneConflict && (
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setComparisonPhone(selectedCustomer.phoneNumber)}
+                  className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--admin-warning)] hover:underline cursor-pointer"
+                >
+                  <AlertTriangle size={15} aria-hidden="true" />
+                  <span>
+                    رقم الهاتف مشترك مع {selectedCustomer.sharedPhoneDistinctNamesCount} أسماء — مقارنة السجلات
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
         )}
       </AdminSlideOverDrawer>

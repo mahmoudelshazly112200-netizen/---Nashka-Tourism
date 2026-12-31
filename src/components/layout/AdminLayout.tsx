@@ -261,6 +261,12 @@ export function AdminLayout({
 
           <div className="flex items-center gap-2 shrink-0">
             <Link
+              to="/crm"
+              className="hidden md:inline-flex items-center justify-center min-h-[36px] px-3 py-1.5 rounded-[var(--admin-radius-btn)] bg-[var(--admin-primary)] hover:bg-[var(--admin-primary-dark)] text-[13px] font-bold text-white admin-transition"
+            >
+              بوابة العملاء والطلبات
+            </Link>
+            <Link
               to="/apply"
               className="hidden sm:inline-flex items-center justify-center min-h-[36px] px-3 py-1.5 rounded-[var(--admin-radius-btn)] border border-[var(--admin-border)] bg-[var(--admin-surface)] hover:bg-[var(--admin-surface-muted)] text-[13px] font-semibold text-[var(--admin-text-primary)] admin-transition"
             >

@@ -1201,5 +1201,407 @@ service cloud.firestore {
 
       allow update, delete: if false;
     }
+
+    // =========================================================================
+    // 5. NASHKA CRM & VISA OPERATIONS COLLECTIONS (STAFF-ONLY)
+    // =========================================================================
+    function isCrmOwnerAdmin() {
+      return isVerifiedUser() && isAuthorizedAdmin();
+    }
+
+    function isValidCrmMoney(val, allowZero) {
+      return (val is int || val is float)
+        && (allowZero ? val >= 0 : val > 0)
+        && val <= 50000000;
+    }
+
+    function isValidCrmDateOptional(val) {
+      return val is string
+        && val.size() <= 10
+        && val.matches('^(|[0-9]{4}-[0-9]{2}-[0-9]{2})$');
+    }
+
+    function isValidCrmCustomer(data) {
+      return data is map
+        && data.keys().hasAll([
+          'id', 'fullName', 'normalizedName', 'phoneNumber', 'phoneLast9',
+          'nationality', 'beneficiariesCount', 'ordersCount',
+          'totalQuotedEgp', 'totalPaidEgp', 'ownerAdminEmail',
+          'createdByUid', 'createdAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'fullName', 'normalizedName', 'phoneNumber', 'phoneLast9',
+          'email', 'nationality', 'profession', 'passportNumber', 'notes',
+          'beneficiariesCount', 'ordersCount', 'totalQuotedEgp', 'totalPaidEgp',
+          'ownerAdminEmail', 'createdByUid', 'createdAtIso', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 150
+        && data.normalizedName is string && data.normalizedName.size() >= 2 && data.normalizedName.size() <= 150
+        && data.phoneNumber is string && data.phoneNumber.size() >= 9 && data.phoneNumber.size() <= 20
+        && data.phoneNumber.matches('^\\+?[0-9\\s\\-()]{9,20}$')
+        && data.phoneLast9 is string && data.phoneLast9.size() == 9 && data.phoneLast9.matches('^[0-9]{9}$')
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && data.nationality is string && data.nationality.size() >= 2 && data.nationality.size() <= 80
+        && (!('profession' in data) || (data.profession is string && data.profession.size() <= 120))
+        && (!('passportNumber' in data) || (data.passportNumber is string && data.passportNumber.size() <= 40))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000))
+        && data.beneficiariesCount is int && data.beneficiariesCount >= 0 && data.beneficiariesCount <= 50
+        && data.ordersCount is int && data.ordersCount >= 0 && data.ordersCount <= 200
+        && isValidCrmMoney(data.totalQuotedEgp, true)
+        && isValidCrmMoney(data.totalPaidEgp, true)
+        && data.ownerAdminEmail == 'nashkatourism@gmail.com'
+        && isValidId(data.createdByUid)
+        && data.createdAtIso is string && data.createdAtIso.size() >= 20 && data.createdAtIso.size() <= 35
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCrmBeneficiary(data, parentCustomerId) {
+      return data is map
+        && data.keys().hasAll([
+          'id', 'customerId', 'fullName', 'relationshipAr', 'nationality',
+          'ownerAdminEmail', 'createdByUid', 'createdAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'customerId', 'fullName', 'relationshipAr', 'nationality',
+          'passportNumber', 'passportExpiryDate', 'phoneNumber', 'notes',
+          'ownerAdminEmail', 'createdByUid', 'createdAtIso', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.customerId == parentCustomerId
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 150
+        && data.relationshipAr is string && data.relationshipAr.size() >= 2 && data.relationshipAr.size() <= 60
+        && data.nationality is string && data.nationality.size() >= 2 && data.nationality.size() <= 80
+        && (!('passportNumber' in data) || (data.passportNumber is string && data.passportNumber.size() <= 40))
+        && (!('passportExpiryDate' in data) || isValidCrmDateOptional(data.passportExpiryDate))
+        && (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 20))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.ownerAdminEmail == 'nashkatourism@gmail.com'
+        && isValidId(data.createdByUid)
+        && data.createdAtIso is string && data.createdAtIso.size() >= 20 && data.createdAtIso.size() <= 35
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCrmOrder(data) {
+      return data is map
+        && data.keys().hasAll([
+          'id', 'orderCode', 'customerId', 'customerName', 'customerPhone',
+          'applicantsCount', 'visaType', 'status', 'priority',
+          'totalAmountEgp', 'paidAmountEgp', 'remainingAmountEgp', 'paymentStatus',
+          'documentsCount', 'ownerAdminEmail', 'createdByUid',
+          'createdAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'orderCode', 'customerId', 'customerName', 'customerPhone',
+          'linkedApplicationId', 'beneficiaryIds', 'beneficiaryNames',
+          'applicantsCount', 'visaType', 'status', 'priority',
+          'expectedTravelDate', 'biometricsDate', 'biometricsCenter',
+          'totalAmountEgp', 'paidAmountEgp', 'remainingAmountEgp', 'paymentStatus',
+          'documentsCount', 'notes', 'ownerAdminEmail', 'createdByUid',
+          'createdAtIso', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.orderCode is string && data.orderCode.size() >= 6 && data.orderCode.size() <= 32
+        && data.orderCode.matches('^[A-Z0-9\\-]+$')
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 150
+        && data.customerPhone is string && data.customerPhone.size() >= 9 && data.customerPhone.size() <= 20
+        && (!('linkedApplicationId' in data) || (data.linkedApplicationId is string && data.linkedApplicationId.size() <= 128))
+        && (!('beneficiaryIds' in data) || (data.beneficiaryIds is list && data.beneficiaryIds.size() <= 20 && (data.beneficiaryIds.size() == 0 || data.beneficiaryIds[0] is string)))
+        && (!('beneficiaryNames' in data) || (data.beneficiaryNames is list && data.beneficiaryNames.size() <= 20 && (data.beneficiaryNames.size() == 0 || data.beneficiaryNames[0] is string)))
+        && data.applicantsCount is int && data.applicantsCount >= 1 && data.applicantsCount <= 20
+        && data.visaType in ['tourist_standard', 'tourist_evisa', 'umrah', 'visit', 'other']
+        && data.status in ['received', 'under_review', 'needs_action', 'biometrics', 'ready_submission', 'issued', 'rejected', 'postponed']
+        && data.priority in ['normal', 'urgent']
+        && (!('expectedTravelDate' in data) || isValidCrmDateOptional(data.expectedTravelDate))
+        && (!('biometricsDate' in data) || isValidCrmDateOptional(data.biometricsDate))
+        && (!('biometricsCenter' in data) || (data.biometricsCenter is string && data.biometricsCenter.size() <= 120))
+        && isValidCrmMoney(data.totalAmountEgp, true)
+        && isValidCrmMoney(data.paidAmountEgp, true)
+        && isValidCrmMoney(data.remainingAmountEgp, true)
+        && data.paymentStatus in ['unpaid', 'partial', 'paid']
+        && data.documentsCount is int && data.documentsCount >= 0 && data.documentsCount <= 100
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000))
+        && data.ownerAdminEmail == 'nashkatourism@gmail.com'
+        && isValidId(data.createdByUid)
+        && data.createdAtIso is string && data.createdAtIso.size() >= 20 && data.createdAtIso.size() <= 35
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCrmPayment(data) {
+      return data is map
+        && data.keys().hasAll([
+          'id', 'orderId', 'orderCode', 'customerId', 'customerName',
+          'amountEgp', 'method', 'paymentDate', 'recordedByEmail',
+          'recordedByUid', 'ownerAdminEmail', 'createdAtIso', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'orderId', 'orderCode', 'customerId', 'customerName',
+          'amountEgp', 'method', 'reference', 'paymentDate', 'notes',
+          'recordedByEmail', 'recordedByUid', 'ownerAdminEmail', 'createdAtIso', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.orderId)
+        && data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 32
+        && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 150
+        && isValidCrmMoney(data.amountEgp, false)
+        && data.method in ['bank_transfer', 'instapay', 'cash', 'pos_card', 'online', 'other']
+        && (!('reference' in data) || (data.reference is string && data.reference.size() <= 100))
+        && data.paymentDate is string && data.paymentDate.size() == 10 && data.paymentDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.recordedByEmail is string && data.recordedByEmail.size() >= 5 && data.recordedByEmail.size() <= 160
+        && isValidId(data.recordedByUid)
+        && data.ownerAdminEmail == 'nashkatourism@gmail.com'
+        && data.createdAtIso is string && data.createdAtIso.size() >= 20 && data.createdAtIso.size() <= 35
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCrmDocument(data) {
+      return data is map
+        && data.keys().hasAll([
+          'id', 'customerId', 'category', 'labelAr', 'fileName', 'mimeType',
+          'fileSizeBytes', 'verificationStatus', 'dataUrl',
+          'uploadedByEmail', 'uploadedByUid', 'ownerAdminEmail',
+          'createdAtIso', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'orderId', 'customerId', 'beneficiaryName', 'category',
+          'labelAr', 'fileName', 'mimeType', 'fileSizeBytes',
+          'verificationStatus', 'dataUrl', 'notes',
+          'uploadedByEmail', 'uploadedByUid', 'ownerAdminEmail',
+          'createdAtIso', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && (!('orderId' in data) || (data.orderId is string && data.orderId.size() <= 128))
+        && isValidId(data.customerId)
+        && (!('beneficiaryName' in data) || (data.beneficiaryName is string && data.beneficiaryName.size() <= 150))
+        && data.category in ['passport', 'personal_photo', 'supporting_visa', 'bank_statement', 'biometrics_appointment', 'payment_receipt', 'issued_visa', 'other']
+        && data.labelAr is string && data.labelAr.size() >= 2 && data.labelAr.size() <= 120
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+        && data.fileSizeBytes is int && data.fileSizeBytes >= 1 && data.fileSizeBytes <= 780000
+        && data.verificationStatus in ['pending', 'approved', 'needs_replacement']
+        && data.dataUrl is string && data.dataUrl.size() >= 20 && data.dataUrl.size() <= 780000
+        && data.dataUrl.matches('^data:(image/(jpeg|png|webp)|application/pdf);base64,[A-Za-z0-9+/=]+$')
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.uploadedByEmail is string && data.uploadedByEmail.size() >= 5 && data.uploadedByEmail.size() <= 160
+        && isValidId(data.uploadedByUid)
+        && data.ownerAdminEmail == 'nashkatourism@gmail.com'
+        && data.createdAtIso is string && data.createdAtIso.size() >= 20 && data.createdAtIso.size() <= 35
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCrmTimelineEntry(data) {
+      return data is map
+        && data.keys().hasAll([
+          'id', 'customerId', 'category', 'channel', 'titleAr',
+          'actorEmail', 'actorUid', 'ownerAdminEmail', 'createdAtIso', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'orderId', 'customerId', 'category', 'channel', 'titleAr', 'body',
+          'actorEmail', 'actorUid', 'ownerAdminEmail', 'createdAtIso', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && (!('orderId' in data) || (data.orderId is string && data.orderId.size() <= 128))
+        && isValidId(data.customerId)
+        && data.category in ['conversation', 'status_action', 'document_action', 'payment_action', 'biometrics_action', 'whatsapp_draft', 'system_note']
+        && data.channel in ['internal', 'phone_call', 'whatsapp_manual', 'whatsapp_future_hook', 'in_person', 'email']
+        && data.titleAr is string && data.titleAr.size() >= 2 && data.titleAr.size() <= 160
+        && (!('body' in data) || (data.body is string && data.body.size() <= 2000))
+        && data.actorEmail is string && data.actorEmail.size() >= 5 && data.actorEmail.size() <= 160
+        && isValidId(data.actorUid)
+        && data.ownerAdminEmail == 'nashkatourism@gmail.com'
+        && data.createdAtIso is string && data.createdAtIso.size() >= 20 && data.createdAtIso.size() <= 35
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCrmSettings(data) {
+      return data is map
+        && data.keys().hasAll([
+          'id', 'defaultVisaPricesEgp', 'whatsappHookEnabled',
+          'whatsappTemplates', 'autoLogStatusChanges',
+          'ownerAdminEmail', 'updatedByUid', 'updatedAtIso', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'defaultVisaPricesEgp', 'whatsappHookEnabled',
+          'whatsappProviderPlaceholder', 'whatsappTemplates',
+          'autoLogStatusChanges', 'ownerAdminEmail',
+          'updatedByUid', 'updatedAtIso', 'updatedAt'
+        ])
+        && data.id == 'workspace'
+        && data.defaultVisaPricesEgp is map
+        && data.defaultVisaPricesEgp.keys().hasOnly(['tourist_standard', 'tourist_evisa', 'umrah', 'visit', 'other'])
+        && data.whatsappHookEnabled is bool
+        && (!('whatsappProviderPlaceholder' in data) || (data.whatsappProviderPlaceholder is string && data.whatsappProviderPlaceholder.size() <= 80))
+        && data.whatsappTemplates is list && data.whatsappTemplates.size() <= 10
+        && (data.whatsappTemplates.size() == 0 || data.whatsappTemplates[0] is map)
+        && data.autoLogStatusChanges is bool
+        && data.ownerAdminEmail == 'nashkatourism@gmail.com'
+        && isValidId(data.updatedByUid)
+        && data.updatedAtIso is string && data.updatedAtIso.size() >= 20 && data.updatedAtIso.size() <= 35
+        && data.updatedAt is timestamp;
+    }
+
+    match /crmCustomers/{customerId} {
+      allow get: if isCrmOwnerAdmin() && isValidId(customerId);
+      allow list: if isCrmOwnerAdmin() && existing().ownerAdminEmail == 'nashkatourism@gmail.com';
+      allow create: if isCrmOwnerAdmin()
+        && isValidId(customerId)
+        && isValidCrmCustomer(incoming())
+        && incoming().id == customerId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isCrmOwnerAdmin()
+        && isValidId(customerId)
+        && isValidCrmCustomer(incoming())
+        && incoming().id == existing().id
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdAtIso == existing().createdAtIso
+        && incoming().ownerAdminEmail == existing().ownerAdminEmail
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'normalizedName', 'phoneNumber', 'phoneLast9',
+          'email', 'nationality', 'profession', 'passportNumber', 'notes',
+          'beneficiariesCount', 'ordersCount', 'totalQuotedEgp', 'totalPaidEgp',
+          'updatedAt'
+        ]);
+      allow delete: if isBootstrappedAdmin() && isValidId(customerId);
+
+      match /beneficiaries/{beneficiaryId} {
+        allow get: if isCrmOwnerAdmin() && isValidId(customerId) && isValidId(beneficiaryId);
+        allow list: if isCrmOwnerAdmin()
+          && existing().ownerAdminEmail == 'nashkatourism@gmail.com'
+          && exists(/databases/$(database)/documents/crmCustomers/$(customerId));
+        allow create: if isCrmOwnerAdmin()
+          && isValidId(customerId)
+          && isValidId(beneficiaryId)
+          && exists(/databases/$(database)/documents/crmCustomers/$(customerId))
+          && isValidCrmBeneficiary(incoming(), customerId)
+          && incoming().id == beneficiaryId
+          && incoming().createdByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isCrmOwnerAdmin()
+          && isValidId(customerId)
+          && isValidId(beneficiaryId)
+          && exists(/databases/$(database)/documents/crmCustomers/$(customerId))
+          && isValidCrmBeneficiary(incoming(), customerId)
+          && incoming().id == existing().id
+          && incoming().customerId == existing().customerId
+          && incoming().createdByUid == existing().createdByUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().createdAtIso == existing().createdAtIso
+          && incoming().ownerAdminEmail == existing().ownerAdminEmail
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'relationshipAr', 'nationality', 'passportNumber',
+            'passportExpiryDate', 'phoneNumber', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isCrmOwnerAdmin() && isValidId(customerId) && isValidId(beneficiaryId);
+      }
+    }
+
+    match /crmOrders/{orderId} {
+      allow get: if isCrmOwnerAdmin() && isValidId(orderId);
+      allow list: if isCrmOwnerAdmin() && existing().ownerAdminEmail == 'nashkatourism@gmail.com';
+      allow create: if isCrmOwnerAdmin()
+        && isValidId(orderId)
+        && isValidCrmOrder(incoming())
+        && incoming().id == orderId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isCrmOwnerAdmin()
+        && isValidId(orderId)
+        && isValidCrmOrder(incoming())
+        && incoming().id == existing().id
+        && incoming().orderCode == existing().orderCode
+        && incoming().customerId == existing().customerId
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdAtIso == existing().createdAtIso
+        && incoming().ownerAdminEmail == existing().ownerAdminEmail
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'customerName', 'customerPhone', 'beneficiaryIds', 'beneficiaryNames',
+          'applicantsCount', 'visaType', 'status', 'priority',
+          'expectedTravelDate', 'biometricsDate', 'biometricsCenter',
+          'totalAmountEgp', 'paidAmountEgp', 'remainingAmountEgp', 'paymentStatus',
+          'documentsCount', 'notes', 'updatedAt'
+        ]);
+      allow delete: if (isBootstrappedAdmin() || canDeleteOrders()) && isValidId(orderId);
+    }
+
+    match /crmPayments/{paymentId} {
+      allow get: if isCrmOwnerAdmin() && isValidId(paymentId);
+      allow list: if isCrmOwnerAdmin() && existing().ownerAdminEmail == 'nashkatourism@gmail.com';
+      allow create: if isCrmOwnerAdmin()
+        && isValidId(paymentId)
+        && isValidCrmPayment(incoming())
+        && incoming().id == paymentId
+        && incoming().recordedByUid == request.auth.uid
+        && incoming().recordedByEmail == request.auth.token.email
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isBootstrappedAdmin() && isValidId(paymentId);
+    }
+
+    match /crmDocuments/{documentId} {
+      allow get: if isCrmOwnerAdmin() && isValidId(documentId);
+      allow list: if isCrmOwnerAdmin() && existing().ownerAdminEmail == 'nashkatourism@gmail.com';
+      allow create: if isCrmOwnerAdmin()
+        && isValidId(documentId)
+        && isValidCrmDocument(incoming())
+        && incoming().id == documentId
+        && incoming().uploadedByUid == request.auth.uid
+        && incoming().uploadedByEmail == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isCrmOwnerAdmin()
+        && isValidId(documentId)
+        && isValidCrmDocument(incoming())
+        && incoming().id == existing().id
+        && incoming().customerId == existing().customerId
+        && incoming().uploadedByUid == existing().uploadedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdAtIso == existing().createdAtIso
+        && incoming().ownerAdminEmail == existing().ownerAdminEmail
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'labelAr', 'beneficiaryName', 'category', 'verificationStatus', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isCrmOwnerAdmin() && isValidId(documentId);
+    }
+
+    match /crmTimeline/{entryId} {
+      allow get: if isCrmOwnerAdmin() && isValidId(entryId);
+      allow list: if isCrmOwnerAdmin() && existing().ownerAdminEmail == 'nashkatourism@gmail.com';
+      allow create: if isCrmOwnerAdmin()
+        && isValidId(entryId)
+        && isValidCrmTimelineEntry(incoming())
+        && incoming().id == entryId
+        && incoming().actorUid == request.auth.uid
+        && incoming().actorEmail == request.auth.token.email
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /crmSettings/{settingId} {
+      allow get: if isCrmOwnerAdmin() && settingId == 'workspace';
+      allow list: if false;
+      allow create, update: if isCrmOwnerAdmin()
+        && settingId == 'workspace'
+        && isValidCrmSettings(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
   }
 }

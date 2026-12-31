@@ -802,9 +802,10 @@ test('Public hero, CTA, and e-visa components obey unified H2, guarded font load
   // FinalCtaSection: unified H2 via .type-section-h2
   assert.ok(finalCta.includes('type-section-h2'));
 
-  // ElectronicTouristVisaPage now renders the calm ServiceComingSoon experience
-  assert.ok(evisaPage.includes('ServiceComingSoon'));
-  assert.ok(evisaPage.includes('التأشيرة الإلكترونية'));
+  // ElectronicTouristVisaPage renders the full interactive e-Visa conditions & eligibility experience
+  assert.ok(evisaPage.includes('PreEligibilityModal'));
+  assert.ok(evisaPage.includes('ELIGIBILITY_TRACKS'));
+  assert.ok(evisaPage.includes('التأشيرة السياحية الإلكترونية'));
 });
 
 test('Typography System governance doc exists with all 20 sections synchronized with tokens', () => {
@@ -1039,11 +1040,11 @@ test('MASTER TOURISM IMAGE & VISUAL APPEAL SYSTEM enforces file budgets, zero-CL
   assert.ok(testimonialsSrc.includes('object-top'));
   assert.equal(testimonialsSrc.includes('FEATURED_CUSTOMER_TESTIMONIALS'), false);
 
-  // Umrah & E-Visa routes intentionally render the unified Coming Soon sanctuary
+  // Umrah renders ServiceComingSoon; E-Visa renders the full ElectronicTouristVisaPage
   assert.ok(umrahSrc.includes('ServiceComingSoon'));
   assert.ok(umrahSrc.includes('تأشيرة العمرة'));
-  assert.ok(evisaSrc.includes('ServiceComingSoon'));
-  assert.ok(evisaSrc.includes('canonicalPath="/saudi-electronic-tourist-visa"'));
+  assert.ok(evisaSrc.includes('ELIGIBILITY_TRACKS'));
+  assert.ok(evisaSrc.includes("canonicalPath: '/saudi-electronic-tourist-visa'"));
 
   // Brand logo explicit natural dimensions & aspect ratio for zero CLS
   assert.ok(logoSrc.includes('/assets/nashka-logo-light-transparent.png'));
@@ -1640,12 +1641,12 @@ test('VISA PRICING SECTION enforces 7,900 EGP price, approved 6 inclusion items,
   assert.ok(contentSrc.includes("inclusionsTitle: 'السعر يشمل'"));
 
   const approvedServices = [
-    'تعبئة طلب التأشيرة',
-    'سداد رسوم إنجاز',
-    'حجز وسداد موعد البصمة',
-    'تجهيز الحجوزات المطلوبة',
-    'إصدار التأمين الطبي المعتمد',
-    'متابعة الطلب حتى صدور التأشيرة',
+    'تعبئة طلب التأشيرة واستكمال بياناته.',
+    'سداد رسوم إنجاز وإتمام إجراءاته.',
+    'حجز موعد البصمة وسداد رسومه.',
+    'تجهيز الحجوزات واستيفاء متطلباتها.',
+    'إصدار التأمين الطبي واستكمال إجراءاته.',
+    'متابعة الطلب واستكمال متطلباته.',
   ];
   for (const item of approvedServices) {
     assert.ok(contentSrc.includes(item), `Missing approved pricing inclusion item: ${item}`);
@@ -2014,7 +2015,7 @@ test('NASHKA SIGNATURE UI enforces centralized Button System, Soft Duotone Icons
 
   assert.ok(docsSrc.includes('dm-note'));
   assert.ok(confirmSrc.includes('NavArrowRtlDuotoneIcon') && confirmSrc.includes('<Button'));
-  assert.ok(evisaSrc.includes('ServiceComingSoon'));
+  assert.ok(evisaSrc.includes('PreEligibilityModal') && evisaSrc.includes('ELIGIBILITY_TRACKS'));
   assert.ok(
     soonSrc.includes('قريبًا مع نشكا') &&
       soonSrc.includes('نعمل على تطوير هذه الخدمة لنقدم لك تجربة أكثر سهولة وتميزًا.') &&

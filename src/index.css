@@ -9342,3 +9342,3445 @@ footer.nashka-single-footer .nsf-copy-symbol {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   Electronic Tourist Visa Page (/saudi-electronic-tourist-visa)
+   Scoped Brand V1.0 responsive RTL architecture
+   ========================================================================== */
+
+#evisa-page {
+  --ev-primary: #1F1C8C;
+  --ev-primary-hover: #171570;
+  --ev-sky: #C1E8FA;
+  --ev-sky-soft: #EBF7FD;
+  --ev-navy: #14134F;
+  --ev-ink: #161A31;
+  --ev-muted: #526078;
+  --ev-surface: #F5F8FC;
+  --ev-border: #DCE3EF;
+  --ev-white: #FFFFFF;
+  color: var(--ev-ink);
+  background: var(--ev-white);
+  overflow-x: clip;
+  font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+}
+
+#evisa-page .ev-container {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+@media (min-width: 768px) {
+  #evisa-page .ev-container {
+    padding-inline: 36px;
+  }
+}
+
+@media (min-width: 1200px) {
+  #evisa-page .ev-container {
+    padding-inline: 48px;
+  }
+}
+
+/* Eyebrow & Headings */
+#evisa-page .ev-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(193, 232, 250, 0.14);
+  border: 1px solid rgba(193, 232, 250, 0.34);
+  color: var(--ev-sky);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+#evisa-page .ev-h2 {
+  font-size: clamp(1.625rem, 1.15rem + 1.5vw, 2.375rem);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ev-ink);
+}
+
+#evisa-page .ev-h2--light {
+  color: var(--ev-white);
+}
+
+#evisa-page .ev-sub {
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.7;
+  color: var(--ev-muted);
+  max-width: 640px;
+}
+
+#evisa-page .ev-sub--light {
+  color: rgba(255, 255, 255, 0.84);
+}
+
+/* Buttons & Links */
+#evisa-page .ev-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 24px;
+  border-radius: 10px;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+#evisa-page .ev-btn:focus-visible {
+  outline: 3px solid var(--ev-sky);
+  outline-offset: 2px;
+}
+
+#evisa-page .ev-btn-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+#evisa-page .ev-btn--sky {
+  background: var(--ev-sky);
+  color: var(--ev-navy);
+  box-shadow: 0 8px 24px rgba(10, 12, 48, 0.24);
+}
+
+#evisa-page .ev-btn--sky:hover {
+  background: #D8F1FD;
+  transform: translateY(-1px);
+}
+
+#evisa-page .ev-btn--primary {
+  background: var(--ev-primary);
+  color: var(--ev-white);
+  box-shadow: 0 8px 20px rgba(31, 28, 140, 0.18);
+}
+
+#evisa-page .ev-btn--primary:hover {
+  background: var(--ev-primary-hover);
+  transform: translateY(-1px);
+}
+
+#evisa-page .ev-btn--ghost-light {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.36);
+  color: var(--ev-white);
+}
+
+#evisa-page .ev-btn--ghost-light:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--ev-sky);
+}
+
+#evisa-page .ev-btn--full {
+  width: 100%;
+}
+
+#evisa-page .ev-link-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--ev-border);
+  background: var(--ev-surface);
+  color: var(--ev-primary);
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+#evisa-page .ev-link-action:hover {
+  background: var(--ev-sky-soft);
+  border-color: var(--ev-sky);
+}
+
+/* 1. Dark Architectural Hero */
+#evisa-page .ev-hero {
+  position: relative;
+  background:
+    radial-gradient(640px 420px at 16% 18%, rgba(193, 232, 250, 0.15) 0%, transparent 66%),
+    radial-gradient(560px 380px at 88% 82%, rgba(31, 28, 140, 0.48) 0%, transparent 68%),
+    linear-gradient(155deg, #14134F 0%, #191868 58%, #1F1C8C 100%);
+  color: var(--ev-white);
+  padding: 112px 0 64px;
+}
+
+@media (min-width: 1024px) {
+  #evisa-page .ev-hero {
+    padding: 132px 0 84px;
+  }
+}
+
+#evisa-page .ev-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 36px;
+  align-items: center;
+}
+
+@media (min-width: 1024px) {
+  #evisa-page .ev-hero-grid {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.96fr);
+    gap: 52px;
+  }
+}
+
+#evisa-page .ev-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+#evisa-page .ev-hero-title {
+  font-size: clamp(2rem, 1.25rem + 2.5vw, 3.375rem);
+  font-weight: 800;
+  line-height: 1.16;
+  color: var(--ev-white);
+}
+
+#evisa-page .ev-hero-lead {
+  font-size: clamp(0.96875rem, 0.9rem + 0.35vw, 1.125rem);
+  font-weight: 400;
+  line-height: 1.85;
+  color: rgba(255, 255, 255, 0.88);
+  max-width: 580px;
+}
+
+#evisa-page .ev-hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+@media (min-width: 560px) {
+  #evisa-page .ev-hero-actions {
+    flex-direction: row;
+    width: auto;
+  }
+}
+
+/* Key Facts Overview Panel */
+#evisa-page .ev-overview-panel {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(193, 232, 250, 0.22);
+  border-radius: 18px;
+  padding: 18px;
+  backdrop-filter: blur(8px);
+}
+
+#evisa-page .ev-overview-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 520px) {
+  #evisa-page .ev-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+#evisa-page .ev-overview-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 18px 16px;
+  border-radius: 12px;
+  background: rgba(20, 19, 79, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+#evisa-page .ev-overview-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(193, 232, 250, 0.16);
+  color: var(--ev-sky);
+}
+
+#evisa-page .ev-overview-icon {
+  width: 20px;
+  height: 20px;
+}
+
+#evisa-page .ev-overview-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(193, 232, 250, 0.92);
+}
+
+#evisa-page .ev-overview-value {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--ev-white);
+}
+
+#evisa-page .ev-overview-note {
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* Band Rhythm */
+#evisa-page .ev-section {
+  padding: 64px 0;
+}
+
+@media (min-width: 1024px) {
+  #evisa-page .ev-section {
+    padding: 88px 0;
+  }
+}
+
+#evisa-page .ev-section--white {
+  background: var(--ev-white);
+}
+
+#evisa-page .ev-section--soft {
+  background: var(--ev-surface);
+  border-block: 1px solid var(--ev-border);
+}
+
+#evisa-page .ev-section--royal {
+  background:
+    radial-gradient(600px 360px at 90% 10%, rgba(193, 232, 250, 0.14) 0%, transparent 65%),
+    linear-gradient(160deg, #1F1C8C 0%, #161563 100%);
+  color: var(--ev-white);
+}
+
+#evisa-page .ev-section-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 36px;
+}
+
+@media (min-width: 768px) {
+  #evisa-page .ev-section-head {
+    flex-direction: row;
+    align-items: flex-end;
+    margin-bottom: 44px;
+  }
+}
+
+#evisa-page .ev-section-head--center {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+#evisa-page .ev-section-head--center .ev-sub {
+  margin-inline: auto;
+}
+
+/* 2. Interactive 4-Track Eligibility Explorer */
+#evisa-page .ev-tracks-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  #evisa-page .ev-tracks-layout {
+    grid-template-columns: minmax(290px, 0.42fr) minmax(0, 0.58fr);
+    gap: 28px;
+  }
+}
+
+#evisa-page .ev-track-tabs {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+#evisa-page .ev-track-tab {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1.5px solid var(--ev-border);
+  background: var(--ev-white);
+  text-align: right;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+#evisa-page .ev-track-tab:hover {
+  border-color: rgba(31, 28, 140, 0.36);
+  background: var(--ev-surface);
+}
+
+#evisa-page .ev-track-tab:focus-visible {
+  outline: 3px solid var(--ev-sky);
+  outline-offset: 2px;
+}
+
+#evisa-page .ev-track-tab--active {
+  border-color: var(--ev-primary);
+  background: var(--ev-sky-soft);
+  box-shadow: 0 10px 26px rgba(31, 28, 140, 0.08);
+}
+
+#evisa-page .ev-track-num {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  background: var(--ev-surface);
+  color: var(--ev-primary);
+  border: 1px solid var(--ev-border);
+}
+
+#evisa-page .ev-track-tab--active .ev-track-num {
+  background: var(--ev-primary);
+  color: var(--ev-white);
+  border-color: var(--ev-primary);
+}
+
+#evisa-page .ev-track-tab-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+#evisa-page .ev-track-tab-title {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--ev-ink);
+}
+
+#evisa-page .ev-track-tab-hint {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--ev-muted);
+}
+
+#evisa-page .ev-track-panel {
+  border: 1.5px solid var(--ev-border);
+  border-radius: 18px;
+  background: var(--ev-white);
+  padding: 26px 22px;
+  box-shadow: 0 14px 36px rgba(22, 26, 49, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  animation: evPanelFade 260ms ease both;
+}
+
+@media (min-width: 768px) {
+  #evisa-page .ev-track-panel {
+    padding: 34px 32px;
+  }
+}
+
+@keyframes evPanelFade {
+  from {
+    opacity: 0.4;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+#evisa-page .ev-track-panel-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--ev-border);
+}
+
+#evisa-page .ev-track-panel-num {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ev-primary);
+}
+
+#evisa-page .ev-track-panel-title {
+  font-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--ev-ink);
+}
+
+#evisa-page .ev-track-panel-summary {
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: var(--ev-muted);
+}
+
+#evisa-page .ev-track-subhead {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ev-ink);
+  margin-bottom: 12px;
+}
+
+#evisa-page .ev-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#evisa-page .ev-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ev-ink);
+}
+
+#evisa-page .ev-check-dot {
+  width: 22px;
+  height: 22px;
+  margin-top: 3px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--ev-sky);
+  color: var(--ev-primary);
+}
+
+#evisa-page .ev-check-dot--dark {
+  background: var(--ev-primary);
+  color: var(--ev-white);
+}
+
+#evisa-page .ev-check-svg {
+  width: 13px;
+  height: 13px;
+}
+
+#evisa-page .ev-support-doc-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--ev-surface);
+  border: 1px solid var(--ev-border);
+  border-inline-start: 4px solid var(--ev-primary);
+}
+
+#evisa-page .ev-support-icon {
+  width: 22px;
+  height: 22px;
+  color: var(--ev-primary);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+#evisa-page .ev-support-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ev-ink);
+  margin-bottom: 4px;
+}
+
+#evisa-page .ev-support-detail {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ev-muted);
+}
+
+#evisa-page .ev-track-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+/* 3. Documents & Readiness Checklist */
+#evisa-page .ev-readiness-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: var(--ev-white);
+  border: 1px solid var(--ev-border);
+  color: var(--ev-primary);
+  font-size: 14.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+#evisa-page .ev-docs-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  #evisa-page .ev-docs-grid {
+    grid-template-columns: minmax(0, 1.55fr) minmax(290px, 0.85fr);
+    gap: 28px;
+  }
+}
+
+#evisa-page .ev-docs-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+@media (min-width: 640px) {
+  #evisa-page .ev-docs-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #evisa-page .ev-doc-card--support {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+#evisa-page .ev-doc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--ev-white);
+  border: 1.5px solid var(--ev-border);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+#evisa-page .ev-doc-card--done {
+  border-color: var(--ev-primary);
+  box-shadow: 0 10px 24px rgba(31, 28, 140, 0.08);
+}
+
+#evisa-page .ev-doc-thumb {
+  width: 100%;
+  height: 196px;
+  border-radius: 12px;
+  background: var(--ev-surface);
+  border: 1px solid var(--ev-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 10px;
+}
+
+#evisa-page .ev-doc-img {
+  max-height: 100%;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+#evisa-page .ev-doc-support-emblem {
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  background: var(--ev-sky-soft);
+  border: 1px solid var(--ev-sky);
+  color: var(--ev-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+#evisa-page .ev-doc-support-svg {
+  width: 32px;
+  height: 32px;
+}
+
+#evisa-page .ev-doc-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1;
+}
+
+#evisa-page .ev-doc-num {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ev-primary);
+}
+
+#evisa-page .ev-doc-title {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--ev-ink);
+}
+
+#evisa-page .ev-doc-desc {
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--ev-muted);
+}
+
+#evisa-page .ev-ready-btn {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1.5px solid var(--ev-border);
+  background: var(--ev-surface);
+  color: var(--ev-ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+#evisa-page .ev-ready-btn:hover {
+  border-color: var(--ev-primary);
+  color: var(--ev-primary);
+}
+
+#evisa-page .ev-ready-btn--active {
+  background: var(--ev-primary);
+  border-color: var(--ev-primary);
+  color: var(--ev-white);
+}
+
+#evisa-page .ev-ready-icon {
+  width: 15px;
+  height: 15px;
+}
+
+#evisa-page .ev-info-box {
+  background: var(--ev-white);
+  border: 1.5px solid var(--ev-border);
+  border-radius: 16px;
+  padding: 24px 22px;
+}
+
+#evisa-page .ev-info-box-title {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ev-ink);
+  margin-bottom: 8px;
+}
+
+#evisa-page .ev-info-box-sub {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ev-muted);
+  margin-bottom: 18px;
+}
+
+#evisa-page .ev-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#evisa-page .ev-info-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--ev-surface);
+  border: 1px solid var(--ev-border);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ev-ink);
+}
+
+#evisa-page .ev-info-idx {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ev-primary);
+  flex-shrink: 0;
+}
+
+/* 4. Biometrics Comparison, Rules & Conditions Accordion */
+#evisa-page .ev-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+@media (min-width: 768px) {
+  #evisa-page .ev-compare-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+#evisa-page .ev-compare-card {
+  border-radius: 16px;
+  padding: 26px 24px;
+  border: 1.5px solid var(--ev-border);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+#evisa-page .ev-compare-card--sky {
+  background: var(--ev-sky-soft);
+  border-color: var(--ev-sky);
+}
+
+#evisa-page .ev-compare-card--neutral {
+  background: var(--ev-surface);
+}
+
+#evisa-page .ev-compare-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+#evisa-page .ev-compare-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--ev-primary);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+#evisa-page .ev-compare-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ev-ink);
+  line-height: 1.3;
+}
+
+#evisa-page .ev-compare-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ev-muted);
+}
+
+#evisa-page .ev-rules-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+@media (min-width: 768px) {
+  #evisa-page .ev-rules-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+#evisa-page .ev-rules-col {
+  border: 1px solid var(--ev-border);
+  border-radius: 14px;
+  padding: 22px;
+  background: var(--ev-white);
+}
+
+#evisa-page .ev-rules-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ev-ink);
+  margin-bottom: 14px;
+}
+
+#evisa-page .ev-rules-icon {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+}
+
+#evisa-page .ev-rules-icon--ok {
+  color: var(--ev-primary);
+}
+
+#evisa-page .ev-rules-icon--warn {
+  color: var(--ev-navy);
+}
+
+#evisa-page .ev-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#evisa-page .ev-rules-list li {
+  position: relative;
+  padding-inline-start: 18px;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--ev-muted);
+}
+
+#evisa-page .ev-rules-list li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 11px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ev-primary);
+}
+
+/* Shared Expandable Panel Animation */
+#evisa-page .ev-cond-accordion {
+  border: 1px solid var(--ev-border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--ev-white);
+}
+
+#evisa-page .ev-cond-row + .ev-cond-row {
+  border-top: 1px solid var(--ev-border);
+}
+
+#evisa-page .ev-cond-trigger {
+  width: 100%;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 22px;
+  border: 0;
+  background: transparent;
+  color: var(--ev-ink);
+  font-size: 16px;
+  font-weight: 800;
+  text-align: right;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+#evisa-page .ev-cond-trigger:hover {
+  background: var(--ev-surface);
+}
+
+#evisa-page .ev-cond-row--open .ev-cond-trigger {
+  color: var(--ev-primary);
+  background: var(--ev-sky-soft);
+}
+
+#evisa-page .ev-cond-chevron {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--ev-primary);
+  transition: transform 220ms ease;
+}
+
+#evisa-page .ev-cond-row--open .ev-cond-chevron,
+#evisa-page .ev-faq-item--open .ev-cond-chevron {
+  transform: rotate(180deg);
+}
+
+#evisa-page .ev-cond-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#evisa-page .ev-cond-row--open .ev-cond-panel,
+#evisa-page .ev-faq-item--open .ev-cond-panel {
+  grid-template-rows: 1fr;
+}
+
+#evisa-page .ev-cond-panel-inner {
+  overflow: hidden;
+}
+
+#evisa-page .ev-cond-body {
+  padding: 18px 22px 22px;
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--ev-muted);
+}
+
+/* 5. Interactive 7-Step Process (Royal Band) */
+#evisa-page .ev-steps-selector {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 22px;
+  scrollbar-width: thin;
+}
+
+@media (min-width: 1120px) {
+  #evisa-page .ev-steps-selector {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    overflow-x: visible;
+    padding-bottom: 0;
+  }
+}
+
+#evisa-page .ev-step-pill {
+  flex: 0 0 auto;
+  min-width: 136px;
+  min-height: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+  text-align: right;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+@media (min-width: 1120px) {
+  #evisa-page .ev-step-pill {
+    min-width: 0;
+  }
+}
+
+#evisa-page .ev-step-pill:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+#evisa-page .ev-step-pill--active {
+  background: var(--ev-sky);
+  border-color: var(--ev-sky);
+  color: var(--ev-navy);
+  transform: translateY(-2px);
+}
+
+#evisa-page .ev-step-num {
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0.9;
+}
+
+#evisa-page .ev-step-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+#evisa-page .ev-step-stage {
+  border-radius: 18px;
+  background: var(--ev-white);
+  color: var(--ev-ink);
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-shadow: 0 20px 44px rgba(10, 12, 48, 0.28);
+  animation: evPanelFade 240ms ease both;
+}
+
+@media (min-width: 768px) {
+  #evisa-page .ev-step-stage {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 36px 38px;
+    gap: 32px;
+  }
+}
+
+#evisa-page .ev-step-stage-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 720px;
+}
+
+#evisa-page .ev-step-stage-kicker {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ev-primary);
+}
+
+#evisa-page .ev-step-stage-title {
+  font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem);
+  font-weight: 800;
+  color: var(--ev-ink);
+}
+
+#evisa-page .ev-step-stage-short {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ev-primary);
+}
+
+#evisa-page .ev-step-stage-desc {
+  font-size: 15.5px;
+  line-height: 1.8;
+  color: var(--ev-muted);
+}
+
+#evisa-page .ev-step-stage-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+#evisa-page .ev-step-arrow {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  border: 1.5px solid var(--ev-border);
+  background: var(--ev-surface);
+  color: var(--ev-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+#evisa-page .ev-step-arrow:hover {
+  background: var(--ev-primary);
+  border-color: var(--ev-primary);
+  color: var(--ev-white);
+}
+
+/* 6. Pricing Card & Calculator */
+#evisa-page .ev-pricing-wrap {
+  max-width: 1040px;
+}
+
+#evisa-page .ev-pricing-card {
+  display: grid;
+  grid-template-columns: 1fr;
+  background: var(--ev-white);
+  border: 1.5px solid var(--ev-border);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 18px 42px rgba(22, 26, 49, 0.07);
+}
+
+@media (min-width: 820px) {
+  #evisa-page .ev-pricing-card {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  }
+}
+
+#evisa-page .ev-price-side {
+  padding: 32px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: var(--ev-white);
+  border-bottom: 1px solid var(--ev-border);
+}
+
+@media (min-width: 820px) {
+  #evisa-page .ev-price-side {
+    padding: 40px 36px;
+    border-bottom: 0;
+    border-inline-end: 1px solid var(--ev-border);
+  }
+}
+
+#evisa-page .ev-price-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#evisa-page .ev-price-num {
+  font-size: clamp(2.625rem, 2rem + 2vw, 3.5rem);
+  font-weight: 900;
+  line-height: 1.05;
+  color: var(--ev-primary);
+}
+
+#evisa-page .ev-price-unit {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ev-muted);
+}
+
+#evisa-page .ev-calc-box {
+  background: var(--ev-surface);
+  border: 1px solid var(--ev-border);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#evisa-page .ev-calc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ev-ink);
+}
+
+#evisa-page .ev-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#evisa-page .ev-step-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1.5px solid var(--ev-border);
+  background: var(--ev-white);
+  color: var(--ev-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+#evisa-page .ev-step-btn:hover:not(:disabled) {
+  background: var(--ev-primary);
+  border-color: var(--ev-primary);
+  color: var(--ev-white);
+}
+
+#evisa-page .ev-step-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+#evisa-page .ev-step-btn-icon {
+  width: 17px;
+  height: 17px;
+}
+
+#evisa-page .ev-step-val {
+  min-width: 28px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ev-ink);
+}
+
+#evisa-page .ev-calc-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--ev-border);
+  font-size: 15px;
+  color: var(--ev-muted);
+}
+
+#evisa-page .ev-calc-total strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ev-primary);
+}
+
+#evisa-page .ev-alt-route-link {
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ev-primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+#evisa-page .ev-alt-route-link:hover {
+  color: var(--ev-navy);
+}
+
+#evisa-page .ev-inclusions-side {
+  padding: 32px 26px;
+  background: var(--ev-surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+}
+
+@media (min-width: 820px) {
+  #evisa-page .ev-inclusions-side {
+    padding: 40px 36px;
+  }
+}
+
+#evisa-page .ev-inclusions-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ev-ink);
+}
+
+#evisa-page .ev-inclusions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#evisa-page .ev-inclusion-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.65;
+  color: var(--ev-ink);
+}
+
+/* 7. FAQ Accordion */
+#evisa-page .ev-faq-wrap {
+  max-width: 920px;
+}
+
+#evisa-page .ev-faq-list {
+  border: 1px solid var(--ev-border);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--ev-white);
+}
+
+#evisa-page .ev-faq-item + .ev-faq-item {
+  border-top: 1px solid var(--ev-border);
+}
+
+#evisa-page .ev-faq-trigger {
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  border: 0;
+  background: transparent;
+  color: var(--ev-ink);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: right;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+#evisa-page .ev-faq-trigger:hover {
+  background: var(--ev-surface);
+}
+
+#evisa-page .ev-faq-item--open .ev-faq-trigger {
+  color: var(--ev-primary);
+  background: var(--ev-sky-soft);
+}
+
+#evisa-page .ev-faq-answer {
+  padding: 18px 22px 24px;
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--ev-muted);
+}
+
+/* 8. Final Conversion Strip */
+#evisa-page .ev-final-cta {
+  background: var(--ev-navy);
+  color: var(--ev-white);
+  padding: 56px 0;
+}
+
+#evisa-page .ev-final-cta-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+@media (min-width: 860px) {
+  #evisa-page .ev-final-cta-row {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+#evisa-page .ev-final-title {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--ev-white);
+}
+
+#evisa-page .ev-final-sub {
+  margin-top: 8px;
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+#evisa-page .ev-final-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #evisa-page .ev-btn,
+  #evisa-page .ev-track-tab,
+  #evisa-page .ev-track-panel,
+  #evisa-page .ev-step-pill,
+  #evisa-page .ev-step-stage,
+  #evisa-page .ev-cond-panel,
+  #evisa-page .ev-cond-chevron,
+  #evisa-page .ev-doc-card,
+  #evisa-page .ev-ready-btn,
+  #evisa-page .ev-step-arrow,
+  #evisa-page .ev-step-btn {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   NASHKA CRM OPERATIONS PORTAL (/crm) — Brand V1.0 RTL Responsive System
+   ============================================================================ */
+
+#crm-app {
+  --crm-navy: #14134f;
+  --crm-navy-deep: #0f0e3d;
+  --crm-primary: #1f1c8c;
+  --crm-primary-hover: #171470;
+  --crm-sky: #c1e8fa;
+  --crm-sky-soft: #e8f5fd;
+  --crm-gold: #d9b55f;
+  --crm-canvas: #f4f6fb;
+  --crm-surface: #ffffff;
+  --crm-surface-muted: #f7f9fc;
+  --crm-border: #dce3ee;
+  --crm-border-strong: #c2ccdc;
+  --crm-ink: #121536;
+  --crm-muted: #56607a;
+  --crm-green: #0f766e;
+  --crm-green-soft: #e6f6f3;
+  --crm-amber: #b45309;
+  --crm-amber-soft: #fef3e2;
+  --crm-red: #b91c1c;
+  --crm-red-soft: #fdecec;
+  --crm-indigo: #3730a3;
+  --crm-indigo-soft: #eef0ff;
+  --crm-shadow-sm: 0 2px 8px rgba(20, 19, 79, 0.05);
+  --crm-shadow-md: 0 12px 30px rgba(20, 19, 79, 0.12);
+  --crm-radius: 14px;
+  --crm-radius-sm: 10px;
+  font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+  color: var(--crm-ink);
+  background: var(--crm-canvas);
+  min-height: 100vh;
+  direction: rtl;
+}
+
+#crm-app *,
+#crm-app *::before,
+#crm-app *::after {
+  box-sizing: border-box;
+}
+
+/* Auth Gate */
+#crm-app.crm-gate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: linear-gradient(155deg, #f4f7fc 0%, #e5f1fc 55%, #eef0fb 100%);
+}
+
+#crm-app .crm-gate-card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--crm-surface);
+  border: 1px solid var(--crm-border);
+  border-radius: 18px;
+  padding: 32px 28px;
+  box-shadow: var(--crm-shadow-md);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+#crm-app .crm-gate-logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+#crm-app .crm-gate-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 1.15rem + 0.5vw, 1.65rem);
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--crm-navy);
+}
+
+#crm-app .crm-gate-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: var(--crm-muted);
+}
+
+#crm-app .crm-gate-text {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--crm-navy);
+}
+
+#crm-app .crm-gate-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+#crm-app .crm-gate-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--crm-muted);
+  margin-top: 6px;
+}
+
+/* Loading Spinner */
+#crm-app .crm-spinner {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto;
+  border-radius: 999px;
+  border: 3px solid var(--crm-border);
+  border-top-color: var(--crm-primary);
+  animation: crmSpin 0.8s linear infinite;
+}
+
+@keyframes crmSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+#crm-app .crm-loading-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 260px;
+}
+
+/* Shell Layout */
+#crm-app.crm-shell {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 1024px) {
+  #crm-app.crm-shell {
+    flex-direction: row;
+  }
+}
+
+/* Desktop Sidebar */
+#crm-app .crm-sidebar {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  #crm-app .crm-sidebar {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 248px;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    background: var(--crm-navy);
+    color: #ffffff;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    transition: width 0.2s ease;
+    z-index: 30;
+  }
+
+  #crm-app .crm-sidebar--collapsed {
+    width: 76px;
+  }
+}
+
+#crm-app .crm-sidebar-brand {
+  height: 64px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#crm-app .crm-sidebar--collapsed .crm-sidebar-brand {
+  justify-content: center;
+}
+
+#crm-app .crm-sidebar-toggle {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--crm-radius-sm);
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--crm-gold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+#crm-app .crm-sidebar-toggle:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+#crm-app .crm-sidebar-user {
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+#crm-app .crm-sidebar-email {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#crm-app .crm-sidebar-role {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--crm-gold);
+}
+
+#crm-app .crm-sidebar-nav {
+  flex: 1;
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+}
+
+#crm-app .crm-nav-btn {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border-radius: var(--crm-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.84);
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+#crm-app .crm-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+}
+
+#crm-app .crm-nav-btn--active {
+  background: var(--crm-primary);
+  border-color: rgba(217, 181, 95, 0.65);
+  color: #ffffff;
+}
+
+#crm-app .crm-nav-btn-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+#crm-app .crm-sidebar--collapsed .crm-nav-btn {
+  justify-content: center;
+  padding: 8px;
+}
+
+#crm-app .crm-nav-icon {
+  color: var(--crm-gold);
+  flex-shrink: 0;
+}
+
+#crm-app .crm-nav-badge {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: rgba(193, 232, 250, 0.2);
+  color: var(--crm-sky);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#crm-app .crm-nav-badge--amber {
+  background: rgba(217, 181, 95, 0.24);
+  color: var(--crm-gold);
+}
+
+#crm-app .crm-sidebar-foot {
+  padding: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#crm-app .crm-sidebar-foot-btn {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: var(--crm-radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.92);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+#crm-app .crm-sidebar-foot-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+#crm-app .crm-sidebar-foot-btn--danger:hover {
+  background: var(--crm-red);
+  border-color: var(--crm-red);
+}
+
+/* Main Workspace & Topbar */
+#crm-app .crm-main-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#crm-app .crm-topbar {
+  height: 60px;
+  padding: 0 16px;
+  background: var(--crm-surface);
+  border-bottom: 1px solid var(--crm-border);
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (min-width: 1024px) {
+  #crm-app .crm-topbar {
+    height: 64px;
+    padding: 0 28px;
+  }
+}
+
+#crm-app .crm-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+#crm-app .crm-topbar-brand {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--crm-primary);
+}
+
+#crm-app .crm-topbar-sep {
+  color: var(--crm-muted);
+}
+
+#crm-app .crm-topbar-current {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--crm-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#crm-app .crm-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+#crm-app .crm-show-mobile {
+  display: inline-flex;
+}
+
+@media (min-width: 1024px) {
+  #crm-app .crm-show-mobile {
+    display: none;
+  }
+}
+
+#crm-app .crm-hide-xs {
+  display: none;
+}
+
+@media (min-width: 480px) {
+  #crm-app .crm-hide-xs {
+    display: inline-flex;
+  }
+}
+
+#crm-app .crm-content {
+  flex: 1;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 18px 14px 96px;
+}
+
+@media (min-width: 768px) {
+  #crm-app .crm-content {
+    padding: 24px 24px 96px;
+  }
+}
+
+@media (min-width: 1024px) {
+  #crm-app .crm-content {
+    padding: 28px 30px 44px;
+  }
+}
+
+/* Fixed Mobile Bottom Nav */
+#crm-app .crm-bottom-nav {
+  position: fixed;
+  right: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 40;
+  background: var(--crm-surface);
+  border-top: 1px solid var(--crm-border);
+  box-shadow: 0 -4px 18px rgba(20, 19, 79, 0.08);
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 4px 2px calc(4px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  #crm-app .crm-bottom-nav {
+    display: none;
+  }
+}
+
+#crm-app .crm-bnav-btn {
+  min-height: 54px;
+  padding: 4px 2px;
+  border: none;
+  background: transparent;
+  color: var(--crm-muted);
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+#crm-app .crm-bnav-btn--active {
+  color: var(--crm-primary);
+}
+
+#crm-app .crm-bnav-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#crm-app .crm-bnav-dot {
+  position: absolute;
+  top: -6px;
+  left: -10px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--crm-red);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+#crm-app .crm-bnav-label {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Typography & Utilities */
+#crm-app .crm-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+#crm-app .crm-stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#crm-app .crm-page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (min-width: 768px) {
+  #crm-app .crm-page-head {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+
+#crm-app .crm-h1 {
+  margin: 0;
+  font-size: clamp(1.35rem, 1.15rem + 0.55vw, 1.85rem);
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--crm-navy);
+}
+
+#crm-app .crm-h2 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--crm-navy);
+}
+
+#crm-app .crm-lead {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--crm-muted);
+}
+
+#crm-app .crm-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+#crm-app .crm-ink {
+  color: var(--crm-ink);
+}
+
+#crm-app .crm-muted {
+  color: var(--crm-muted);
+}
+
+#crm-app .crm-primary {
+  color: var(--crm-primary);
+}
+
+#crm-app .crm-border {
+  border: 1px solid var(--crm-border);
+}
+
+#crm-app .crm-pay-ok {
+  color: var(--crm-green);
+}
+
+#crm-app .crm-pay-due {
+  color: var(--crm-amber);
+}
+
+/* Buttons */
+#crm-app .crm-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--crm-radius-sm);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  white-space: nowrap;
+}
+
+#crm-app .crm-btn:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+#crm-app .crm-btn--sm {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+#crm-app .crm-btn--full {
+  width: 100%;
+}
+
+#crm-app .crm-btn--primary {
+  background: var(--crm-primary);
+  color: #ffffff;
+}
+
+#crm-app .crm-btn--primary:hover:not(:disabled) {
+  background: var(--crm-primary-hover);
+}
+
+#crm-app .crm-btn--secondary {
+  background: var(--crm-surface);
+  border-color: var(--crm-border-strong);
+  color: var(--crm-ink);
+}
+
+#crm-app .crm-btn--secondary:hover:not(:disabled) {
+  background: var(--crm-surface-muted);
+  border-color: var(--crm-primary);
+  color: var(--crm-primary);
+}
+
+#crm-app .crm-btn--danger {
+  background: var(--crm-red);
+  color: #ffffff;
+}
+
+#crm-app .crm-btn--danger:hover:not(:disabled) {
+  background: #991b1b;
+}
+
+#crm-app .crm-btn--danger-ghost {
+  background: transparent;
+  border-color: rgba(185, 28, 28, 0.35);
+  color: var(--crm-red);
+}
+
+#crm-app .crm-btn--danger-ghost:hover:not(:disabled) {
+  background: var(--crm-red-soft);
+}
+
+#crm-app .crm-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--crm-radius-sm);
+  border: 1px solid var(--crm-border);
+  background: var(--crm-surface);
+  color: var(--crm-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+#crm-app .crm-icon-btn:hover {
+  border-color: var(--crm-primary);
+  color: var(--crm-primary);
+}
+
+#crm-app .crm-icon-btn--danger:hover {
+  border-color: var(--crm-red);
+  color: var(--crm-red);
+  background: var(--crm-red-soft);
+}
+
+#crm-app .crm-inline-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--crm-primary);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+#crm-app .crm-inline-link:hover {
+  text-decoration: underline;
+}
+
+/* Badges */
+#crm-app .crm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+#crm-app .crm-badge--sky {
+  background: var(--crm-sky-soft);
+  color: #075985;
+}
+
+#crm-app .crm-badge--indigo {
+  background: var(--crm-indigo-soft);
+  color: var(--crm-indigo);
+}
+
+#crm-app .crm-badge--royal {
+  background: #e9eafb;
+  color: var(--crm-primary);
+}
+
+#crm-app .crm-badge--amber {
+  background: var(--crm-amber-soft);
+  color: var(--crm-amber);
+}
+
+#crm-app .crm-badge--green {
+  background: var(--crm-green-soft);
+  color: var(--crm-green);
+}
+
+#crm-app .crm-badge--slate {
+  background: #eef2f6;
+  color: #334155;
+}
+
+#crm-app .crm-badge--red {
+  background: var(--crm-red-soft);
+  color: var(--crm-red);
+}
+
+/* Alerts */
+#crm-app .crm-alert {
+  padding: 12px 14px;
+  border-radius: var(--crm-radius-sm);
+  border: 1px solid var(--crm-border);
+  font-size: 13.5px;
+  line-height: 1.65;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: right;
+}
+
+#crm-app .crm-alert--danger {
+  background: var(--crm-red-soft);
+  border-color: #f3c1c1;
+  color: #7f1d1d;
+}
+
+#crm-app .crm-alert--warning {
+  background: var(--crm-amber-soft);
+  border-color: #f6d59a;
+  color: #78350f;
+}
+
+#crm-app .crm-alert--info {
+  background: var(--crm-sky-soft);
+  border-color: #bae0f5;
+  color: #0c4a6e;
+}
+
+/* Cards */
+#crm-app .crm-card {
+  background: var(--crm-surface);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius);
+  padding: 18px;
+  box-shadow: var(--crm-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (min-width: 768px) {
+  #crm-app .crm-card {
+    padding: 22px;
+  }
+}
+
+#crm-app .crm-card--flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+#crm-app .crm-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#crm-app .crm-card-sub {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--crm-muted);
+}
+
+#crm-app .crm-subpanel {
+  background: var(--crm-surface-muted);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-sm);
+  padding: 14px;
+}
+
+/* KPI Grid */
+#crm-app .crm-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 560px) {
+  #crm-app .crm-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1120px) {
+  #crm-app .crm-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+#crm-app .crm-kpi-card {
+  background: var(--crm-surface);
+  border: 1px solid var(--crm-border);
+  border-top: 3px solid var(--crm-primary);
+  border-radius: var(--crm-radius);
+  padding: 18px;
+  text-align: right;
+  font-family: inherit;
+  box-shadow: var(--crm-shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+#crm-app button.crm-kpi-card {
+  cursor: pointer;
+}
+
+#crm-app button.crm-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--crm-shadow-md);
+}
+
+#crm-app .crm-kpi-card--sky {
+  border-top-color: #0284c7;
+}
+
+#crm-app .crm-kpi-card--indigo {
+  border-top-color: var(--crm-primary);
+}
+
+#crm-app .crm-kpi-card--amber {
+  border-top-color: #d97706;
+}
+
+#crm-app .crm-kpi-card--green {
+  border-top-color: var(--crm-green);
+}
+
+#crm-app .crm-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#crm-app .crm-kpi-label {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--crm-muted);
+}
+
+#crm-app .crm-kpi-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--crm-radius-sm);
+  background: var(--crm-surface-muted);
+  color: var(--crm-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#crm-app .crm-kpi-value {
+  font-size: clamp(1.35rem, 1.1rem + 0.5vw, 1.75rem);
+  font-weight: 800;
+  color: var(--crm-navy);
+  line-height: 1.25;
+}
+
+#crm-app .crm-kpi-hint {
+  font-size: 12.5px;
+  color: var(--crm-muted);
+}
+
+/* Finance Strip */
+#crm-app .crm-finance-strip {
+  background: var(--crm-surface);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius);
+  padding: 16px 20px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  #crm-app .crm-finance-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+#crm-app .crm-finance-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+#crm-app .crm-finance-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--crm-muted);
+}
+
+#crm-app .crm-finance-val {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--crm-navy);
+}
+
+#crm-app .crm-finance-val--ok {
+  color: var(--crm-green);
+}
+
+#crm-app .crm-finance-val--due {
+  color: var(--crm-amber);
+}
+
+#crm-app .crm-finance-link {
+  border: none;
+  background: var(--crm-sky-soft);
+  color: var(--crm-primary);
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--crm-radius-sm);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+#crm-app .crm-finance-link:hover {
+  background: var(--crm-sky);
+}
+
+/* Home Grid */
+#crm-app .crm-home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+@media (min-width: 1024px) {
+  #crm-app .crm-home-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+}
+
+/* List Rows & Biometrics */
+#crm-app .crm-list-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#crm-app .crm-list-row {
+  width: 100%;
+  text-align: right;
+  font-family: inherit;
+  background: var(--crm-surface-muted);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+#crm-app .crm-list-row:hover {
+  border-color: var(--crm-primary);
+  background: #ffffff;
+}
+
+#crm-app .crm-bio-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+#crm-app .crm-date-pill {
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--crm-indigo-soft);
+  color: var(--crm-indigo);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#crm-app .crm-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #e6ebf4;
+  overflow: hidden;
+}
+
+#crm-app .crm-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--crm-primary);
+}
+
+#crm-app .crm-mini-empty {
+  padding: 20px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--crm-muted);
+  background: var(--crm-surface-muted);
+  border-radius: var(--crm-radius-sm);
+}
+
+/* Search & Toolbars */
+#crm-app .crm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+#crm-app .crm-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+}
+
+#crm-app .crm-search-icon {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--crm-muted);
+  pointer-events: none;
+}
+
+#crm-app .crm-search-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 40px 0 14px;
+  border-radius: var(--crm-radius-sm);
+  border: 1px solid var(--crm-border-strong);
+  background: var(--crm-surface);
+  color: var(--crm-ink);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+#crm-app .crm-search-input:focus {
+  outline: none;
+  border-color: var(--crm-primary);
+  box-shadow: 0 0 0 3px rgba(31, 28, 140, 0.12);
+}
+
+#crm-app .crm-select {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--crm-radius-sm);
+  border: 1px solid var(--crm-border-strong);
+  background: var(--crm-surface);
+  color: var(--crm-ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+/* Incoming & Customers Grids */
+#crm-app .crm-incoming-grid,
+#crm-app .crm-customers-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (min-width: 720px) {
+  #crm-app .crm-incoming-grid,
+  #crm-app .crm-customers-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  #crm-app .crm-customers-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+#crm-app .crm-incoming-card,
+#crm-app .crm-customer-card {
+  background: var(--crm-surface);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: right;
+  font-family: inherit;
+  box-shadow: var(--crm-shadow-sm);
+}
+
+#crm-app .crm-customer-card {
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+#crm-app .crm-customer-card:hover {
+  border-color: var(--crm-primary);
+  transform: translateY(-2px);
+}
+
+#crm-app .crm-customer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--crm-border);
+  font-size: 12.5px;
+}
+
+#crm-app .crm-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: var(--crm-muted);
+}
+
+#crm-app .crm-inline-note {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--crm-surface-muted);
+  border: 1px solid var(--crm-border);
+  font-size: 12.5px;
+  color: var(--crm-muted);
+}
+
+#crm-app .crm-inline-warn {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--crm-amber-soft);
+  border: 1px solid #f6d59a;
+  font-size: 12.5px;
+  color: #78350f;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Filter Tabs & View Toggle */
+#crm-app .crm-filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#crm-app .crm-ftab {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--crm-radius-sm);
+  border: 1px solid var(--crm-border);
+  background: var(--crm-surface);
+  color: var(--crm-muted);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+#crm-app .crm-ftab--active {
+  background: var(--crm-navy);
+  border-color: var(--crm-navy);
+  color: #ffffff;
+}
+
+#crm-app .crm-ftab-num {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(128, 138, 160, 0.16);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+#crm-app .crm-ftab--active .crm-ftab-num {
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--crm-gold);
+}
+
+#crm-app .crm-view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-sm);
+  background: var(--crm-surface);
+  overflow: hidden;
+}
+
+#crm-app .crm-vt-btn {
+  min-height: 40px;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--crm-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+#crm-app .crm-vt-btn--active {
+  background: var(--crm-primary);
+  color: #ffffff;
+}
+
+/* Kanban Board */
+#crm-app .crm-kanban-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (min-width: 720px) {
+  #crm-app .crm-kanban-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1240px) {
+  #crm-app .crm-kanban-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+#crm-app .crm-kanban-col {
+  background: #edf1f8;
+  border: 1px solid var(--crm-border);
+  border-top: 4px solid var(--crm-primary);
+  border-radius: var(--crm-radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 220px;
+}
+
+#crm-app .crm-col--sky {
+  border-top-color: #0284c7;
+}
+
+#crm-app .crm-col--indigo {
+  border-top-color: var(--crm-primary);
+}
+
+#crm-app .crm-col--amber {
+  border-top-color: #d97706;
+}
+
+#crm-app .crm-col--green {
+  border-top-color: var(--crm-green);
+}
+
+#crm-app .crm-kanban-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--crm-navy);
+  padding: 2px 4px;
+}
+
+#crm-app .crm-kanban-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#crm-app .crm-kanban-card {
+  width: 100%;
+  text-align: right;
+  font-family: inherit;
+  background: var(--crm-surface);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: var(--crm-shadow-sm);
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+
+#crm-app .crm-kanban-card:hover {
+  border-color: var(--crm-primary);
+  transform: translateY(-1px);
+}
+
+/* Tables */
+#crm-app .crm-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+#crm-app .crm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  min-width: 720px;
+}
+
+#crm-app .crm-table th {
+  text-align: right;
+  padding: 12px 14px;
+  background: var(--crm-surface-muted);
+  border-bottom: 1px solid var(--crm-border);
+  font-weight: 800;
+  color: var(--crm-navy);
+  white-space: nowrap;
+}
+
+#crm-app .crm-table td {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--crm-border);
+  vertical-align: middle;
+}
+
+#crm-app .crm-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+#crm-app .crm-table tbody tr:hover {
+  background: #f9fbff;
+}
+
+/* Subtabs */
+#crm-app .crm-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid var(--crm-border);
+  padding-bottom: 2px;
+}
+
+#crm-app .crm-subtab {
+  min-height: 40px;
+  padding: 0 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--crm-muted);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#crm-app .crm-subtab--active {
+  color: var(--crm-primary);
+  border-bottom-color: var(--crm-primary);
+}
+
+/* Drawers & Modals */
+#crm-app .crm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: flex-end;
+}
+
+#crm-app .crm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+#crm-app .crm-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 14, 61, 0.52);
+}
+
+#crm-app .crm-drawer {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 560px;
+  height: 100%;
+  background: var(--crm-surface);
+  box-shadow: -8px 0 32px rgba(15, 14, 61, 0.22);
+  display: flex;
+  flex-direction: column;
+}
+
+#crm-app .crm-drawer--wide {
+  max-width: 720px;
+}
+
+#crm-app .crm-modal {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 620px;
+  max-height: calc(100vh - 32px);
+  background: var(--crm-surface);
+  border-radius: 16px;
+  box-shadow: var(--crm-shadow-md);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#crm-app .crm-drawer-head {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--crm-border);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+#crm-app .crm-drawer-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--crm-navy);
+}
+
+#crm-app .crm-drawer-sub {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--crm-muted);
+}
+
+#crm-app .crm-drawer-body,
+#crm-app .crm-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+#crm-app .crm-drawer-foot {
+  padding: 14px 20px;
+  border-top: 1px solid var(--crm-border);
+  background: var(--crm-surface-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+/* Detail Stats & Stepper */
+#crm-app .crm-detail-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 560px) {
+  #crm-app .crm-detail-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+#crm-app .crm-note-box {
+  padding: 12px 14px;
+  border-radius: var(--crm-radius-sm);
+  background: var(--crm-surface-muted);
+  border: 1px solid var(--crm-border);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+#crm-app .crm-stepper-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 560px) {
+  #crm-app .crm-stepper-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+#crm-app .crm-stage-btn {
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--crm-radius-sm);
+  border: 1px solid var(--crm-border);
+  background: var(--crm-surface);
+  color: var(--crm-muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: right;
+  cursor: pointer;
+}
+
+#crm-app .crm-stage-btn--done {
+  border-color: #99f6e4;
+  background: var(--crm-green-soft);
+  color: var(--crm-green);
+}
+
+#crm-app .crm-stage-btn--active {
+  border-color: var(--crm-primary);
+  background: var(--crm-primary);
+  color: #ffffff;
+}
+
+#crm-app .crm-stage-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(128, 138, 160, 0.16);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+#crm-app .crm-stage-btn--active .crm-stage-num {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+/* Forms */
+#crm-app .crm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+#crm-app .crm-form-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 600px) {
+  #crm-app .crm-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+#crm-app .crm-inline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--crm-surface);
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-sm);
+}
+
+#crm-app .crm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--crm-navy);
+}
+
+#crm-app .crm-input,
+#crm-app .crm-textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: var(--crm-radius-sm);
+  border: 1px solid var(--crm-border-strong);
+  background: var(--crm-surface);
+  color: var(--crm-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+#crm-app .crm-textarea {
+  min-height: 76px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+#crm-app .crm-input:focus,
+#crm-app .crm-textarea:focus {
+  outline: none;
+  border-color: var(--crm-primary);
+  box-shadow: 0 0 0 3px rgba(31, 28, 140, 0.12);
+}
+
+#crm-app .crm-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+#crm-app .crm-form-error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--crm-red-soft);
+  color: var(--crm-red);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#crm-app .crm-chip {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--crm-border-strong);
+  background: var(--crm-surface);
+  color: var(--crm-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#crm-app .crm-chip--active {
+  background: var(--crm-primary);
+  border-color: var(--crm-primary);
+  color: #ffffff;
+}
+
+#crm-app .crm-money-box {
+  padding: 14px;
+  border-radius: var(--crm-radius-sm);
+  background: var(--crm-surface-muted);
+  border: 1px solid var(--crm-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#crm-app .crm-money-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--crm-navy);
+  padding-top: 8px;
+  border-top: 1px solid var(--crm-border);
+}
+
+/* Toggle Rows */
+#crm-app .crm-toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+#crm-app .crm-toggle-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--crm-primary);
+  flex-shrink: 0;
+}
+
+#crm-app .crm-toggle-row--boxed {
+  padding: 10px 12px;
+  border: 1px solid var(--crm-border);
+  border-radius: var(--crm-radius-sm);
+  background: var(--crm-surface-muted);
+}
+
+/* Beneficiaries, Documents & Timeline */
+#crm-app .crm-ben-row,
+#crm-app .crm-doc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: var(--crm-radius-sm);
+  background: var(--crm-surface);
+  border: 1px solid var(--crm-border);
+}
+
+#crm-app .crm-doc-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--crm-sky-soft);
+  color: var(--crm-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+#crm-app .crm-upload-zone {
+  border: 2px dashed var(--crm-border-strong);
+  border-radius: var(--crm-radius);
+  padding: 16px;
+  background: var(--crm-surface-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#crm-app .crm-wa-draft-box {
+  padding: 14px;
+  border-radius: var(--crm-radius-sm);
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#crm-app .crm-draft-preview {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #dcfce7;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--crm-ink);
+  white-space: pre-wrap;
+}
+
+#crm-app .crm-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 12px;
+  border-right: 2px solid var(--crm-border);
+}
+
+#crm-app .crm-timeline-item {
+  position: relative;
+  padding: 10px 12px;
+  border-radius: var(--crm-radius-sm);
+  background: var(--crm-surface-muted);
+  border: 1px solid var(--crm-border);
+}
+
+#crm-app .crm-timeline-dot {
+  position: absolute;
+  top: 14px;
+  right: -19px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--crm-primary);
+  border: 2px solid var(--crm-surface);
+}
+
+/* Quick Links (Settings) */
+#crm-app .crm-quick-links-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 720px) {
+  #crm-app .crm-quick-links-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+#crm-app .crm-quick-link-card {
+  padding: 14px;
+  border-radius: var(--crm-radius-sm);
+  border: 1px solid var(--crm-border);
+  background: var(--crm-surface-muted);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+#crm-app .crm-quick-link-card:hover {
+  border-color: var(--crm-primary);
+  background: #ffffff;
+}
+
+/* Empty State */
+#crm-app .crm-empty {
+  padding: 36px 18px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+#crm-app .crm-empty-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--crm-sky-soft);
+  color: var(--crm-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#crm-app .crm-empty-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--crm-navy);
+}
+
+#crm-app .crm-empty-desc {
+  margin: 0;
+  max-width: 400px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--crm-muted);
+}
+
+/* Toast Notification */
+#crm-app .crm-toast {
+  position: fixed;
+  bottom: 78px;
+  left: 16px;
+  right: 16px;
+  max-width: 440px;
+  margin: 0 auto;
+  z-index: 90;
+  padding: 12px 14px;
+  border-radius: 12px;
+  box-shadow: var(--crm-shadow-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (min-width: 1024px) {
+  #crm-app .crm-toast {
+    bottom: 24px;
+    left: 24px;
+    right: auto;
+    margin: 0;
+  }
+}
+
+#crm-app .crm-toast--success {
+  background: var(--crm-navy);
+  color: #ffffff;
+}
+
+#crm-app .crm-toast--error {
+  background: var(--crm-red);
+  color: #ffffff;
+}
+
+#crm-app .crm-toast-close {
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #crm-app .crm-spinner,
+  #crm-app .crm-sidebar,
+  #crm-app .crm-nav-btn,
+  #crm-app .crm-btn,
+  #crm-app .crm-kpi-card,
+  #crm-app .crm-list-row,
+  #crm-app .crm-customer-card,
+  #crm-app .crm-kanban-card,
+  #crm-app .crm-quick-link-card {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+

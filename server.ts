@@ -39,6 +39,7 @@ import {
   type ServerStaffRole,
   type SoftDeleteRecordMeta,
 } from './server/operationsCore.ts';
+import { createResoolAdminRouter } from './server/resool/routes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1385,6 +1386,10 @@ async function startServer(): Promise<void> {
     if (
       req.path === '/admin' ||
       req.path.startsWith('/admin/') ||
+      req.path === '/crm' ||
+      req.path.startsWith('/crm/') ||
+      req.path === '/ops' ||
+      req.path.startsWith('/ops/') ||
       req.path === '/track' ||
       req.path.startsWith('/api/admin')
     ) {
@@ -1457,6 +1462,7 @@ async function startServer(): Promise<void> {
     next();
   });
   app.use('/api/admin', adminRateLimit);
+  app.use('/api/admin/resool', createResoolAdminRouter({ requireAdminPermission }));
 
   const healthRateLimit = createRateLimiter(30, 15 * 60 * 1000);
 

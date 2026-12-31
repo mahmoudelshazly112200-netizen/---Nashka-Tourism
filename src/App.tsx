@@ -31,6 +31,9 @@ const ElectronicTouristVisaPage = lazy(() =>
 const UmrahVisaPage = lazy(() =>
   import('./pages/Umrah/UmrahVisaPage').then((m) => ({ default: m.UmrahVisaPage }))
 );
+const CrmPortalPage = lazy(() =>
+  import('./pages/Crm/CrmPortalPage').then((m) => ({ default: m.CrmPortalPage }))
+);
 
 function RouteLoadingFallback() {
   return (
@@ -88,6 +91,8 @@ export default function App() {
             <Route path="/faq" element={<FaqPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/admin/*" element={<AdminPage />} />
+            <Route path="/crm/*" element={<CrmPortalPage />} />
+            <Route path="/ops/*" element={<Navigate to="/crm" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
