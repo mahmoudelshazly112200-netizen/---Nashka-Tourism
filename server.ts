@@ -343,6 +343,7 @@ const DATA_DIR = resolveWritableDataDir();
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const APPLICATIONS_DB_PATH = path.join(DATA_DIR, 'applications.json');
 const LEADS_DB_PATH = path.join(DATA_DIR, 'leads.json');
+const INQUIRIES_DB_PATH = path.join(DATA_DIR, 'inquiries.json');
 const AUDIT_LOGS_DB_PATH = path.join(DATA_DIR, 'audit_logs.json');
 const TRASH_CUSTOMERS_DB_PATH = path.join(DATA_DIR, 'trashed_customers.json');
 const IN_FLIGHT_REFERENCE_IDS = new Set<string>();
@@ -356,6 +357,9 @@ function ensureStorageReady(): void {
   }
   if (!fs.existsSync(LEADS_DB_PATH)) {
     fs.writeFileSync(LEADS_DB_PATH, JSON.stringify([], null, 2), 'utf-8');
+  }
+  if (!fs.existsSync(INQUIRIES_DB_PATH)) {
+    fs.writeFileSync(INQUIRIES_DB_PATH, JSON.stringify([], null, 2), 'utf-8');
   }
   if (!fs.existsSync(AUDIT_LOGS_DB_PATH)) {
     fs.writeFileSync(AUDIT_LOGS_DB_PATH, JSON.stringify([], null, 2), 'utf-8');
@@ -566,6 +570,43 @@ function writeProgressiveLeads(records: StoredProgressiveLeadRecord[]): void {
   const tempPath = `${LEADS_DB_PATH}.tmp`;
   fs.writeFileSync(tempPath, JSON.stringify(records, null, 2), 'utf-8');
   fs.renameSync(tempPath, LEADS_DB_PATH);
+}
+
+interface StoredContactInquiryRecord {
+  id: string;
+  fullName: string;
+  phone: string;
+  email?: string;
+  service: 'tourist_visa' | 'electronic_tourist_visa' | 'umrah_visa' | 'other';
+  serviceLabelAr: string;
+  message: string;
+  status: 'new';
+  createdAt: string;
+}
+
+const CONTACT_INQUIRY_SERVICES: Record<StoredContactInquiryRecord['service'], string> = {
+  tourist_visa: 'التأشيرة السياحية السعودية',
+  electronic_tourist_visa: 'التأشيرة السياحية الإلكترونية',
+  umrah_visa: 'تأشيرة العمرة',
+  other: 'استفسار آخر',
+};
+
+function readContactInquiries(): StoredContactInquiryRecord[] {
+  ensureStorageReady();
+  try {
+    const raw = fs.readFileSync(INQUIRIES_DB_PATH, 'utf-8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeContactInquiries(records: StoredContactInquiryRecord[]): void {
+  ensureStorageReady();
+  const tempPath = `${INQUIRIES_DB_PATH}.tmp`;
+  fs.writeFileSync(tempPath, JSON.stringify(records, null, 2), 'utf-8');
+  fs.renameSync(tempPath, INQUIRIES_DB_PATH);
 }
 
 function readTrashedCustomers(): StoredTrashedCustomerRecord[] {
@@ -1453,6 +1494,7 @@ async function startServer(): Promise<void> {
 
   const submitRateLimit = createRateLimiter(20, 15 * 60 * 1000);
   const leadsRateLimit = createRateLimiter(30, 15 * 60 * 1000);
+  const inquiriesRateLimit = createRateLimiter(15, 15 * 60 * 1000);
   const trackRateLimit = createRateLimiter(25, 15 * 60 * 1000);
   const eventsRateLimit = createRateLimiter(120, 15 * 60 * 1000);
   const adminRateLimit = createRateLimiter(120, 15 * 60 * 1000);
@@ -1844,6 +1886,96 @@ async function startServer(): Promise<void> {
       leadId: outcome.lead.id,
       status: outcome.lead.status,
     });
+  });
+
+  app.post('/api/inquiries', inquiriesRateLimit, async (req, res) => {
+    const body = (req.body || {}) as {
+      fullName?: unknown;
+      phone?: unknown;
+      email?: unknown;
+      service?: unknown;
+      message?: unknown;
+      website?: unknown;
+      companyUrl?: unknown;
+    };
+
+    if (
+      String(body.website || '').trim().length > 0 ||
+      String(body.companyUrl || '').trim().length > 0
+    ) {
+      res.status(400).json({
+        ok: false,
+        error: 'تعذر معالجة الرسالة، يرجى المحاولة بشكل صحيح.',
+      });
+      return;
+    }
+
+    const fullName = sanitizePlainText(body.fullName, 120);
+    const rawPhone = sanitizePlainText(body.phone, 24).replace(/[٠-٩]/g, (d) =>
+      String(d.charCodeAt(0) - 0x0660)
+    ).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+    const compactPhone = rawPhone.replace(/[\s\-()]/g, '');
+    const email = sanitizePlainText(body.email, 160);
+    const serviceKey = sanitizePlainText(body.service, 40) as StoredContactInquiryRecord['service'];
+    const message = sanitizePlainText(body.message, 2000);
+
+    const fieldErrors: Record<string, string> = {};
+    if (fullName.length < 3 || fullName.length > 120) {
+      fieldErrors.fullName = 'يرجى إدخال الاسم بالكامل (3 أحرف على الأقل)';
+    }
+    if (!/^\+?\d{8,15}$/.test(compactPhone)) {
+      fieldErrors.phone = 'يرجى إدخال رقم هاتف صحيح';
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      fieldErrors.email = 'يرجى إدخال بريد إلكتروني صحيح';
+    }
+    if (!(serviceKey in CONTACT_INQUIRY_SERVICES)) {
+      fieldErrors.service = 'يرجى اختيار الخدمة المطلوبة';
+    }
+    if (message.length < 10 || message.length > 2000) {
+      fieldErrors.message = 'يرجى كتابة تفاصيل استفسارك (10 أحرف على الأقل)';
+    }
+
+    if (Object.keys(fieldErrors).length > 0) {
+      res.status(400).json({
+        ok: false,
+        error: 'يرجى مراجعة الحقول المطلوبة وإعادة المحاولة.',
+        fieldErrors,
+      });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const inquiryId = `INQ-${crypto.randomUUID()}`;
+    const record: StoredContactInquiryRecord = {
+      id: inquiryId,
+      fullName,
+      phone: compactPhone,
+      ...(email ? { email } : {}),
+      service: serviceKey,
+      serviceLabelAr: CONTACT_INQUIRY_SERVICES[serviceKey],
+      message,
+      status: 'new',
+      createdAt: nowIso,
+    };
+
+    try {
+      await runSerialized('inquiries', () => {
+        const existing = readContactInquiries();
+        writeContactInquiries([record, ...existing]);
+      });
+
+      res.status(201).json({
+        ok: true,
+        inquiryId,
+        receivedAtIso: nowIso,
+      });
+    } catch {
+      res.status(500).json({
+        ok: false,
+        error: 'حدث خطأ مؤقت أثناء حفظ رسالتك، يرجى المحاولة مرة أخرى.',
+      });
+    }
   });
 
   app.post(

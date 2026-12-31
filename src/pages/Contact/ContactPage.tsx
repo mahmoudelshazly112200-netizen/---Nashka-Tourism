@@ -1,506 +1,673 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  AlertCircle,
-  Building2,
-  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Home,
+  Loader2,
+  Mail,
+  MapPin,
+  PhoneCall,
+  Send,
 } from 'lucide-react';
-import {
-  BackToHomeLink,
-  NashkaCard,
-  PageLayout,
-  ResponsiveGrid,
-  SectionActions,
-  SectionContent,
-  SectionGrid,
-  SectionHeader,
-  SectionWrapper,
-} from '../../components/layout';
-import { Button } from '../../components/ui/Button';
-import { SelectField, TextAreaField, TextField } from '../../components/ui/FormControls';
-import {
-  NavArrowRtlDuotoneIcon,
-  NavHelpDuotoneIcon,
-  NavMailDuotoneIcon,
-  NavPhoneDuotoneIcon,
-  NavSearchDuotoneIcon,
-  NavWhatsappDuotoneIcon,
-  TrustShieldDuotoneIcon,
-} from '../../components/ui/NashkaDuotoneIcons';
-import { NashkaIconBox } from '../../components/ui/NashkaIcon';
-import { CONTACT_CONFIG, VISA_SERVICE_CONFIG } from '../../constants/brand';
+import contactHeroBanner from '../../assets/images/contact_hero_travelers_1798742132276.jpg';
+import { PageLayout } from '../../components/layout';
+import { CONTACT_CONFIG } from '../../constants/brand';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { TRACKING_CONFIG } from '../../tracking/config';
+import { getConsentState, subscribeConsent } from '../../tracking/consentManager';
 import {
   trackCtaClick,
   trackEmailClick,
   trackPhoneClick,
-  trackWhatsAppClick,
 } from '../../tracking/trackingManager';
-import { formatEgpAmount } from '../../utils/formatters';
 
-const INQUIRY_TOPIC_OPTIONS = [
-  { value: 'new_visa', label: 'تقديم طلب تأشيرة سياحية جديد' },
-  { value: 'documents_biometrics', label: 'الاستفسار عن المستندات وموعد تساهيل' },
-  { value: 'track_existing', label: 'متابعة حالة طلب حالي' },
-  { value: 'general', label: 'استفسار عام عن الخدمات والرسوم' },
-];
+const OFFICE_ADDRESS_AR =
+  '5 شارع محمد الشرقاوي، متفرع من شارع اللبيني، الملك فيصل، الجيزة';
+
+const OFFICE_HOURS_AR = 'من 10 صباحًا حتى 7 مساءً';
+
+const GOOGLE_MAPS_LINK_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+  OFFICE_ADDRESS_AR
+)}`;
+
+const GOOGLE_MAPS_EMBED_URL = `https://maps.google.com/maps?q=${encodeURIComponent(
+  OFFICE_ADDRESS_AR
+)}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+
+const SERVICE_OPTIONS = [
+  { value: '', label: 'اختر الخدمة المطلوبة' },
+  { value: 'tourist_visa', label: 'التأشيرة السياحية السعودية' },
+  { value: 'electronic_tourist_visa', label: 'التأشيرة السياحية الإلكترونية' },
+  { value: 'umrah_visa', label: 'تأشيرة العمرة' },
+  { value: 'other', label: 'استفسار آخر' },
+] as const;
+
+type FormErrors = {
+  fullName?: string;
+  phone?: string;
+  email?: string;
+  service?: string;
+  message?: string;
+  form?: string;
+};
+
+type SubmitSuccessState = {
+  inquiryId: string;
+  receivedAtIso: string;
+};
+
+function normalizeDigitsForValidation(value: string): string {
+  return value
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/[\s\-()]/g, '');
+}
+
+function canAutoLoadMapFromConsent(): boolean {
+  if (!TRACKING_CONFIG.CONSENT_REQUIRED) return true;
+  const consent = getConsentState();
+  if (consent.decision === 'pending') return false;
+  return Boolean(consent.analytics || consent.marketing);
+}
 
 export function ContactPage() {
   usePageMeta({
     title: 'تواصل معنا | نشكا للسياحة',
     description:
-      'تواصل مع فريق نشكا للسياحة عبر الهاتف أو واتساب أو البريد الإلكتروني للاستفسار عن التأشيرة السياحية السعودية ومتابعة الطلبات',
+      'تواصل مع فريق نشكا للسياحة للاستفسار عن خدمات التأشيرات السعودية ومتابعة طلباتك عبر الهاتف أو البريد الإلكتروني أو زيارة المقر الرئيسي.',
     robots: 'index, follow',
     canonicalPath: '/contact',
   });
 
+  const baseId = useId();
+  const fullNameId = `${baseId}-full-name`;
+  const phoneId = `${baseId}-phone`;
+  const emailId = `${baseId}-email`;
+  const serviceId = `${baseId}-service`;
+  const messageId = `${baseId}-message`;
+  const websiteId = `${baseId}-website`;
+
+  const [heroImageFailed, setHeroImageFailed] = useState(false);
+
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [topic, setTopic] = useState('new_visa');
+  const [email, setEmail] = useState('');
+  const [service, setService] = useState('');
   const [message, setMessage] = useState('');
-  const [errors, setErrors] = useState<{
-    fullName?: string;
-    phone?: string;
-    message?: string;
-  }>({});
-  const [submittedWhatsappUrl, setSubmittedWhatsappUrl] = useState('');
-  const errorAlertRef = useRef<HTMLDivElement>(null);
-  const readyStatusRef = useRef<HTMLDivElement>(null);
+  const [honeypot, setHoneypot] = useState('');
 
-  const hasFormErrors = Object.values(errors).some(Boolean);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [successState, setSuccessState] = useState<SubmitSuccessState | null>(null);
 
-  const handleInquirySubmit = (e: React.FormEvent) => {
+  const [mapAllowedByConsent, setMapAllowedByConsent] = useState<boolean>(() =>
+    canAutoLoadMapFromConsent()
+  );
+  const [mapManuallyEnabled, setMapManuallyEnabled] = useState(false);
+
+  const submitLockRef = useRef(false);
+  const errorStatusRef = useRef<HTMLParagraphElement>(null);
+  const successStatusRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    setMapAllowedByConsent(canAutoLoadMapFromConsent());
+    const unsubscribe = subscribeConsent(() => {
+      setMapAllowedByConsent(canAutoLoadMapFromConsent());
+    });
+    return unsubscribe;
+  }, []);
+
+  const shouldRenderMapIframe = mapAllowedByConsent || mapManuallyEnabled;
+  const hasVisibleErrors = Boolean(
+    errors.form ||
+      errors.fullName ||
+      errors.phone ||
+      errors.email ||
+      errors.service ||
+      errors.message
+  );
+
+  const validateClientForm = (): FormErrors => {
+    const next: FormErrors = {};
+    const trimmedName = fullName.trim();
+    const compactPhone = normalizeDigitsForValidation(phone.trim());
+    const trimmedEmail = email.trim();
+    const trimmedMessage = message.trim();
+
+    if (trimmedName.length < 3) {
+      next.fullName = 'يرجى إدخال الاسم بالكامل (3 أحرف على الأقل)';
+    }
+    if (!/^\+?\d{8,15}$/.test(compactPhone)) {
+      next.phone = 'يرجى إدخال رقم هاتف صحيح';
+    }
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
+      next.email = 'يرجى إدخال بريد إلكتروني صحيح';
+    }
+    if (!service) {
+      next.service = 'يرجى اختيار الخدمة المطلوبة';
+    }
+    if (trimmedMessage.length < 10) {
+      next.message = 'يرجى كتابة تفاصيل استفسارك (10 أحرف على الأقل)';
+    }
+
+    return next;
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const nextErrors: { fullName?: string; phone?: string; message?: string } = {};
+    if (submitLockRef.current || isSubmitting) return;
 
-    if (!fullName.trim() || fullName.trim().length < 2) {
-      nextErrors.fullName = 'يرجى إدخال الاسم الكامل';
-    }
-    const cleanPhoneDigits = phone.replace(/[^\d]/g, '');
-    if (cleanPhoneDigits.length < 8) {
-      nextErrors.phone = 'يرجى إدخال رقم هاتف أو واتساب صحيح';
-    }
-    if (!message.trim() || message.trim().length < 5) {
-      nextErrors.message = 'يرجى كتابة تفاصيل استفسارك باختصار';
-    }
-
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
-      setSubmittedWhatsappUrl('');
+    const clientErrors = validateClientForm();
+    if (Object.keys(clientErrors).length > 0) {
+      setErrors(clientErrors);
+      setSuccessState(null);
       window.requestAnimationFrame(() => {
-        errorAlertRef.current?.focus();
+        errorStatusRef.current?.focus();
       });
       return;
     }
 
     setErrors({});
-    const topicLabel =
-      INQUIRY_TOPIC_OPTIONS.find((opt) => opt.value === topic)?.label ||
-      'استفسار عن التأشيرة السياحية';
+    setSuccessState(null);
+    setIsSubmitting(true);
+    submitLockRef.current = true;
 
-    const composedMessage = [
-      'مرحباً نشكا للسياحة، لديّ استفسار عبر صفحة تواصل معنا:',
-      `الاسم: ${fullName.trim()}`,
-      `الهاتف: ${phone.trim()}`,
-      `الموضوع: ${topicLabel}`,
-      `الرسالة: ${message.trim()}`,
-    ].join('\n');
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 12000);
 
-    const whatsappHref = CONTACT_CONFIG.getWhatsappHref(composedMessage);
-    setSubmittedWhatsappUrl(whatsappHref);
-    window.requestAnimationFrame(() => {
-      readyStatusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    });
+    try {
+      const response = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          service,
+          message: message.trim(),
+          website: honeypot,
+        }),
+      });
 
-    trackWhatsAppClick({
-      button_name: 'contact_page_form_whatsapp',
-      button_location: 'contact_page_form',
-      section_name: 'contact_page',
-      event_source: 'contact_page',
-    });
+      const payload = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        inquiryId?: string;
+        receivedAtIso?: string;
+        error?: string;
+        fieldErrors?: Partial<FormErrors>;
+      } | null;
+
+      if (!response.ok || !payload?.ok || !payload.inquiryId) {
+        setErrors({
+          ...(payload?.fieldErrors || {}),
+          form:
+            payload?.error ||
+            'تعذر إرسال رسالتك حاليًا. يرجى التحقق من البيانات والمحاولة مرة أخرى.',
+        });
+        window.requestAnimationFrame(() => {
+          errorStatusRef.current?.focus();
+        });
+        return;
+      }
+
+      setSuccessState({
+        inquiryId: payload.inquiryId,
+        receivedAtIso: payload.receivedAtIso || new Date().toISOString(),
+      });
+      setFullName('');
+      setPhone('');
+      setEmail('');
+      setService('');
+      setMessage('');
+      setHoneypot('');
+
+      // Fire non-PII event strictly after confirmed server receipt
+      trackCtaClick({
+        button_name: 'contact_inquiry_submitted',
+        button_location: 'contact_page_form',
+        section_name: 'contact_inquiry_section',
+        event_source: 'contact_page',
+      });
+
+      window.requestAnimationFrame(() => {
+        successStatusRef.current?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'nearest',
+        });
+        successStatusRef.current?.focus();
+      });
+    } catch (err) {
+      const isTimeout = err instanceof DOMException && err.name === 'AbortError';
+      setErrors({
+        form: isTimeout
+          ? 'انتهت مهلة الاتصال بالخادم، يرجى المحاولة مرة أخرى.'
+          : 'تعذر الاتصال بالخادم حاليًا، يرجى المحاولة مرة أخرى.',
+      });
+      window.requestAnimationFrame(() => {
+        errorStatusRef.current?.focus();
+      });
+    } finally {
+      window.clearTimeout(timeoutId);
+      setIsSubmitting(false);
+      submitLockRef.current = false;
+    }
   };
 
   return (
     <PageLayout>
-      {/* Top Architectural Page Header */}
-      <SectionWrapper variant="compact" surface="canvas" className="py-[var(--hero-stage-pt)]">
-        <SectionHeader
-          as="h1"
-          title="تواصل معنا"
-          description="فريقنا متاح للرد على استفساراتك حول التأشيرة والمستندات ومواعيد البصمة عبر القنوات التالية"
-          align="start"
-          spacing="none"
-          actions={<BackToHomeLink />}
-        />
-      </SectionWrapper>
+      <div className="contact-page" dir="rtl">
+        {/* 02. Panoramic Hero Banner */}
+        <div className="contact-hero-shell">
+          <div className="contact-hero" role="region" aria-labelledby="contact-page-title">
+            {!heroImageFailed && (
+              <img
+                src={contactHeroBanner}
+                alt="مسافران يحملان جوازات السفر وتذاكر الصعود استعدادًا لرحلتهما"
+                loading="eager"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => setHeroImageFailed(true)}
+                className="contact-hero-image"
+              />
+            )}
 
-      {/* Main Content Stage */}
-      <SectionWrapper
-        variant="beforeFooter"
-        surface="subtle"
-        layoutPattern="split"
-        divider={false}
-        className="pt-[var(--section-related-gap)] pb-[var(--last-section-footer-gap)]"
-      >
-        <SectionContent spacing="default">
-          {/* 3 Direct Communication Channel Cards */}
-          <ResponsiveGrid cols={{ base: 1, md: 3 }} gap="default">
-            {/* WhatsApp Channel */}
-            <NashkaCard interactive padding="standard" className="justify-between gap-[var(--card-content-gap)]">
-              <div>
-                <NashkaIconBox icon={NavWhatsappDuotoneIcon} size="lg" tone="goldRing" shape="circle" interactive />
-                <h2 className="mt-[var(--card-icon-title-gap)] type-h3 text-[var(--color-primary)]">
-                  واتساب المباشر
-                </h2>
-                <p className="mt-[var(--card-title-desc-gap)] type-desc text-[var(--color-text-secondary)]">
-                  أسرع وسيلة للاستفسار الفوري وإرسال الأسئلة حول المستندات والمواعيد
-                </p>
-                <p
-                  dir="ltr"
-                  className="mt-[12px] type-numeral font-nums text-[var(--color-text-primary)] tabular-nums [unicode-bidi:isolate] text-right"
-                >
-                  {CONTACT_CONFIG.whatsappIntlDisplay}
-                </p>
-              </div>
+            <div className="contact-container contact-hero-content">
+              <h1 id="contact-page-title" className="contact-hero-title">
+                تواصل معنا
+              </h1>
 
-              <Button
-                href={CONTACT_CONFIG.getWhatsappHref()}
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="whatsapp"
-                size="md"
-                fullWidth
-                leadingIcon={NavWhatsappDuotoneIcon}
-                onClick={() =>
-                  trackWhatsAppClick({
-                    button_name: 'contact_page_whatsapp_card',
-                    button_location: 'contact_channels_grid',
-                    section_name: 'contact_page',
-                    event_source: 'contact_page',
-                  })
-                }
-              >
-                <span>مراسلة عبر واتساب</span>
-              </Button>
-            </NashkaCard>
+              <nav aria-label="مسار الصفحة">
+                <ol className="contact-breadcrumb">
+                  <li>
+                    <Link to="/">
+                      <Home aria-hidden="true" />
+                      <span>الرئيسية</span>
+                    </Link>
+                  </li>
+                  <li aria-hidden="true">/</li>
+                  <li aria-current="page">تواصل معنا</li>
+                </ol>
+              </nav>
+            </div>
+          </div>
+        </div>
 
-            {/* Phone Channel */}
-            <NashkaCard interactive padding="standard" className="justify-between gap-[var(--card-content-gap)]">
-              <div>
-                <NashkaIconBox icon={NavPhoneDuotoneIcon} size="lg" tone="soft" shape="circle" interactive />
-                <h2 className="mt-[var(--card-icon-title-gap)] type-h3 text-[var(--color-primary)]">
-                  الاتصال الهاتفي
-                </h2>
-                <p className="mt-[var(--card-title-desc-gap)] type-desc text-[var(--color-text-secondary)]">
-                  تحدث مباشرة مع مستشار التأشيرات لتوضيح الإجراءات والرسوم المعتمدة
-                </p>
-                <p
-                  dir="ltr"
-                  className="mt-[12px] type-numeral font-nums text-[var(--color-text-primary)] tabular-nums [unicode-bidi:isolate] text-right"
-                >
-                  {CONTACT_CONFIG.companyPhoneIntlDisplay}
-                </p>
-              </div>
+        {/* 03 & 04. Contact Channels Intro + 4 Equal Cards */}
+        <section
+          className="contact-section contact-channels"
+          aria-labelledby="contact-channels-heading"
+        >
+          <div className="contact-container">
+            <div className="contact-section-heading">
+              <span className="contact-eyebrow">قنوات التواصل</span>
+              <h2 id="contact-channels-heading" className="contact-section-title">
+                نحن هنا لمساعدتك في كل خطوة
+              </h2>
+              <p className="contact-section-description">
+                تواصل مع فريق نشكا للاستفسار عن خدمات التأشيرات ومتابعة طلباتك.
+              </p>
+            </div>
 
-              <Button
+            <div className="contact-cards-grid">
+              {/* Card 1: Phone */}
+              <a
                 href={CONTACT_CONFIG.getPhoneHref()}
-                variant="primary"
-                size="md"
-                fullWidth
-                leadingIcon={NavPhoneDuotoneIcon}
+                className="contact-card"
                 onClick={() =>
                   trackPhoneClick({
-                    button_name: 'contact_page_phone_card',
+                    button_name: 'contact_card_phone',
                     button_location: 'contact_channels_grid',
-                    section_name: 'contact_page',
+                    section_name: 'contact_channels',
                     event_source: 'contact_page',
                   })
                 }
               >
-                <span>اتصال مباشر الآن</span>
-              </Button>
-            </NashkaCard>
-
-            {/* Email Channel */}
-            <NashkaCard interactive padding="standard" className="justify-between gap-[var(--card-content-gap)]">
-              <div>
-                <NashkaIconBox icon={NavMailDuotoneIcon} size="lg" tone="soft" shape="circle" interactive />
-                <h2 className="mt-[var(--card-icon-title-gap)] type-h3 text-[var(--color-primary)]">
-                  البريد الإلكتروني الرسمي
-                </h2>
-                <p className="mt-[var(--card-title-desc-gap)] type-desc text-[var(--color-text-secondary)]">
-                  لاستفسارات الشركات والمراسلات الرسمية ومتابعة الملاحظات المكتوبة
+                <span className="contact-card-icon" aria-hidden="true">
+                  <PhoneCall />
+                </span>
+                <h3 className="contact-card-title">اتصل بنا</h3>
+                <p className="contact-card-description">
+                  <span dir="ltr" className="contact-card-value">
+                    {CONTACT_CONFIG.companyPhoneIntlDisplay}
+                  </span>
                 </p>
-                <p
-                  dir="ltr"
-                  className="mt-[12px] type-desc font-english !font-bold text-[var(--color-text-primary)] break-all [unicode-bidi:isolate] text-right"
-                >
-                  {CONTACT_CONFIG.email}
-                </p>
-              </div>
+              </a>
 
-              <Button
+              {/* Card 2: Email */}
+              <a
                 href={`mailto:${CONTACT_CONFIG.email}`}
-                variant="secondary"
-                size="md"
-                fullWidth
-                leadingIcon={NavMailDuotoneIcon}
+                className="contact-card"
                 onClick={() =>
                   trackEmailClick({
-                    button_name: 'contact_page_email_card',
+                    button_name: 'contact_card_email',
                     button_location: 'contact_channels_grid',
-                    section_name: 'contact_page',
+                    section_name: 'contact_channels',
                     event_source: 'contact_page',
                   })
                 }
               >
-                <span>إرسال بريد إلكتروني</span>
-              </Button>
-            </NashkaCard>
-          </ResponsiveGrid>
+                <span className="contact-card-icon" aria-hidden="true">
+                  <Mail />
+                </span>
+                <h3 className="contact-card-title">البريد الإلكتروني</h3>
+                <p className="contact-card-description">
+                  <span dir="ltr" className="contact-card-value">
+                    {CONTACT_CONFIG.email}
+                  </span>
+                </p>
+              </a>
 
-          {/* Inquiry Form + Company Summary Split */}
-          <SectionGrid preset="split-58-42" gap="default" align="start">
-            {/* Quick Direct Inquiry Form */}
-            <NashkaCard as="div" padding="standard" equalHeight={false} className="lg:col-span-7">
-              <form
-                onSubmit={handleInquirySubmit}
-                noValidate
-                className="space-y-[var(--form-gap)]"
+              {/* Card 3: HQ Address */}
+              <a
+                href={GOOGLE_MAPS_LINK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="contact-card"
               >
-                <div className="border-b border-[var(--color-border-hairline)] pb-[16px]">
-                  <h2 className="m-0 type-h3-panel text-[var(--color-primary)]">
-                    أرسل استفسارك مباشرة
+                <span className="contact-card-icon" aria-hidden="true">
+                  <MapPin />
+                </span>
+                <h3 className="contact-card-title">المقر الرئيسي</h3>
+                <p className="contact-card-description">{OFFICE_ADDRESS_AR}</p>
+              </a>
+
+              {/* Card 4: Working Hours (no invented working days) */}
+              <div className="contact-card">
+                <span className="contact-card-icon" aria-hidden="true">
+                  <Clock />
+                </span>
+                <h3 className="contact-card-title">مواعيد العمل</h3>
+                <p className="contact-card-description">{OFFICE_HOURS_AR}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 05. Two-Column Inquiry Form & Google Map */}
+        <section
+          className="contact-section contact-main-section"
+          aria-labelledby="contact-form-heading"
+        >
+          <div className="contact-container">
+            <div className="contact-main-grid">
+              {/* Form Column (Right in RTL) */}
+              <div className="contact-form-panel">
+                <div className="contact-form-heading">
+                  <span className="contact-eyebrow">أرسل استفسارك</span>
+                  <h2 id="contact-form-heading" className="contact-section-title">
+                    كيف يمكننا مساعدتك؟
                   </h2>
-                  <p className="mt-[var(--title-description-gap)] type-desc text-[var(--color-text-secondary)]">
-                    اكتب بياناتك ورسالتك وسيتم تجهيزها وإرسالها فورًا لفريق نشكا عبر واتساب
+                  <p className="contact-section-description">
+                    اترك بياناتك واستفسارك، وسيتواصل معك فريقنا في أقرب وقت خلال مواعيد العمل.
                   </p>
                 </div>
 
-                {hasFormErrors && (
-                  <div
-                    ref={errorAlertRef}
-                    tabIndex={-1}
-                    role="alert"
-                    className="rounded-[var(--radius-md)] border border-[var(--color-error-border)] bg-[var(--color-error-bg)] p-[14px] flex items-start gap-[10px] type-error text-[var(--color-error-text)] focus:outline-2 focus:outline-[var(--color-error-text)]"
-                  >
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>يرجى استكمال الحقول المطلوبة الموضحة أسفل النموذج</span>
+                <form className="contact-form" onSubmit={handleSubmit} noValidate>
+                  {/* Anti-bot honeypot field */}
+                  <div className="sr-only" aria-hidden="true">
+                    <label htmlFor={websiteId}>الموقع الإلكتروني</label>
+                    <input
+                      id={websiteId}
+                      type="text"
+                      name="website"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                    />
                   </div>
-                )}
 
-                <ResponsiveGrid cols={{ base: 1, sm: 2 }} gap="compact" equalHeight={false}>
-                  <TextField
-                    label="الاسم الكامل"
-                    placeholder="أدخل اسمك الكامل"
-                    value={fullName}
-                    onChange={(e) => {
-                      setFullName(e.target.value);
-                      if (errors.fullName) setErrors((prev) => ({ ...prev, fullName: undefined }));
-                    }}
-                    error={errors.fullName}
-                    requiredMark
-                  />
-
-                  <TextField
-                    label="رقم الهاتف أو الواتساب"
-                    type="tel"
-                    inputMode="tel"
-                    inputDir="ltr"
-                    placeholder="010XXXXXXXX"
-                    value={phone}
-                    onChange={(e) => {
-                      setPhone(e.target.value);
-                      if (errors.phone) setErrors((prev) => ({ ...prev, phone: undefined }));
-                    }}
-                    error={errors.phone}
-                    requiredMark
-                  />
-                </ResponsiveGrid>
-
-                <SelectField
-                  label="موضوع الاستفسار"
-                  options={INQUIRY_TOPIC_OPTIONS}
-                  value={topic}
-                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setTopic(e.target.value)}
-                />
-
-                <TextAreaField
-                  label="تفاصيل الاستفسار"
-                  placeholder="اكتب استفسارك حول التأشيرة السياحية أو عدد المسافرين أو موعد السفر المقترح"
-                  rows={4}
-                  value={message}
-                  onChange={(e) => {
-                    setMessage(e.target.value);
-                    if (errors.message) setErrors((prev) => ({ ...prev, message: undefined }));
-                  }}
-                  error={errors.message}
-                  requiredMark
-                />
-
-                <SectionActions align="start" spacing="none" className="pt-[var(--space-1)]">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="lg"
-                    mobileFullWidth
-                    trailingIcon={NavArrowRtlDuotoneIcon}
-                    animateTrailingArrow
-                  >
-                    <span>تجهيز الاستفسار عبر واتساب</span>
-                  </Button>
-                </SectionActions>
-
-                {submittedWhatsappUrl && (
-                  <div
-                    ref={readyStatusRef}
-                    role="status"
-                    className="rounded-[var(--radius-md)] bg-[var(--color-success-bg)] border border-[var(--color-success-border)] p-[16px] flex flex-col sm:flex-row sm:items-center justify-between gap-[12px]"
-                  >
-                    <div className="flex items-start gap-[12px]">
-                      <CheckCircle2 className="w-5 h-5 text-[var(--color-success-text)] shrink-0 mt-0.5" aria-hidden="true" />
-                      <div>
-                        <p className="type-label text-[var(--color-text-primary)]">
-                          تم تجهيز رسالة استفسارك بنجاح
-                        </p>
-                        <p className="type-caption text-[var(--color-text-secondary)] mt-[4px]">
-                          اضغط على زر فتح واتساب لإرسال رسالتك الجاهزة مباشرة لفريق نشكا
-                        </p>
-                      </div>
-                    </div>
-                    <Button
-                      href={submittedWhatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      variant="whatsapp"
-                      size="sm"
-                      leadingIcon={NavWhatsappDuotoneIcon}
+                  {hasVisibleErrors && (
+                    <p
+                      ref={errorStatusRef}
+                      tabIndex={-1}
+                      role="alert"
+                      className="contact-form-status contact-form-status--error"
                     >
-                      <span>فتح واتساب</span>
-                    </Button>
+                      {errors.form || 'يرجى مراجعة الحقول الموضحة أدناه قبل الإرسال.'}
+                    </p>
+                  )}
+
+                  {successState && (
+                    <p
+                      ref={successStatusRef}
+                      tabIndex={-1}
+                      role="status"
+                      className="contact-form-status contact-form-status--success"
+                    >
+                      تم استلام رسالتك بنجاح برقم مرجعي{' '}
+                      <span dir="ltr" className="contact-card-value">
+                        {successState.inquiryId}
+                      </span>{' '}
+                      وسيتواصل معك فريقنا خلال مواعيد العمل.
+                    </p>
+                  )}
+
+                  <div className="contact-form-grid">
+                    {/* Full Name */}
+                    <div className="contact-field">
+                      <label htmlFor={fullNameId} className="contact-label">
+                        الاسم بالكامل{' '}
+                        <span className="contact-required" aria-hidden="true">
+                          *
+                        </span>
+                      </label>
+                      <input
+                        id={fullNameId}
+                        name="fullName"
+                        type="text"
+                        autoComplete="name"
+                        placeholder="أدخل اسمك بالكامل"
+                        className="contact-input"
+                        value={fullName}
+                        aria-invalid={Boolean(errors.fullName)}
+                        aria-describedby={errors.fullName ? `${fullNameId}-error` : undefined}
+                        onChange={(e) => {
+                          setFullName(e.target.value);
+                          if (errors.fullName || errors.form) {
+                            setErrors((prev) => ({ ...prev, fullName: undefined, form: undefined }));
+                          }
+                        }}
+                      />
+                      {errors.fullName && (
+                        <p id={`${fullNameId}-error`} className="contact-field-error" role="alert">
+                          {errors.fullName}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Phone */}
+                    <div className="contact-field">
+                      <label htmlFor={phoneId} className="contact-label">
+                        رقم الهاتف{' '}
+                        <span className="contact-required" aria-hidden="true">
+                          *
+                        </span>
+                      </label>
+                      <input
+                        id={phoneId}
+                        name="phone"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        placeholder="010XXXXXXXX"
+                        className="contact-input"
+                        value={phone}
+                        aria-invalid={Boolean(errors.phone)}
+                        aria-describedby={errors.phone ? `${phoneId}-error` : undefined}
+                        onChange={(e) => {
+                          setPhone(e.target.value);
+                          if (errors.phone || errors.form) {
+                            setErrors((prev) => ({ ...prev, phone: undefined, form: undefined }));
+                          }
+                        }}
+                      />
+                      {errors.phone && (
+                        <p id={`${phoneId}-error`} className="contact-field-error" role="alert">
+                          {errors.phone}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Optional Email */}
+                    <div className="contact-field">
+                      <label htmlFor={emailId} className="contact-label">
+                        البريد الإلكتروني (اختياري)
+                      </label>
+                      <input
+                        id={emailId}
+                        name="email"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        placeholder="name@example.com"
+                        className="contact-input"
+                        value={email}
+                        aria-invalid={Boolean(errors.email)}
+                        aria-describedby={errors.email ? `${emailId}-error` : undefined}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          if (errors.email || errors.form) {
+                            setErrors((prev) => ({ ...prev, email: undefined, form: undefined }));
+                          }
+                        }}
+                      />
+                      {errors.email && (
+                        <p id={`${emailId}-error`} className="contact-field-error" role="alert">
+                          {errors.email}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Service */}
+                    <div className="contact-field">
+                      <label htmlFor={serviceId} className="contact-label">
+                        الخدمة المطلوبة{' '}
+                        <span className="contact-required" aria-hidden="true">
+                          *
+                        </span>
+                      </label>
+                      <select
+                        id={serviceId}
+                        name="service"
+                        className="contact-select"
+                        value={service}
+                        aria-invalid={Boolean(errors.service)}
+                        aria-describedby={errors.service ? `${serviceId}-error` : undefined}
+                        onChange={(e) => {
+                          setService(e.target.value);
+                          if (errors.service || errors.form) {
+                            setErrors((prev) => ({ ...prev, service: undefined, form: undefined }));
+                          }
+                        }}
+                      >
+                        {SERVICE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                      {errors.service && (
+                        <p id={`${serviceId}-error`} className="contact-field-error" role="alert">
+                          {errors.service}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Message */}
+                    <div className="contact-field contact-field-full">
+                      <label htmlFor={messageId} className="contact-label">
+                        تفاصيل الاستفسار{' '}
+                        <span className="contact-required" aria-hidden="true">
+                          *
+                        </span>
+                      </label>
+                      <textarea
+                        id={messageId}
+                        name="message"
+                        rows={5}
+                        placeholder="اكتب استفسارك حول الخدمة المطلوبة أو موعد السفر المقترح"
+                        className="contact-textarea"
+                        value={message}
+                        aria-invalid={Boolean(errors.message)}
+                        aria-describedby={errors.message ? `${messageId}-error` : undefined}
+                        onChange={(e) => {
+                          setMessage(e.target.value);
+                          if (errors.message || errors.form) {
+                            setErrors((prev) => ({ ...prev, message: undefined, form: undefined }));
+                          }
+                        }}
+                      />
+                      {errors.message && (
+                        <p id={`${messageId}-error`} className="contact-field-error" role="alert">
+                          {errors.message}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="contact-submit"
+                    disabled={isSubmitting}
+                    aria-busy={isSubmitting || undefined}
+                  >
+                    {isSubmitting ? (
+                      <Loader2 className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Send aria-hidden="true" />
+                    )}
+                    <span>{isSubmitting ? 'جاري الإرسال...' : 'إرسال الرسالة'}</span>
+                  </button>
+                </form>
+              </div>
+
+              {/* Map Column (Left in RTL) */}
+              <div className="contact-map-panel">
+                {shouldRenderMapIframe ? (
+                  <iframe
+                    src={GOOGLE_MAPS_EMBED_URL}
+                    title="خريطة موقع المقر الرئيسي لشركة نشكا للسياحة"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    allowFullScreen
+                  />
+                ) : (
+                  <div className="contact-map-consent">
+                    <span className="contact-card-icon" aria-hidden="true">
+                      <MapPin />
+                    </span>
+                    <h3 className="contact-card-title">موقع المقر الرئيسي</h3>
+                    <p className="contact-card-description">{OFFICE_ADDRESS_AR}</p>
+                    <p className="contact-card-description">
+                      لحماية خصوصيتك، لا يتم تحميل خريطة Google التفاعلية إلا بعد موافقتك.
+                    </p>
+                    <button
+                      type="button"
+                      className="contact-map-consent-btn"
+                      onClick={() => setMapManuallyEnabled(true)}
+                    >
+                      عرض الخريطة التفاعلية
+                    </button>
                   </div>
                 )}
-              </form>
-            </NashkaCard>
 
-            {/* Official Info & Helpful Self-Service Shortcuts */}
-            <aside className="lg:col-span-5 space-y-[var(--grid-gap-compact)]">
-              <NashkaCard as="div" equalHeight={false} padding="standard" className="space-y-[var(--card-content-gap)]">
-                <div className="flex items-center gap-[10px] border-b border-[var(--color-border-hairline)] pb-[12px]">
-                  <NashkaIconBox icon={Building2} size="md" tone="goldRing" shape="circle" />
-                  <div>
-                    <h2 className="m-0 type-h3 text-[var(--color-primary)]">
-                      بيانات نشكا للسياحة الرسمية
-                    </h2>
-                    <p className="m-0 type-caption text-[var(--color-text-secondary)]">
-                      {CONTACT_CONFIG.brandNameAr} ·{' '}
-                      <span className="font-english inline-block [unicode-bidi:isolate]" dir="ltr">
-                        {CONTACT_CONFIG.brandNameEn}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-
-                <ul className="space-y-[var(--list-item-gap)] type-desc text-[var(--color-text-primary)] m-0 p-0 list-none">
-                  <li className="flex items-center justify-between gap-[8px] py-[8px] border-b border-[var(--color-surface-subtle)]">
-                    <span className="text-[var(--color-text-secondary)]">الخدمة الرئيسية</span>
-                    <span className="font-bold text-[var(--color-primary)]">
-                      {VISA_SERVICE_CONFIG.serviceNameAr}
-                    </span>
-                  </li>
-                  <li className="flex items-center justify-between gap-[8px] py-[8px] border-b border-[var(--color-surface-subtle)]">
-                    <span className="text-[var(--color-text-secondary)]">التكلفة المعتمدة للفرد</span>
-                    <span className="font-bold tabular-nums text-[var(--color-text-primary)]">
-                      <span dir="ltr" className="inline-block [unicode-bidi:isolate] font-nums tabular-nums">
-                        {formatEgpAmount(VISA_SERVICE_CONFIG.pricePerPersonEgp)}
-                      </span>{' '}
-                      {VISA_SERVICE_CONFIG.currencyLabelAr}
-                    </span>
-                  </li>
-                  {CONTACT_CONFIG.commercialRegisterNo && (
-                    <li className="flex items-center justify-between gap-[8px] py-[8px] border-b border-[var(--color-surface-subtle)]">
-                      <span className="text-[var(--color-text-secondary)]">السجل التجاري</span>
-                      <span className="font-nums font-bold tabular-nums [unicode-bidi:isolate]" dir="ltr">
-                        {CONTACT_CONFIG.commercialRegisterNo}
-                      </span>
-                    </li>
-                  )}
-                  {CONTACT_CONFIG.tourismLicenseNo && (
-                    <li className="flex items-center justify-between gap-[8px] py-[8px]">
-                      <span className="text-[var(--color-text-secondary)]">الترخيص السياحي</span>
-                      <span className="font-nums font-bold tabular-nums [unicode-bidi:isolate]" dir="ltr">
-                        {CONTACT_CONFIG.tourismLicenseNo}
-                      </span>
-                    </li>
-                  )}
-                </ul>
-
-                <div className="pt-[12px] border-t border-[var(--color-border-hairline)] flex items-start gap-[10px]">
-                  <TrustShieldDuotoneIcon className="w-5 h-5 text-[var(--color-primary)] shrink-0 mt-0.5" aria-hidden="true" />
-                  <p className="m-0 type-caption text-[var(--color-text-secondary)]">
-                    مراجعة مستنداتك مبدئيًا مجانية بالكامل قبل بدء الإجراءات، مع متابعة مستمرة
-                    لموعد تساهيل حتى استلام التأشيرة
-                  </p>
-                </div>
-              </NashkaCard>
-
-              {/* Quick Self-Service Links */}
-              <NashkaCard as="div" equalHeight={false} padding="standard" className="space-y-[var(--card-content-gap)]">
-                <h2 className="m-0 type-h3 text-[var(--color-primary)]">
-                  خدمات سريعة قد تهمك
-                </h2>
-                <div className="grid grid-cols-1 gap-[12px]">
-                  <Button
-                    to="/apply"
-                    variant="primary"
-                    size="md"
-                    fullWidth
-                    trailingIcon={NavArrowRtlDuotoneIcon}
-                    animateTrailingArrow
-                    className="justify-between px-[18px]"
-                    onClick={() =>
-                      trackCtaClick({
-                        button_name: 'contact_page_go_apply',
-                        button_location: 'contact_quick_links',
-                        section_name: 'contact_page',
-                        event_source: 'contact_page',
-                        target_path: '/apply',
-                      })
-                    }
-                  >
-                    <span>قدّم طلبك الآن</span>
-                  </Button>
-
-                  <Button
-                    to="/track"
-                    variant="secondary"
-                    size="md"
-                    fullWidth
-                    leadingIcon={NavSearchDuotoneIcon}
-                    trailingIcon={NavArrowRtlDuotoneIcon}
-                    animateTrailingArrow
-                    className="justify-between px-[18px]"
-                  >
-                    <span className="flex-1 text-right">تتبع طلبك</span>
-                  </Button>
-
-                  <Button
-                    to="/faq"
-                    variant="secondary"
-                    size="md"
-                    fullWidth
-                    leadingIcon={NavHelpDuotoneIcon}
-                    trailingIcon={NavArrowRtlDuotoneIcon}
-                    animateTrailingArrow
-                    className="justify-between px-[18px]"
-                  >
-                    <span className="flex-1 text-right">تصفح الأسئلة الشائعة</span>
-                  </Button>
-                </div>
-              </NashkaCard>
-            </aside>
-          </SectionGrid>
-        </SectionContent>
-      </SectionWrapper>
+                <a
+                  href={GOOGLE_MAPS_LINK_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="contact-map-link"
+                >
+                  <ExternalLink size={14} aria-hidden="true" />
+                  <span>عرض الموقع على الخريطة</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
     </PageLayout>
   );
 }

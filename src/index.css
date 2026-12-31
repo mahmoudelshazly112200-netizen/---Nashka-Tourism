@@ -12783,4 +12783,2078 @@ footer.nashka-single-footer .nsf-copy-symbol {
   }
 }
 
+/* ==================================================
+   NASHKA — CONTACT PAGE
+   Responsive | RTL | Design Tokens
+   ================================================== */
+
+.contact-page {
+  --contact-primary: var(--color-primary);
+  --contact-dark: var(--color-primary-dark);
+  --contact-gold: var(--color-gold);
+  --contact-white: var(--color-surface-canvas);
+  --contact-surface: var(--color-surface-subtle);
+  --contact-text: var(--color-text-primary);
+  --contact-muted: var(--color-text-secondary);
+  --contact-border: var(--color-border-hairline);
+  --contact-control-border: var(--color-control-border);
+  --contact-error: var(--color-error-text);
+  --contact-success: var(--color-success-text);
+
+  direction: rtl;
+  font-family: var(--font-arabic);
+  color: var(--contact-text);
+  background: var(--contact-white);
+  width: 100%;
+}
+
+.contact-page *,
+.contact-page *::before,
+.contact-page *::after {
+  box-sizing: border-box;
+}
+
+/* 01 — CONTAINER */
+
+.contact-container {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: var(--container-padding, 24px);
+}
+
+.contact-section {
+  padding-block: 40px;
+}
+
+/* 02 — PAGE HERO */
+
+.contact-hero-shell {
+  background: var(--contact-dark);
+  padding: 0 8px 8px;
+}
+
+.contact-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 360px;
+  border-radius: 16px;
+  overflow: hidden;
+  background-color: var(--contact-dark);
+}
+
+.contact-hero-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+}
+
+.contact-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    270deg,
+    var(--contact-primary) 0%,
+    color-mix(in srgb, var(--contact-dark) 95%, transparent) 25%,
+    color-mix(in srgb, var(--contact-dark) 65%, transparent) 55%,
+    color-mix(in srgb, var(--contact-dark) 15%, transparent) 100%
+  );
+}
+
+.contact-hero-content {
+  position: relative;
+  width: 100%;
+  padding-block: 32px;
+  color: var(--contact-white);
+}
+
+.contact-hero-title {
+  margin: 0 0 12px;
+  font-size: clamp(1.875rem, 1.35rem + 1.8vw, 3rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--contact-white);
+}
+
+/* 03 — BREADCRUMB */
+
+.contact-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.contact-breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--contact-white);
+  text-decoration: none;
+}
+
+.contact-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.contact-breadcrumb svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 04 — SECTION HEADING */
+
+.contact-channels {
+  background: var(--contact-surface);
+}
+
+.contact-section-heading {
+  max-width: 720px;
+  margin-inline: auto;
+  margin-block-end: 32px;
+  text-align: center;
+}
+
+.contact-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  margin-block-end: 12px;
+  border: 1px solid var(--contact-border);
+  border-radius: 8px;
+  color: var(--color-gold-accessible);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.contact-eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-gold-accessible);
+}
+
+.contact-section-title {
+  margin: 0;
+  color: var(--contact-dark);
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.contact-section-description {
+  max-width: 600px;
+  margin: 12px auto 0;
+  color: var(--contact-muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+/* 05 — CONTACT CARDS GRID */
+
+.contact-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--grid-gutter, 24px);
+  align-items: stretch;
+}
+
+.contact-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 176px;
+  padding: 24px;
+  border: 1px solid var(--contact-border);
+  border-radius: 16px;
+  background: var(--contact-surface);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease,
+    transform 200ms ease;
+}
+
+.contact-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-block-end: 16px;
+  color: var(--contact-primary);
+  flex-shrink: 0;
+}
+
+.contact-card-icon svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 1.85;
+}
+
+.contact-card-title {
+  margin: 0 0 8px;
+  color: var(--contact-dark);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.contact-card-description {
+  margin: 0;
+  color: var(--contact-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.contact-card-value {
+  font-family: var(--font-nums);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.contact-card:hover {
+    background: var(--contact-white);
+    border-color: var(--contact-primary);
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(-3px);
+  }
+}
+
+/* 06 — FORM & MAP SECTION */
+
+.contact-main-section {
+  background: var(--contact-white);
+}
+
+.contact-main-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas: "form map";
+  gap: 32px;
+  align-items: stretch;
+}
+
+.contact-form-panel {
+  grid-area: form;
+  min-width: 0;
+}
+
+.contact-form-heading {
+  margin-block-end: 24px;
+  padding-block-end: 24px;
+  border-block-end: 1px solid var(--contact-border);
+  text-align: start;
+}
+
+.contact-form-heading .contact-section-description {
+  margin-inline: 0;
+}
+
+/* 07 — CONTACT FORM */
+
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.contact-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.contact-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.contact-field-full {
+  grid-column: 1 / -1;
+}
+
+.contact-label {
+  color: var(--contact-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.contact-required {
+  color: var(--contact-error);
+}
+
+.contact-input,
+.contact-select,
+.contact-textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 1px solid var(--contact-control-border);
+  border-radius: 12px;
+  background: var(--contact-surface);
+  color: var(--contact-text);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.contact-input::placeholder,
+.contact-textarea::placeholder {
+  color: var(--contact-muted);
+  opacity: 1;
+}
+
+.contact-input[type="tel"],
+.contact-input[type="email"] {
+  direction: ltr;
+  text-align: start;
+  font-family: var(--font-nums);
+  font-variant-numeric: tabular-nums;
+}
+
+.contact-select {
+  cursor: pointer;
+  padding-inline-end: 32px;
+}
+
+.contact-textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.contact-input:hover,
+.contact-select:hover,
+.contact-textarea:hover {
+  border-color: var(--contact-primary);
+}
+
+.contact-input:focus,
+.contact-select:focus,
+.contact-textarea:focus {
+  outline: 2px solid var(--contact-primary);
+  outline-offset: 2px;
+  border-color: var(--contact-primary);
+  background: var(--contact-white);
+}
+
+.contact-input[aria-invalid="true"],
+.contact-select[aria-invalid="true"],
+.contact-textarea[aria-invalid="true"] {
+  border-color: var(--contact-error);
+}
+
+.contact-field-error {
+  margin: 0;
+  color: var(--contact-error);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* 08 — SUBMIT BUTTON */
+
+.contact-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 24px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--contact-primary);
+  color: var(--contact-white);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.contact-submit svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.contact-submit:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  box-shadow: var(--shadow-card);
+}
+
+.contact-submit:active:not(:disabled) {
+  background: var(--contact-dark);
+}
+
+.contact-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.contact-submit[aria-busy="true"] {
+  cursor: wait;
+}
+
+/* 09 — FORM STATUS */
+
+.contact-form-status {
+  padding: 12px 16px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.contact-form-status--success {
+  color: var(--contact-success);
+  background: var(--color-success-bg);
+}
+
+.contact-form-status--error {
+  color: var(--contact-error);
+  background: var(--color-error-bg);
+}
+
+/* 10 — GOOGLE MAP */
+
+.contact-map-panel {
+  grid-area: map;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 480px;
+  overflow: hidden;
+  border: 1px solid var(--contact-border);
+  border-radius: 16px;
+  background: var(--contact-surface);
+}
+
+.contact-map-panel iframe {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.contact-map-consent {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 380px;
+  padding: 32px 24px 80px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.contact-map-consent-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  margin-top: 6px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--contact-primary);
+  color: var(--contact-white);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+
+.contact-map-consent-btn:hover {
+  background: var(--color-primary-hover);
+}
+
+.contact-map-link {
+  position: absolute;
+  inset-inline-start: 16px;
+  inset-block-end: 16px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  border: 1px solid var(--contact-border);
+  border-radius: 12px;
+  background: var(--contact-white);
+  color: var(--contact-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow-card);
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.contact-map-link:hover {
+  background: var(--contact-primary);
+  color: var(--contact-white);
+}
+
+/* 11 — ACCESSIBILITY */
+
+.contact-page a:focus-visible,
+.contact-page button:focus-visible {
+  outline: 2px solid var(--contact-primary);
+  outline-offset: 4px;
+}
+
+.contact-hero a:focus-visible {
+  outline-color: var(--contact-white);
+}
+
+.contact-page [hidden] {
+  display: none !important;
+}
+
+/* 12 — LARGE DESKTOP */
+
+@media (min-width: 1440px) {
+  .contact-hero {
+    min-height: 360px;
+  }
+
+  .contact-card {
+    min-height: 184px;
+  }
+
+  .contact-main-grid {
+    gap: 32px;
+  }
+}
+
+/* 13 — TABLET */
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .contact-section {
+    padding-block: 32px;
+  }
+
+  .contact-hero {
+    min-height: 280px;
+  }
+
+  .contact-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .contact-card {
+    min-height: 156px;
+    padding: 20px;
+  }
+
+  .contact-main-grid {
+    gap: 24px;
+  }
+
+  .contact-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .contact-map-panel {
+    min-height: 480px;
+  }
+
+  .contact-input,
+  .contact-select {
+    min-height: 48px;
+  }
+}
+
+/* 14 — MOBILE */
+
+@media (max-width: 767px) {
+  .contact-container {
+    padding-inline: var(--container-padding, 16px);
+  }
+
+  .contact-section {
+    padding-block: 24px;
+  }
+
+  .contact-hero-shell {
+    padding: 0 6px 6px;
+  }
+
+  .contact-hero {
+    min-height: 220px;
+    border-radius: 12px;
+  }
+
+  .contact-hero-title {
+    font-size: 30px;
+  }
+
+  .contact-hero-image {
+    object-position: 25% center;
+  }
+
+  .contact-hero::before {
+    background: linear-gradient(
+      270deg,
+      color-mix(in srgb, var(--contact-dark) 97%, transparent),
+      color-mix(in srgb, var(--contact-dark) 75%, transparent) 55%,
+      color-mix(in srgb, var(--contact-dark) 30%, transparent)
+    );
+  }
+
+  .contact-section-heading {
+    margin-block-end: 24px;
+  }
+
+  .contact-section-title {
+    font-size: 24px;
+  }
+
+  .contact-section-description {
+    font-size: 13px;
+  }
+
+  .contact-cards-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .contact-card {
+    min-height: 144px;
+    padding: 16px;
+  }
+
+  .contact-card-icon {
+    width: 36px;
+    height: 36px;
+    margin-block-end: 12px;
+  }
+
+  .contact-card-icon svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .contact-card-title {
+    font-size: 15px;
+  }
+
+  .contact-main-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "form"
+      "map";
+    gap: 24px;
+  }
+
+  .contact-form-heading {
+    margin-block-end: 20px;
+    padding-block-end: 20px;
+  }
+
+  .contact-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .contact-input,
+  .contact-select {
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  .contact-textarea {
+    min-height: 140px;
+    font-size: 16px;
+  }
+
+  .contact-submit {
+    min-height: 48px;
+  }
+
+  .contact-map-panel {
+    min-height: 320px;
+  }
+}
+
+/* 15 — SMALL MOBILE */
+
+@media (max-width: 359px) {
+  .contact-container {
+    padding-inline: 12px;
+  }
+
+  .contact-hero-title {
+    font-size: 28px;
+  }
+
+  .contact-section-title {
+    font-size: 22px;
+  }
+
+  .contact-cards-grid {
+    gap: 12px;
+  }
+
+  .contact-card {
+    padding: 16px;
+  }
+
+  .contact-map-panel {
+    min-height: 280px;
+  }
+}
+
+/* 16 — REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-page *,
+  .contact-page *::before,
+  .contact-page *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .contact-card:hover {
+    transform: none;
+  }
+}
+
+/* END — NASHKA CONTACT PAGE */
+
+/* =========================================================
+   NASHKA TOURISM
+   PREMIUM UI ENHANCEMENT SYSTEM
+   Version: 1.0
+   RTL | Responsive | Design Tokens
+   ========================================================= */
+
+/* 01 — ENHANCEMENT TOKENS */
+
+.nashka-premium {
+  --ui-primary: var(--color-primary);
+  --ui-dark: var(--color-primary-dark);
+  --ui-gold: var(--color-gold);
+  --ui-gold-text: var(--color-gold-accessible);
+  --ui-white: var(--color-surface-canvas);
+  --ui-surface: var(--color-surface-subtle);
+  --ui-text: var(--color-text-primary);
+  --ui-muted: var(--color-text-secondary);
+  --ui-border: var(--color-border-hairline);
+
+  --ui-radius-sm: 8px;
+  --ui-radius-md: 12px;
+  --ui-radius-lg: 16px;
+  --ui-radius-xl: 20px;
+
+  --ui-shadow-sm: 0 2px 8px color-mix(in srgb, var(--ui-dark) 3%, transparent);
+  --ui-shadow-md: 0 6px 20px color-mix(in srgb, var(--ui-dark) 6%, transparent);
+  --ui-shadow-lg: 0 12px 32px color-mix(in srgb, var(--ui-dark) 9%, transparent);
+
+  --ui-transition: 200ms ease;
+  --ui-section-space: 40px;
+  --ui-card-padding: 24px;
+  --ui-grid-gap: var(--grid-gutter, 24px);
+
+  direction: rtl;
+  font-family: var(--font-arabic);
+  color: var(--ui-text);
+  background: var(--ui-white);
+}
+
+.nashka-premium *,
+.nashka-premium *::before,
+.nashka-premium *::after {
+  box-sizing: border-box;
+}
+
+/* 02 — SECTION ARCHITECTURE */
+
+.nashka-premium .premium-section {
+  position: relative;
+  width: 100%;
+  padding-block: var(--ui-section-space);
+}
+
+.nashka-premium .premium-section--white {
+  background: var(--ui-white);
+}
+
+.nashka-premium .premium-section--soft {
+  background: var(--ui-surface);
+}
+
+.nashka-premium .premium-container {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: var(--container-padding, 24px);
+}
+
+/* 03 — TYPOGRAPHY */
+
+.nashka-premium .premium-h1 {
+  margin: 0;
+  color: var(--ui-dark);
+  font-size: var(--hero-h1-size, clamp(1.875rem, 1.35rem + 1.9vw, 3.25rem));
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+
+.nashka-premium .premium-h2 {
+  margin: 0;
+  color: var(--ui-dark);
+  font-size: clamp(1.5rem, 1.2rem + 1.1vw, 2.125rem);
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.nashka-premium .premium-h3 {
+  margin: 0;
+  color: var(--ui-dark);
+  font-size: clamp(0.9375rem, 0.85rem + 0.35vw, 1.125rem);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.nashka-premium .premium-description {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: clamp(0.8125rem, 0.78rem + 0.2vw, 0.9375rem);
+  font-weight: 400;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.nashka-premium .premium-number {
+  font-family: var(--font-nums);
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+  letter-spacing: -0.025em;
+}
+
+/* 04 — SECTION HEADINGS */
+
+.nashka-premium .premium-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 760px;
+  margin-inline: auto;
+  margin-block-end: 32px;
+  text-align: center;
+}
+
+.nashka-premium .premium-heading::after {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 2px;
+  margin-block-start: 4px;
+  border-radius: 2px;
+  background: var(--ui-gold);
+}
+
+.nashka-premium .premium-heading .premium-description {
+  max-width: 620px;
+}
+
+/* 05 — HEADER */
+
+.nashka-premium .premium-header {
+  background: var(--ui-white);
+  border-block-end: 1px solid var(--ui-border);
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.nashka-premium .premium-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color var(--ui-transition);
+}
+
+.nashka-premium .premium-nav-link:hover,
+.nashka-premium .premium-nav-link[aria-current="page"] {
+  color: var(--ui-primary);
+}
+
+.nashka-premium
+.premium-nav-link[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 20%;
+  inset-block-end: 4px;
+  height: 2px;
+  background: var(--ui-primary);
+  border-radius: 2px;
+}
+
+/* 06 — HERO SECTION */
+
+.nashka-premium .premium-hero {
+  position: relative;
+  isolation: isolate;
+  padding-block: 48px;
+  background:
+    radial-gradient(
+      ellipse at 20% 45%,
+      color-mix(in srgb, var(--ui-primary) 5%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(
+      180deg,
+      var(--ui-white),
+      var(--ui-surface)
+    );
+}
+
+.nashka-premium .premium-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 48px);
+}
+
+.nashka-premium .premium-hero-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.nashka-premium .premium-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-gold-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nashka-premium .premium-hero-eyebrow::before {
+  content: "";
+  width: 24px;
+  height: 2px;
+  background: var(--ui-gold);
+}
+
+.nashka-premium .premium-hero-subtitle {
+  margin: 0;
+  color: var(--ui-primary);
+  font-size: clamp(1.125rem, 0.95rem + 0.7vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.nashka-premium .premium-hero-description {
+  max-width: 520px;
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: clamp(0.875rem, 0.82rem + 0.25vw, 1rem);
+  line-height: 1.75;
+}
+
+.nashka-premium .premium-hero-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.nashka-premium .premium-hero-visual img {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  object-fit: contain;
+}
+
+.nashka-premium .premium-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-start: 4px;
+}
+
+/* 07 — BUTTON SYSTEM */
+
+.nashka-premium .premium-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 12px 24px;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-md);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--ui-transition),
+    box-shadow var(--ui-transition),
+    border-color var(--ui-transition);
+}
+
+.nashka-premium .premium-button--primary {
+  color: var(--ui-white);
+  background: var(--ui-primary);
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.nashka-premium .premium-button--primary:hover {
+  background: var(--color-primary-hover);
+  box-shadow: var(--ui-shadow-md);
+}
+
+.nashka-premium .premium-button--outline {
+  color: var(--ui-primary);
+  border-color: var(--ui-primary);
+  background: transparent;
+}
+
+.nashka-premium .premium-button--outline:hover {
+  background: var(--ui-surface);
+}
+
+.nashka-premium .premium-button--gold {
+  color: var(--ui-dark);
+  background: var(--ui-gold);
+}
+
+.nashka-premium .premium-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* 08 — TRUST RAIL */
+
+.nashka-premium .premium-trust-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  padding-block: 16px;
+}
+
+.nashka-premium .premium-trust-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ui-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.nashka-premium .premium-trust-item svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  stroke-width: 1.85;
+}
+
+/* 09 — UNIVERSAL CARD SYSTEM */
+
+.nashka-premium .premium-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: var(--ui-card-padding);
+  gap: 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-white);
+  text-align: center;
+  transition:
+    border-color var(--ui-transition),
+    box-shadow var(--ui-transition),
+    transform var(--ui-transition);
+}
+
+.nashka-premium .premium-card--flat {
+  box-shadow: none;
+}
+
+.nashka-premium .premium-card--elevated {
+  box-shadow: var(--ui-shadow-md);
+}
+
+.nashka-premium .premium-card--soft {
+  background: var(--ui-surface);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nashka-premium .premium-card--interactive:hover {
+    border-color: var(--ui-primary);
+    box-shadow: var(--ui-shadow-md);
+    transform: translateY(-3px);
+  }
+}
+
+/* 10 — ICON SYSTEM */
+
+.nashka-premium .premium-icon-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: var(--ui-radius-md);
+  background: color-mix(in srgb, var(--ui-primary) 5%, transparent);
+  color: var(--ui-primary);
+}
+
+.nashka-premium .premium-icon-box svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.85;
+}
+
+.nashka-premium .premium-icon-box--gold {
+  color: var(--ui-gold-text);
+  background: var(--color-gold-soft);
+}
+
+/* 11 — VISA DETAILS */
+
+.nashka-premium .premium-details-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.nashka-premium .premium-detail-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 148px;
+  padding: 16px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  text-align: center;
+}
+
+.nashka-premium .premium-detail-label {
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nashka-premium .premium-detail-value {
+  color: var(--ui-primary);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* 12 — VISA BENEFITS */
+
+.nashka-premium .premium-benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 16px;
+  max-width: 1120px;
+  margin-inline: auto;
+}
+
+.nashka-premium .premium-benefits-grid > * {
+  grid-column: span 2;
+  min-height: 144px;
+}
+
+.nashka-premium .premium-benefits-grid > :nth-child(5) {
+  grid-column: 2 / span 2;
+}
+
+/* 13 — REQUIRED DOCUMENTS */
+
+.nashka-premium .premium-documents-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.nashka-premium .premium-document-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-white);
+  text-align: center;
+}
+
+.nashka-premium .premium-document-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 144px;
+  padding: 8px;
+}
+
+.nashka-premium .premium-document-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.nashka-premium .premium-document-stage {
+  color: var(--ui-primary);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  margin-block-end: 12px;
+}
+
+/* 14 — APPLICATION STEPS */
+
+.nashka-premium .premium-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.nashka-premium .premium-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px 12px;
+  text-align: center;
+}
+
+.nashka-premium .premium-step-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--ui-primary);
+  background: color-mix(in srgb, var(--ui-primary) 6%, transparent);
+  font-family: var(--font-nums);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.nashka-premium .premium-step .premium-description {
+  font-size: 13px;
+}
+
+/* 15 — WHY NASHKA */
+
+.nashka-premium .premium-why-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+  padding-block-start: 16px;
+}
+
+.nashka-premium .premium-why-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 156px;
+  padding: 32px 20px 20px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-white);
+  text-align: center;
+}
+
+.nashka-premium .premium-why-card:nth-child(odd) {
+  box-shadow: var(--ui-shadow-md);
+}
+
+.nashka-premium .premium-why-card:nth-child(even) {
+  box-shadow: none;
+}
+
+.nashka-premium .premium-why-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-block-start: -48px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-white);
+  color: var(--ui-primary);
+}
+
+/* 16 — PRICING SECTION */
+
+.nashka-premium .premium-pricing {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  max-width: 900px;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-white);
+  box-shadow: var(--ui-shadow-md);
+}
+
+.nashka-premium .premium-price-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 32px;
+  text-align: center;
+}
+
+.nashka-premium .premium-price-value {
+  color: var(--ui-primary);
+  font-family: var(--font-nums);
+  font-size: clamp(2.5rem, 1.9rem + 2.4vw, 4rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+
+.nashka-premium .premium-price-unit {
+  color: var(--ui-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.nashka-premium .premium-price-panel .premium-button {
+  width: 100%;
+  max-width: 320px;
+  margin-block-start: 8px;
+}
+
+.nashka-premium .premium-price-includes {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 32px;
+  border-inline-start: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+}
+
+.nashka-premium .premium-price-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nashka-premium .premium-price-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--ui-text);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.nashka-premium .premium-price-list svg {
+  width: 16px;
+  height: 16px;
+  margin-block-start: 3px;
+  flex-shrink: 0;
+  color: var(--ui-primary);
+}
+
+/* 17 — DESTINATIONS GALLERY */
+
+.nashka-premium .premium-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nashka-premium .premium-gallery-main {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  min-height: 280px;
+  overflow: hidden;
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-dark);
+}
+
+.nashka-premium .premium-gallery-main img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nashka-premium .premium-gallery-main::after {
+  content: "";
+  position: absolute;
+  inset: 35% 0 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--gradient-journey-scrim);
+}
+
+.nashka-premium .premium-gallery-caption {
+  position: absolute;
+  inset-inline: 24px;
+  inset-block-end: 24px;
+  z-index: 2;
+  color: var(--ui-white);
+}
+
+.nashka-premium .premium-gallery-caption h3 {
+  margin: 0 0 4px;
+  font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.75rem);
+  font-weight: 700;
+}
+
+.nashka-premium .premium-gallery-caption p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.nashka-premium .premium-gallery-thumbnails {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.nashka-premium .premium-gallery-thumb {
+  min-width: 0;
+  overflow: hidden;
+  padding: 4px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-white);
+  color: var(--ui-text);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.nashka-premium .premium-gallery-thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: var(--ui-radius-sm);
+}
+
+.nashka-premium .premium-gallery-thumb[aria-pressed="true"],
+.nashka-premium .premium-gallery-thumb[aria-selected="true"] {
+  border-color: var(--ui-primary);
+  box-shadow: 0 0 0 1px var(--ui-primary);
+}
+
+.nashka-premium .premium-gallery-controls {
+  position: relative;
+  z-index: 3;
+}
+
+/* 18 — TESTIMONIALS */
+
+.nashka-premium .premium-testimonial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 32px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-white);
+  box-shadow: var(--ui-shadow-sm);
+  text-align: center;
+}
+
+.nashka-premium .premium-testimonial-quote {
+  margin: 0;
+  color: var(--ui-text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.8;
+}
+
+.nashka-premium .premium-testimonial-author {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.nashka-premium .premium-testimonial-avatar {
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--ui-gold);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.nashka-premium .premium-testimonial-stars {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  color: var(--ui-gold-text);
+}
+
+/* 19 — FAQ SYSTEM */
+
+.nashka-premium .premium-faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px 20px;
+}
+
+.nashka-premium .premium-faq-item {
+  min-width: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-white);
+  transition:
+    border-color var(--ui-transition),
+    box-shadow var(--ui-transition);
+}
+
+.nashka-premium .premium-faq-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 56px;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--ui-dark);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: start;
+  cursor: pointer;
+}
+
+.nashka-premium .premium-faq-question svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--ui-primary);
+}
+
+.nashka-premium .premium-faq-item:focus-within {
+  border-color: var(--ui-primary);
+}
+
+.nashka-premium .premium-faq-question[aria-expanded="true"] {
+  color: var(--ui-primary);
+}
+
+.nashka-premium .premium-faq-answer {
+  padding: 0 20px 20px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+/* 20 — FINAL CTA */
+
+.nashka-premium .premium-final-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding-block: 32px;
+  border-block-start: 1px solid var(--ui-border);
+}
+
+.nashka-premium .premium-final-cta-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nashka-premium .premium-final-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 21 — FOOTER */
+
+.nashka-premium .premium-footer {
+  padding-block: 32px 16px;
+  background: var(--ui-dark);
+  color: var(--ui-white);
+}
+
+.nashka-premium .premium-footer-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.nashka-premium .premium-footer-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.nashka-premium .premium-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ui-white);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.nashka-premium .premium-footer a:hover {
+  text-decoration: underline;
+}
+
+.nashka-premium .premium-footer-bottom {
+  margin-block-start: 24px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid rgb(255 255 255 / 12%);
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* 22 — TABLET RESPONSIVE */
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .nashka-premium {
+    --ui-section-space: 32px;
+    --ui-card-padding: 20px;
+    --ui-grid-gap: 20px;
+  }
+
+  .nashka-premium .premium-hero {
+    padding-block: 32px;
+  }
+
+  .nashka-premium .premium-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .nashka-premium .premium-hero-content {
+    align-items: center;
+    text-align: center;
+  }
+
+  .nashka-premium .premium-hero-visual img {
+    max-width: 380px;
+  }
+
+  .nashka-premium .premium-details-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .nashka-premium .premium-benefits-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .nashka-premium .premium-benefits-grid > * {
+    grid-column: span 2;
+  }
+
+  .nashka-premium .premium-benefits-grid > :last-child {
+    grid-column: 2 / span 2;
+  }
+
+  .nashka-premium .premium-why-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 20px;
+  }
+
+  .nashka-premium .premium-steps-grid {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 672px;
+    margin-inline: auto;
+  }
+
+  .nashka-premium .premium-step {
+    display: grid;
+    grid-template-columns: 36px 48px minmax(0, 1fr);
+    align-items: center;
+    text-align: start;
+  }
+
+  .nashka-premium .premium-gallery-main {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+/* 23 — MOBILE RESPONSIVE */
+
+@media (max-width: 767px) {
+  .nashka-premium {
+    --ui-section-space: 24px;
+    --ui-card-padding: 16px;
+    --ui-grid-gap: 16px;
+  }
+
+  .nashka-premium .premium-hero {
+    padding-block: 24px;
+  }
+
+  .nashka-premium .premium-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .nashka-premium .premium-hero-content {
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .nashka-premium .premium-hero-visual img {
+    max-width: 320px;
+  }
+
+  .nashka-premium .premium-hero-actions {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .nashka-premium .premium-hero-actions > * {
+    flex: 1 1 140px;
+  }
+
+  .nashka-premium .premium-button {
+    min-height: 48px;
+    padding-inline: 16px;
+    font-size: 13px;
+  }
+
+  .nashka-premium .premium-heading {
+    gap: 8px;
+    margin-block-end: 24px;
+  }
+
+  .nashka-premium .premium-trust-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .nashka-premium .premium-trust-item {
+    font-size: 12px;
+  }
+
+  .nashka-premium .premium-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .nashka-premium .premium-detail-card {
+    min-height: 120px;
+  }
+
+  .nashka-premium .premium-benefits-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .nashka-premium .premium-benefits-grid > * {
+    grid-column: span 2;
+    min-height: 136px;
+  }
+
+  .nashka-premium .premium-benefits-grid > :last-child {
+    grid-column: 2 / span 2;
+  }
+
+  .nashka-premium .premium-documents-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .nashka-premium .premium-document-card {
+    padding: 20px;
+  }
+
+  .nashka-premium .premium-document-image {
+    height: 128px;
+  }
+
+  .nashka-premium .premium-steps-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .nashka-premium .premium-step {
+    padding: 16px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-md);
+    background: var(--ui-white);
+  }
+
+  .nashka-premium .premium-why-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .nashka-premium .premium-why-card {
+    min-height: 132px;
+  }
+
+  .nashka-premium .premium-pricing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nashka-premium .premium-price-panel {
+    padding: 24px;
+  }
+
+  .nashka-premium .premium-price-includes {
+    padding: 24px;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--ui-border);
+  }
+
+  .nashka-premium .premium-gallery-main {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+    border-radius: var(--ui-radius-lg);
+  }
+
+  .nashka-premium .premium-gallery-caption {
+    inset-inline: 16px;
+    inset-block-end: 16px;
+  }
+
+  .nashka-premium .premium-gallery-thumbnails {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 40%;
+    grid-template-columns: none;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 2px 2px 8px;
+    scroll-snap-type: x mandatory;
+  }
+
+  .nashka-premium .premium-gallery-thumb {
+    scroll-snap-align: start;
+  }
+
+  .nashka-premium .premium-testimonial {
+    padding: 24px 16px;
+  }
+
+  .nashka-premium .premium-testimonial-quote {
+    font-size: 14px;
+  }
+
+  .nashka-premium .premium-faq-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .nashka-premium .premium-faq-question {
+    min-height: 52px;
+    padding: 14px 16px;
+    font-size: 13px;
+  }
+
+  .nashka-premium .premium-faq-answer {
+    padding: 0 16px 16px;
+    font-size: 13px;
+  }
+
+  .nashka-premium .premium-final-cta {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .nashka-premium .premium-final-cta-actions {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .nashka-premium .premium-footer-main {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .nashka-premium .premium-footer-links {
+    justify-content: center;
+  }
+}
+
+/* 24 — EXTRA SMALL DEVICES */
+
+@media (max-width: 359px) {
+  .nashka-premium {
+    --ui-card-padding: 12px;
+    --ui-grid-gap: 12px;
+  }
+
+  .nashka-premium .premium-h2 {
+    font-size: 22px;
+  }
+
+  .nashka-premium .premium-hero-visual img {
+    max-width: 240px;
+  }
+
+  .nashka-premium .premium-detail-card {
+    padding-inline: 8px;
+  }
+
+  .nashka-premium .premium-price-panel,
+  .nashka-premium .premium-price-includes {
+    padding: 20px;
+  }
+}
+
+/* 25 — ACCESSIBILITY */
+
+.nashka-premium a:focus-visible,
+.nashka-premium button:focus-visible,
+.nashka-premium input:focus-visible,
+.nashka-premium select:focus-visible,
+.nashka-premium textarea:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 3px;
+}
+
+.nashka-premium .premium-footer a:focus-visible,
+.nashka-premium .premium-gallery-main button:focus-visible {
+  outline-color: var(--ui-white);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nashka-premium *,
+  .nashka-premium *::before,
+  .nashka-premium *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .nashka-premium .premium-card:hover {
+    transform: none;
+  }
+}
+
+/* END — NASHKA PREMIUM UI SYSTEM */
+
 
