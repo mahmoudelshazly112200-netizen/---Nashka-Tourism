@@ -11,6 +11,7 @@ export interface PageLayoutProps {
   onHeaderCtaClick?: () => void;
   hasDarkHero?: boolean;
   fixedHeader?: boolean;
+  integrateHeader?: boolean;
 }
 
 /**

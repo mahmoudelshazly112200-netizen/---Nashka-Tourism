@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { BadgeCheck, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { CustomerTestimonial } from '../../types/testimonial';
 import { subscribeToPublicTestimonials } from '../../services/testimonialService';
 import { SectionHeader, SectionWrapper } from '../../components/layout';
@@ -28,27 +28,26 @@ function VerifiedAvatar({
 
   if (!avatarUrl || hasError) {
     return (
-      <span
-        aria-hidden="true"
-        className="nk-quote-avatar nk-quote-avatar--initials"
-      >
+      <span aria-hidden="true" className="nt-avatar">
         {getInitials(name)}
       </span>
     );
   }
 
   return (
-    <img
-      src={avatarUrl}
-      alt={`صورة العميل ${name}`}
-      width={48}
-      height={48}
-      loading="lazy"
-      decoding="async"
-      referrerPolicy="no-referrer"
-      onError={() => setHasError(true)}
-      className="nk-quote-avatar object-top"
-    />
+    <span className="nt-avatar">
+      <img
+        src={avatarUrl}
+        alt={`صورة العميل ${name}`}
+        width={48}
+        height={48}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setHasError(true)}
+        className="object-top"
+      />
+    </span>
   );
 }
 
@@ -57,6 +56,9 @@ export function TestimonialsSection() {
     CustomerTestimonial[]
   >([]);
   const [activeIndex, setActiveIndex] = useState(0);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const cardRefs = useRef<Array<HTMLElement | null>>([]);
+  const scrollRafRef = useRef<number | null>(null);
 
   useEffect(() => {
     const unsubscribe = subscribeToPublicTestimonials(
@@ -82,37 +84,86 @@ export function TestimonialsSection() {
     return unsubscribe;
   }, []);
 
-  // Hide the entire section when no genuine approved testimonials are available.
-  if (verifiedTestimonials.length === 0) {
-    return null;
-  }
-
   const total = verifiedTestimonials.length;
-  const safeIndex = Math.min(activeIndex, total - 1);
-  const current = verifiedTestimonials[safeIndex];
-  const currentNum = String(safeIndex + 1).padStart(2, '0');
-  const totalNum = String(total).padStart(2, '0');
+  const safeIndex = total > 0 ? Math.min(activeIndex, total - 1) : 0;
 
-  const goTo = (index: number) => {
-    setActiveIndex(((index % total) + total) % total);
+  const scrollToCard = useCallback(
+    (index: number) => {
+      if (total === 0) return;
+      const clamped = Math.max(0, Math.min(index, total - 1));
+      setActiveIndex(clamped);
+
+      const targetCard = cardRefs.current[clamped];
+      if (!targetCard) return;
+
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      targetCard.scrollIntoView({
+        behavior: prefersReduced ? 'auto' : 'smooth',
+        inline: 'start',
+        block: 'nearest',
+      });
+    },
+    [total]
+  );
+
+  const handleTrackScroll = () => {
+    if (scrollRafRef.current !== null) return;
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      const track = trackRef.current;
+      if (!track || total <= 1) return;
+
+      const trackRect = track.getBoundingClientRect();
+      // In RTL, the active start edge is the right edge of the viewport track.
+      let closestIdx = 0;
+      let minDist = Number.POSITIVE_INFINITY;
+
+      cardRefs.current.forEach((card, idx) => {
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        const dist = Math.abs(trackRect.right - rect.right);
+        if (dist < minDist) {
+          minDist = dist;
+          closestIdx = idx;
+        }
+      });
+
+      setActiveIndex(closestIdx);
+    });
   };
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current !== null) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+      }
+    };
+  }, []);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (total <= 1) return;
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
-      goTo(safeIndex + 1);
+      scrollToCard(safeIndex + 1);
     } else if (event.key === 'ArrowRight') {
       event.preventDefault();
-      goTo(safeIndex - 1);
+      scrollToCard(safeIndex - 1);
     } else if (event.key === 'Home') {
       event.preventDefault();
-      goTo(0);
+      scrollToCard(0);
     } else if (event.key === 'End') {
       event.preventDefault();
-      goTo(total - 1);
+      scrollToCard(total - 1);
     }
   };
+
+  // Hide the entire section when no genuine approved testimonials are available.
+  if (verifiedTestimonials.length === 0) {
+    return null;
+  }
 
   return (
     <SectionWrapper
@@ -120,110 +171,131 @@ export function TestimonialsSection() {
       variant="primary"
       surface="subtle"
       layoutPattern="featured"
-      className="nashka-testimonials nk-quote-section"
+      containerClassName="nt-container"
+      className="nashka-testimonials"
       ariaLabelledBy="testimonials-heading"
     >
       <SectionHeader
         id="testimonials-heading"
         title="آراء عملائنا"
+        description="تجارب حقيقية لعملاء وثقوا في نشكا لإتمام تأشيرتهم بوضوح وسهولة."
         headingVariant="featured"
         goldRule
         align="center"
+        spacing="none"
+        className="nt-heading"
         reveal
       />
 
       <NashkaReveal delay={0.04}>
         <div
           dir="rtl"
-          className="nk-quote-stage"
+          className="nt-carousel"
           role="region"
           aria-roledescription="carousel"
-          aria-label="اقتباسات عملاء معتمدة"
-          tabIndex={0}
-          onKeyDown={handleKeyDown}
+          aria-label="آراء عملاء معتمدة"
         >
-          <article
-            key={current.id}
-            data-testid="testimonial-card"
-            className="nk-quote-card"
-            aria-live="polite"
+          <div
+            ref={trackRef}
+            className="nt-track"
+            tabIndex={0}
+            onScroll={handleTrackScroll}
+            onKeyDown={handleKeyDown}
           >
-            <SignatureQuoteMark className="nk-quote-mark" />
-
-            <blockquote className="nk-quote-text m-0">
-              {current.quote}
-            </blockquote>
-
-            <div className="nk-quote-rule" aria-hidden="true" />
-
-            <footer className="nk-quote-attribution">
-              <VerifiedAvatar
-                name={current.customerName}
-                avatarUrl={current.avatarUrl}
-              />
-
-              <div className="nk-quote-author">
-                <h3 className="nk-quote-name m-0">{current.customerName}</h3>
-                <div
-                  className="nk-quote-stars"
-                  role="img"
-                  aria-label={`تقييم ${current.rating} من 5 نجوم`}
+            {verifiedTestimonials.map((item, idx) => {
+              const ratingValue = Math.max(1, Math.min(5, Math.round(item.rating)));
+              return (
+                <article
+                  key={item.id}
+                  ref={(el) => {
+                    cardRefs.current[idx] = el;
+                  }}
+                  data-testid="testimonial-card"
+                  className="nt-card"
                 >
-                  {Array.from({ length: 5 }).map((_, starIdx) => {
-                    const isFilled = starIdx < current.rating;
-                    return (
-                      <Star
-                        key={starIdx}
-                        aria-hidden="true"
-                        className={
-                          isFilled
-                            ? 'nk-quote-star nk-quote-star--filled'
-                            : 'nk-quote-star nk-quote-star--empty'
-                        }
-                        strokeWidth={1.6}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            </footer>
-          </article>
+                  <div className="nt-customer">
+                    <VerifiedAvatar
+                      name={item.customerName}
+                      avatarUrl={item.avatarUrl}
+                    />
+                    <div className="nt-customer-info">
+                      <h3 className="nt-customer-name">{item.customerName}</h3>
+                    </div>
+                  </div>
+
+                  <div
+                    className="nt-rating"
+                    role="img"
+                    aria-label={`تقييم ${ratingValue} من 5 نجوم`}
+                  >
+                    {Array.from({ length: 5 }).map((_, starIdx) => {
+                      const isFilled = starIdx < ratingValue;
+                      return (
+                        <Star
+                          key={starIdx}
+                          aria-hidden="true"
+                          className={isFilled ? 'nt-star' : 'nt-star is-empty'}
+                          strokeWidth={1.6}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <blockquote className="nt-review">
+                    <SignatureQuoteMark className="nt-quote-icon" />
+                    <p>{item.quote}</p>
+                  </blockquote>
+
+                  <footer className="nt-card-footer">
+                    <span className="nt-verified">
+                      <BadgeCheck aria-hidden="true" strokeWidth={1.9} />
+                      <span>عميل موثّق</span>
+                    </span>
+                  </footer>
+                </article>
+              );
+            })}
+          </div>
 
           {total > 1 && (
             <nav
-              className="nk-quote-nav"
+              className="nt-navigation"
               aria-label="التنقل بين آراء العملاء"
             >
               <button
                 type="button"
-                onClick={() => goTo(safeIndex - 1)}
+                onClick={() => scrollToCard(safeIndex - 1)}
+                disabled={safeIndex === 0}
                 aria-label="الرأي السابق"
-                className="nk-quote-btn"
+                className="nt-nav-button"
               >
-                <ChevronRight
-                  className="nk-quote-btn-icon"
-                  strokeWidth={1.9}
-                  aria-hidden="true"
-                />
+                <ChevronRight strokeWidth={1.9} aria-hidden="true" />
               </button>
 
-              <span className="nk-quote-counter" aria-live="polite">
-                <bdi dir="ltr" className="font-nums">
-                  {currentNum} / {totalNum}
-                </bdi>
-              </span>
+              <div className="nt-pagination" role="tablist" aria-label="شرائح آراء العملاء">
+                {verifiedTestimonials.map((item, idx) => {
+                  const isActive = idx === safeIndex;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => scrollToCard(idx)}
+                      aria-label={`الانتقال إلى رأي ${idx + 1} من ${total}`}
+                      aria-current={isActive ? 'true' : undefined}
+                      className={isActive ? 'nt-dot is-active' : 'nt-dot'}
+                    />
+                  );
+                })}
+              </div>
 
               <button
                 type="button"
-                onClick={() => goTo(safeIndex + 1)}
+                onClick={() => scrollToCard(safeIndex + 1)}
+                disabled={safeIndex >= total - 1}
                 aria-label="الرأي التالي"
-                className="nk-quote-btn"
+                className="nt-nav-button"
               >
-                <ChevronLeft
-                  className="nk-quote-btn-icon"
-                  strokeWidth={1.9}
-                  aria-hidden="true"
-                />
+                <ChevronLeft strokeWidth={1.9} aria-hidden="true" />
               </button>
             </nav>
           )}

@@ -2,6 +2,7 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import {
   doc,
+  enableNetwork,
   getDocFromServer,
   getFirestore,
   initializeFirestore,
@@ -17,9 +18,12 @@ function createFirestoreClient() {
     return initializeFirestore(
       app,
       {
-        // Force WebChannel long-polling so buffering proxies, VPNs, or preview
-        // iframes cannot stall the initial stream past the 10s online timer.
+        // Force WebChannel long-polling with a proxy-friendly hanging-GET timeout
+        // so buffering proxies, VPNs, or preview iframes do not stall past the 10s timer.
         experimentalForceLongPolling: true,
+        experimentalLongPollingOptions: {
+          timeoutSeconds: 15,
+        },
       },
       firebaseConfig.firestoreDatabaseId
     );
@@ -105,6 +109,7 @@ async function testConnection(isRetry = false): Promise<void> {
     if (error instanceof Error && error.message.includes('the client is offline')) {
       if (!isRetry) {
         await new Promise((resolve) => setTimeout(resolve, 2500));
+        await enableNetwork(db).catch(() => {});
         return testConnection(true);
       }
       console.error('Please check your Firebase configuration.');
@@ -112,4 +117,34 @@ async function testConnection(isRetry = false): Promise<void> {
   }
 }
 
-void testConnection();
+function scheduleConnectionCheck(): void {
+  if (typeof window === 'undefined') return;
+
+  window.addEventListener('online', () => {
+    void enableNetwork(db).catch(() => {});
+  });
+
+  const runWhenVisible = () => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      const onVisible = () => {
+        if (document.visibilityState === 'visible') {
+          document.removeEventListener('visibilitychange', onVisible);
+          void testConnection();
+        }
+      };
+      document.addEventListener('visibilitychange', onVisible);
+      return;
+    }
+    window.setTimeout(() => {
+      void testConnection();
+    }, 1500);
+  };
+
+  if (document.readyState === 'complete') {
+    runWhenVisible();
+  } else {
+    window.addEventListener('load', runWhenVisible, { once: true });
+  }
+}
+
+scheduleConnectionCheck();

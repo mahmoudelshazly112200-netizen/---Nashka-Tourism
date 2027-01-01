@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
 import { NAV_LINKS } from '../../constants/content';
 import { NashkaLogo } from '../ui/NashkaLogo';
 import { trackCtaClick } from '../../tracking/trackingManager';
@@ -13,9 +12,8 @@ export interface NavbarProps {
   onHeaderCtaClick?: () => void;
   hasDarkHero?: boolean;
   fixedHeader?: boolean;
+  integrated?: boolean;
 }
-
-const DRAWER_EXIT_MS = 200;
 
 export function Navbar({
   navLinks = NAV_LINKS,
@@ -24,17 +22,15 @@ export function Navbar({
   headerCtaHref,
   onHeaderCtaClick,
   hasDarkHero = false,
+  integrated = false,
 }: NavbarProps) {
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [drawerMounted, setDrawerMounted] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string>('');
+  const [isScrolled, setIsScrolled] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
-  const drawerCloseRef = useRef<HTMLButtonElement>(null);
-  const drawerContentRef = useRef<HTMLElement>(null);
-  const closeTimerRef = useRef<number | null>(null);
   const arrivalTimerRef = useRef<number | null>(null);
   const arrivalTargetRef = useRef<HTMLElement | null>(null);
-  const wasMenuOpenRef = useRef(false);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -46,27 +42,8 @@ export function Navbar({
     !headerCtaHref &&
     headerCtaTo === '/track';
 
-  // Mount/unmount lifecycle for smooth 200ms open & close animation
-  useEffect(() => {
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-    if (drawerOpen) {
-      setDrawerMounted(true);
-    } else if (drawerMounted) {
-      closeTimerRef.current = window.setTimeout(() => {
-        setDrawerMounted(false);
-        closeTimerRef.current = null;
-      }, DRAWER_EXIT_MS);
-    }
-  }, [drawerOpen, drawerMounted]);
-
   useEffect(() => {
     return () => {
-      if (closeTimerRef.current !== null) {
-        window.clearTimeout(closeTimerRef.current);
-      }
       if (arrivalTimerRef.current !== null) {
         window.clearTimeout(arrivalTimerRef.current);
       }
@@ -76,13 +53,12 @@ export function Navbar({
     };
   }, []);
 
-  // Auto-close drawer when entering desktop/laptop layout (>= 1024px)
+  // Auto-close mobile menu when entering desktop layout (>= 1100px)
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 1024px)');
+    const desktop = window.matchMedia('(min-width: 1100px)');
     const closeAtDesktop = () => {
       if (desktop.matches) {
-        setDrawerOpen(false);
-        setDrawerMounted(false);
+        setMenuOpen(false);
       }
     };
     closeAtDesktop();
@@ -90,10 +66,49 @@ export function Navbar({
     return () => desktop.removeEventListener('change', closeAtDesktop);
   }, []);
 
-  // Close drawer on route or hash change
+  // Close mobile menu on route or hash change
   useEffect(() => {
-    setDrawerOpen(false);
+    setMenuOpen(false);
   }, [location.pathname, location.hash]);
+
+  // Close mobile menu on Escape or outside click
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMenuOpen(false);
+        menuToggleRef.current?.focus();
+      }
+    };
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (target && headerRef.current && !headerRef.current.contains(target)) {
+        setMenuOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown, { passive: true });
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+    };
+  }, [menuOpen]);
+
+  // Subtle elevation shadow on scroll
+  useEffect(() => {
+    const updateScrolled = () => {
+      setIsScrolled(window.scrollY > 12);
+    };
+    updateScrolled();
+    window.addEventListener('scroll', updateScrolled, { passive: true });
+    return () => window.removeEventListener('scroll', updateScrolled);
+  }, []);
 
   // Track active homepage section for nav highlight
   useEffect(() => {
@@ -150,69 +165,19 @@ export function Navbar({
     );
 
     elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [isHeroPage, navLinks, location.pathname]);
 
-  // Lock background scroll (html + body) & manage focus trap + Escape close
-  useEffect(() => {
-    if (!drawerOpen) {
-      if (wasMenuOpenRef.current) {
-        wasMenuOpenRef.current = false;
-        if (menuToggleRef.current?.getClientRects().length) {
-          menuToggleRef.current.focus();
-        }
-      }
-      return;
-    }
-
-    wasMenuOpenRef.current = true;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setDrawerOpen(false);
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      const focusable = Array.from(
-        drawerContentRef.current?.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        ) ?? []
-      ).filter((el) => el.getClientRects().length > 0);
-      if (!focusable.length) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-      if (
-        event.shiftKey &&
-        (active === first || !drawerContentRef.current?.contains(active))
-      ) {
-        event.preventDefault();
-        last.focus();
-      } else if (
-        !event.shiftKey &&
-        (active === last || !drawerContentRef.current?.contains(active))
-      ) {
-        event.preventDefault();
-        first.focus();
+    const handleScrollTopReset = () => {
+      if (window.scrollY < 260) {
+        setActiveSectionId('');
       }
     };
-
-    const previousOverflow = document.body.style.overflow;
-    const previousHtmlOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
-    const rafId = window.requestAnimationFrame(() => {
-      drawerCloseRef.current?.focus();
-    });
+    window.addEventListener('scroll', handleScrollTopReset, { passive: true });
 
     return () => {
-      window.cancelAnimationFrame(rafId);
-      document.body.style.overflow = previousOverflow;
-      document.documentElement.style.overflow = previousHtmlOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
+      observer.disconnect();
+      window.removeEventListener('scroll', handleScrollTopReset);
     };
-  }, [drawerOpen]);
+  }, [isHeroPage, navLinks, location.pathname]);
 
   const handleSectionLinkClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -224,7 +189,7 @@ export function Navbar({
     const targetId = href.slice(hashIndex + 1);
     const isSamePageHash = href.startsWith('#') || location.pathname === '/';
     event.preventDefault();
-    setDrawerOpen(false);
+    setMenuOpen(false);
 
     if (!isSamePageHash) {
       navigate(`/#${targetId}`);
@@ -262,303 +227,249 @@ export function Navbar({
     }
   };
 
+  const handleHomeLinkClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    setMenuOpen(false);
+    if (location.pathname === '/') {
+      event.preventDefault();
+      setActiveSectionId('');
+      window.history.replaceState(null, '', '/');
+      window.scrollTo({
+        top: 0,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'auto'
+          : 'smooth',
+      });
+    }
+  };
+
+  const isNavItemActive = (href: string) => {
+    const isHashLink = href.includes('#');
+    const targetId = isHashLink ? href.split('#')[1] : '';
+    if (isHashLink) return Boolean(targetId && activeSectionId === targetId);
+    if (href === '/') return location.pathname === '/' && !activeSectionId;
+    return location.pathname === href;
+  };
+
   return (
-    <>
-      <header
-        dir="rtl"
-        className="nk-header nk-header--sticky font-cairo"
-      >
-        <div dir="rtl" className="nk-header__inner">
-          {/* Right (RTL Start): Official Brand Logo */}
-          <Link
-            to="/"
-            aria-label="نشكا للسياحة — الصفحة الرئيسية"
-            className="nk-header__logo-link"
-          >
-            <NashkaLogo variant="light" imgClassName="nk-header__logo-img" />
-          </Link>
+    <header
+      ref={headerRef}
+      dir="rtl"
+      data-scrolled={isScrolled ? 'true' : 'false'}
+      className={[
+        'nashka-header',
+        integrated ? 'nashka-header--integrated' : 'nashka-header--sticky',
+        isScrolled ? 'nashka-header--scrolled' : '',
+        'font-cairo',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      <div className="nh-container">
+        {/* BRAND */}
+        <Link
+          to="/"
+          className="nh-brand"
+          aria-label="نشكا - الصفحة الرئيسية"
+          onClick={handleHomeLinkClick}
+        >
+          <NashkaLogo
+            variant="light"
+            fetchPriority="high"
+            imgClassName="nh-brand__img"
+          />
+        </Link>
 
-          {/* Center (Desktop & Laptop >=1024px): Primary Navigation */}
-          <nav
-            dir="rtl"
-            aria-label="التنقل الرئيسي"
-            className="nk-header__nav"
-          >
-            {navLinks.map((item) => {
-              const isHashLink = item.href.includes('#');
-              const targetId = isHashLink ? item.href.split('#')[1] : '';
-              const isActive = isHashLink
-                ? Boolean(targetId && activeSectionId === targetId)
-                : location.pathname === item.href;
+        {/* DESKTOP NAVIGATION */}
+        <nav className="nh-navigation" aria-label="القائمة الرئيسية">
+          {navLinks.map((item) => {
+            const isHashLink = item.href.includes('#');
+            const isActive = isNavItemActive(item.href);
 
-              const linkClass = isActive
-                ? 'nk-header__link nk-header__link--active min-w-[44px] justify-center'
-                : 'nk-header__link min-w-[44px] justify-center';
-
-              if (!isHashLink) {
-                return (
-                  <Link
-                    key={item.href}
-                    to={item.href}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={linkClass}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              }
-
+            if (!isHashLink) {
               return (
-                <a
+                <Link
                   key={item.href}
-                  href={item.href}
-                  aria-current={isActive ? 'true' : undefined}
-                  onClick={(e) => handleSectionLinkClick(e, item.href)}
-                  className={linkClass}
+                  to={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={item.href === '/' ? handleHomeLinkClick : undefined}
+                  className="min-w-[44px] justify-center"
                 >
                   {item.label}
-                </a>
+                </Link>
               );
-            })}
-          </nav>
+            }
 
-          {/* Left (RTL End): Desktop Actions (>=1024px) & Mobile/Tablet Menu Button (<1024px) */}
-          <div className="nk-header__actions-wrap">
-            <div className="nk-header__actions">
-              {onHeaderCtaClick ? (
-                <button
-                  type="button"
-                  onClick={onHeaderCtaClick}
-                  className={
-                    showApplyCta
-                      ? 'nk-header__btn nk-header__btn--secondary'
-                      : 'nk-header__btn nk-header__btn--primary'
-                  }
-                >
-                  {headerCtaLabel}
-                </button>
-              ) : headerCtaHref ? (
-                <a
-                  href={headerCtaHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={
-                    showApplyCta
-                      ? 'nk-header__btn nk-header__btn--secondary'
-                      : 'nk-header__btn nk-header__btn--primary'
-                  }
-                >
-                  {headerCtaLabel}
-                </a>
-              ) : (
-                <Link
-                  to={headerCtaTo}
-                  onClick={() =>
-                    trackCtaClick({
-                      button_name: 'header_track_application',
-                      button_location: 'navbar_desktop',
-                      section_name: 'header',
-                      event_source: 'navbar',
-                      target_path: headerCtaTo,
-                    })
-                  }
-                  className={
-                    showApplyCta
-                      ? 'nk-header__btn nk-header__btn--secondary'
-                      : 'nk-header__btn nk-header__btn--primary'
-                  }
-                >
-                  {headerCtaLabel}
-                </Link>
-              )}
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={(e) => handleSectionLinkClick(e, item.href)}
+                className="min-w-[44px] justify-center"
+              >
+                {item.label}
+              </a>
+            );
+          })}
+        </nav>
 
-              {showApplyCta && (
-                <Link
-                  to="/apply"
-                  onClick={() =>
-                    trackCtaClick({
-                      button_name: 'header_apply',
-                      button_location: 'navbar',
-                      section_name: 'header',
-                      event_source: 'navbar',
-                      target_path: '/apply',
-                    })
-                  }
-                  className="nk-header__btn nk-header__btn--primary"
-                >
-                  قدّم الآن
-                </Link>
-              )}
-            </div>
+        {/* ACTIONS */}
+        <div className="nh-actions">
+          {onHeaderCtaClick ? (
+            <button
+              type="button"
+              onClick={onHeaderCtaClick}
+              className={
+                showApplyCta
+                  ? 'nh-button nh-button-secondary'
+                  : 'nh-button nh-button-primary'
+              }
+            >
+              {headerCtaLabel}
+            </button>
+          ) : headerCtaHref ? (
+            <a
+              href={headerCtaHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={
+                showApplyCta
+                  ? 'nh-button nh-button-secondary'
+                  : 'nh-button nh-button-primary'
+              }
+            >
+              {headerCtaLabel}
+            </a>
+          ) : (
+            <Link
+              to={headerCtaTo}
+              onClick={() =>
+                trackCtaClick({
+                  button_name: 'header_track_application',
+                  button_location: 'navbar_desktop',
+                  section_name: 'header',
+                  event_source: 'navbar',
+                  target_path: headerCtaTo,
+                })
+              }
+              className={
+                showApplyCta
+                  ? 'nh-button nh-button-secondary'
+                  : 'nh-button nh-button-primary'
+              }
+            >
+              {headerCtaLabel}
+            </Link>
+          )}
 
+          {showApplyCta && (
+            <Link
+              to="/apply"
+              onClick={() =>
+                trackCtaClick({
+                  button_name: 'header_apply',
+                  button_location: 'navbar',
+                  section_name: 'header',
+                  event_source: 'navbar',
+                  target_path: '/apply',
+                })
+              }
+              className="nh-button nh-button-primary"
+            >
+              قدّم الآن
+            </Link>
+          )}
+
+          {/* MOBILE MENU (< 1100px) */}
+          <div className="nh-mobile-menu" data-open={menuOpen ? 'true' : 'false'}>
             <button
               ref={menuToggleRef}
               type="button"
-              onClick={() => setDrawerOpen((prev) => !prev)}
-              aria-expanded={drawerOpen}
-              aria-controls="mobile-navigation-drawer"
-              aria-label={drawerOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
-              className="nk-header__menu-btn w-[44px] h-[44px] min-w-[44px] min-h-[44px]"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-navigation-panel"
+              aria-label={menuOpen ? 'إغلاق القائمة' : 'قائمة التنقل'}
+              className="nh-menu-toggle w-[44px] h-[44px] min-w-[44px] min-h-[44px]"
             >
-              <Menu className="nk-header__menu-icon" strokeWidth={1.75} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Compact RTL Navigation Drawer (< 1024px) */}
-      {drawerMounted && (
-        <div
-          dir="rtl"
-          role={drawerOpen ? 'dialog' : undefined}
-          aria-modal={drawerOpen ? true : undefined}
-          aria-label="قائمة التنقل"
-          data-state={drawerOpen ? 'open' : 'closed'}
-          className="nk-drawer-root font-cairo"
-        >
-          <div
-            className="nk-drawer-backdrop"
-            onClick={() => setDrawerOpen(false)}
-            aria-hidden="true"
-          />
-
-          <nav
-            ref={drawerContentRef}
-            id="mobile-navigation-drawer"
-            aria-label="قائمة التنقل الجانبية"
-            className="nk-drawer nashka-drawer-surface"
-          >
-            {/* Zone 1: Fixed Drawer Header */}
-            <div className="nk-drawer__header">
-              <NashkaLogo variant="light" imgClassName="nk-drawer__logo-img" />
-              <button
-                ref={drawerCloseRef}
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="إغلاق القائمة"
-                className="nk-drawer__close-btn w-[44px] h-[44px] min-w-[44px] min-h-[44px]"
+              <svg
+                className="nh-menu-icon"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
               >
-                <X className="nk-drawer__close-icon" strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </div>
+                <path d="M4 6h16" />
+                <path d="M4 12h16" />
+                <path d="M4 18h16" />
+              </svg>
 
-            {/* Zone 2: Scrollable Links Only */}
-            <div className="nk-drawer__body">
-              <ul className="nk-drawer__list">
-                {navLinks.map((item) => {
-                  const isHashLink = item.href.includes('#');
-                  const targetId = isHashLink ? item.href.split('#')[1] : '';
-                  const isActive = isHashLink
-                    ? Boolean(targetId && activeSectionId === targetId)
-                    : location.pathname === item.href;
+              <svg
+                className="nh-close-icon"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 6l12 12" />
+                <path d="M18 6L6 18" />
+              </svg>
+            </button>
 
-                  const linkClass = isActive
-                    ? 'nk-drawer__link nk-drawer__link--active'
-                    : 'nk-drawer__link';
+            <nav
+              id="mobile-navigation-panel"
+              className="nh-mobile-panel"
+              aria-label="قائمة الهاتف"
+              hidden={!menuOpen}
+            >
+              {navLinks.map((item) => {
+                const isHashLink = item.href.includes('#');
+                const isActive = isNavItemActive(item.href);
 
-                  if (!isHashLink) {
-                    return (
-                      <li key={item.href}>
-                        <Link
-                          to={item.href}
-                          aria-current={isActive ? 'page' : undefined}
-                          onClick={() => setDrawerOpen(false)}
-                          className={linkClass}
-                        >
-                          {item.label}
-                        </Link>
-                      </li>
-                    );
-                  }
-
+                if (!isHashLink) {
                   return (
-                    <li key={item.href}>
-                      <a
-                        href={item.href}
-                        aria-current={isActive ? 'true' : undefined}
-                        onClick={(e) => handleSectionLinkClick(e, item.href)}
-                        className={linkClass}
-                      >
-                        {item.label}
-                      </a>
-                    </li>
+                    <Link
+                      key={item.href}
+                      to={item.href}
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={
+                        item.href === '/'
+                          ? handleHomeLinkClick
+                          : () => setMenuOpen(false)
+                      }
+                    >
+                      {item.label}
+                    </Link>
                   );
-                })}
-              </ul>
+                }
 
-              <div className="nk-drawer__divider" role="separator" aria-hidden="true" />
-
-              <ul className="nk-drawer__list">
-                <li>
-                  <Link
-                    to="/saudi-electronic-tourist-visa"
-                    aria-current={
-                      location.pathname === '/saudi-electronic-tourist-visa'
-                        ? 'page'
-                        : undefined
-                    }
-                    onClick={() => setDrawerOpen(false)}
-                    className={
-                      location.pathname === '/saudi-electronic-tourist-visa'
-                        ? 'nk-drawer__link nk-drawer__link--active'
-                        : 'nk-drawer__link'
-                    }
+                return (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={(e) => handleSectionLinkClick(e, item.href)}
                   >
-                    التأشيرة الإلكترونية
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/umrah-visa"
-                    aria-current={
-                      location.pathname === '/umrah-visa' ? 'page' : undefined
-                    }
-                    onClick={() => setDrawerOpen(false)}
-                    className={
-                      location.pathname === '/umrah-visa'
-                        ? 'nk-drawer__link nk-drawer__link--active'
-                        : 'nk-drawer__link'
-                    }
-                  >
-                    تأشيرة العمرة
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Zone 3: Fixed Bottom Action Buttons */}
-            <div className="nk-drawer__footer">
-              {showApplyCta && (
-                <Link
-                  to="/apply"
-                  onClick={() => {
-                    trackCtaClick({
-                      button_name: 'mobile_drawer_apply',
-                      button_location: 'navbar_mobile_drawer',
-                      section_name: 'header',
-                      event_source: 'mobile_drawer',
-                      target_path: '/apply',
-                    });
-                    setDrawerOpen(false);
-                  }}
-                  className="nk-drawer__btn nk-drawer__btn--primary"
-                >
-                  قدّم الآن
-                </Link>
-              )}
+                    {item.label}
+                  </a>
+                );
+              })}
 
               {onHeaderCtaClick ? (
                 <button
                   type="button"
                   onClick={() => {
-                    setDrawerOpen(false);
+                    setMenuOpen(false);
                     onHeaderCtaClick();
                   }}
-                  className={
-                    showApplyCta
-                      ? 'nk-drawer__btn nk-drawer__btn--secondary'
-                      : 'nk-drawer__btn nk-drawer__btn--primary'
-                  }
+                  className="nh-mobile-panel__action"
                 >
                   {headerCtaLabel}
                 </button>
@@ -567,12 +478,7 @@ export function Navbar({
                   href={headerCtaHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => setDrawerOpen(false)}
-                  className={
-                    showApplyCta
-                      ? 'nk-drawer__btn nk-drawer__btn--secondary'
-                      : 'nk-drawer__btn nk-drawer__btn--primary'
-                  }
+                  onClick={() => setMenuOpen(false)}
                 >
                   {headerCtaLabel}
                 </a>
@@ -587,21 +493,16 @@ export function Navbar({
                       event_source: 'mobile_drawer',
                       target_path: headerCtaTo,
                     });
-                    setDrawerOpen(false);
+                    setMenuOpen(false);
                   }}
-                  className={
-                    showApplyCta
-                      ? 'nk-drawer__btn nk-drawer__btn--secondary'
-                      : 'nk-drawer__btn nk-drawer__btn--primary'
-                  }
                 >
                   {headerCtaLabel}
                 </Link>
               )}
-            </div>
-          </nav>
+            </nav>
+          </div>
         </div>
-      )}
-    </>
+      </div>
+    </header>
   );
 }

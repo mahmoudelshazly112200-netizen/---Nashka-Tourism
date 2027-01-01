@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Compass, Landmark, Users } from 'lucide-react';
 import { GENERATED_IMAGES, HERO_SECTION_CONTENT } from '../../constants/content';
 import { trackCtaClick } from '../../tracking/trackingManager';
+import { Navbar } from '../../components/navigation/Navbar';
 import { TrustSection } from './TrustSection';
 
 const VISA_SAMPLE_SRC = '/assets/hero/interactive/08_scene__visa.webp';
@@ -13,7 +14,11 @@ const HERO_USAGE_FEATURES = [
   { id: 'visit', label: 'الزيارة', Icon: Users },
 ] as const;
 
-export function HeroSection() {
+export interface HeroSectionProps {
+  integratedHeader?: boolean;
+}
+
+export function HeroSection({ integratedHeader = false }: HeroSectionProps) {
   const handleApplyClick = () => {
     trackCtaClick({
       button_name: 'hero_apply_now',
@@ -25,7 +30,9 @@ export function HeroSection() {
   };
 
   return (
-    <>
+    <div className="nashka-intro" dir="rtl">
+      {integratedHeader && <Navbar integrated />}
+
       <section
         id="hero"
         dir="rtl"
@@ -583,6 +590,6 @@ export function HeroSection() {
       </section>
 
       <TrustSection />
-    </>
+    </div>
   );
 }

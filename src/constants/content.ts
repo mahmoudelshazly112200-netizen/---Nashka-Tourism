@@ -2,7 +2,6 @@ import {
   BankStatementStatus,
   FaqCategory,
   FaqItem,
-  JourneyDestinationCardItem,
   StepItem,
   VisaBenefitCardItem,
 } from '../types/visa';
@@ -15,12 +14,6 @@ import {
 
 import heroReceptionArchImg from '../assets/images/hero_saudi_reception_arch_1797633627077.jpg';
 import heroKingdomGatewayImg from '../assets/images/hero_featured_kingdom_gateway_1797256520213.jpg';
-import makkahHaramImg from '../assets/images/dest_makkah_sanctuary_editorial_1797633628457.jpg';
-import madinahMosqueImg from '../assets/images/madinah_prophets_mosque_1794659159543.jpg';
-import riyadhSkylineImg from '../assets/images/dest_riyadh_twilight_editorial_1797633627596.jpg';
-import alulaRocksImg from '../assets/images/dest_alula_maraya_1794656707628.jpg';
-import jeddahEventsImg from '../assets/images/dest_jeddah_albalad_editorial_1797633627880.jpg';
-import diriyahHeritageImg from '../assets/images/dest_diriyah_heritage_1794656709969.jpg';
 import egyptianPassportCoverImg from '../assets/images/egyptian_passport_cover_1797354831667.jpg';
 import personalPhoto4x6Img from '../assets/images/personal_photo_4x6_1797354832218.jpg';
 import bankStatementSampleImg from '../assets/images/bank_statement_sample_1797354832646.jpg';
@@ -28,21 +21,14 @@ import bankStatementSampleImg from '../assets/images/bank_statement_sample_17973
 export const GENERATED_IMAGES = {
   heroReceptionArch: heroReceptionArchImg,
   heroKingdomGateway: heroKingdomGatewayImg,
-  makkahHaram: makkahHaramImg,
-  madinahMosque: madinahMosqueImg,
-  riyadhSkyline: riyadhSkylineImg,
-  alulaRocks: alulaRocksImg,
-  jeddahEvents: jeddahEventsImg,
-  diriyahHeritage: diriyahHeritageImg,
   egyptianPassportCover: egyptianPassportCoverImg,
   personalPhoto4x6: personalPhoto4x6Img,
   bankStatementSample: bankStatementSampleImg,
 } as const;
 
 export const NAV_LINKS = [
-  { label: 'الرسوم', href: '/#pricing' },
-  { label: 'المستندات', href: '/#documents' },
-  { label: 'خطوات التقديم', href: '/#steps' },
+  { label: 'الرئيسية', href: '/' },
+  { label: 'تفاصيل التأشيرة', href: '/#visa-details' },
   { label: 'الأسئلة الشائعة', href: '/#faq' },
   { label: 'تواصل معنا', href: '/contact' },
 ] as const;
@@ -174,7 +160,7 @@ export const PRICING_SECTION_CONTENT = {
   title: 'سعر التأشيرة',
   subtitle: 'سعر موحّد وواضح للفرد الواحد.',
   currencyUnitLabel: 'جنيه مصري / للفرد',
-  priceNote: 'شامل الرسوم الحكومية وخدمات التقديم',
+  priceNote: 'شامل الرسوم والتقديم',
   excludedNote: 'لا يشمل السعر باركود العمرة أو تكاليف تذاكر السفر والإقامة الفعلية.',
   ctaLabel: 'قدّم الآن',
   inclusionsTitle: 'السعر يشمل',
@@ -212,48 +198,6 @@ export const PRICING_SECTION_CONTENT = {
   ],
 } as const;
 
-export const JOURNEY_SECTION_CONTENT = {
-  title: 'اكتشف المملكة',
-} as const;
-
-export const JOURNEY_DESTINATIONS: JourneyDestinationCardItem[] = [
-  {
-    id: 'dest-makkah',
-    city: 'مكة المكرمة',
-    landmark: 'المسجد الحرام',
-    imageUrl: GENERATED_IMAGES.makkahHaram,
-    objectPositionClass: 'object-[56%_44%]',
-  },
-  {
-    id: 'dest-madinah',
-    city: 'المدينة المنورة',
-    landmark: 'المسجد النبوي الشريف',
-    imageUrl: GENERATED_IMAGES.madinahMosque,
-    objectPositionClass: 'object-[42%_38%]',
-  },
-  {
-    id: 'dest-riyadh',
-    city: 'الرياض',
-    landmark: 'الحداثة والحياة العصرية',
-    imageUrl: GENERATED_IMAGES.riyadhSkyline,
-    objectPositionClass: 'object-[50%_46%]',
-  },
-  {
-    id: 'dest-alula',
-    city: 'العُلا',
-    landmark: 'وجهة الطبيعة والتراث',
-    imageUrl: GENERATED_IMAGES.alulaRocks,
-    objectPositionClass: 'object-[48%_46%]',
-  },
-  {
-    id: 'dest-jeddah',
-    city: 'جدة',
-    landmark: 'سحر البحر الأحمر',
-    imageUrl: GENERATED_IMAGES.jeddahEvents,
-    objectPositionClass: 'object-[52%_42%]',
-  },
-];
-
 export const WHY_NASHKA_CONTENT = {
   eyebrow: 'نشكا للسياحة',
   title: 'لماذا نشكا؟',
@@ -282,17 +226,6 @@ export const WHY_NASHKA_CONTENT = {
   ],
 } as const;
 
-export const ALL_DESTINATIONS_GUIDE: JourneyDestinationCardItem[] = [
-  ...JOURNEY_DESTINATIONS,
-  {
-    id: 'dest-diriyah',
-    city: 'الدرعية التاريخية',
-    landmark: 'حي الطريف والتراث السعودي',
-    imageUrl: GENERATED_IMAGES.diriyahHeritage,
-    objectPositionClass: 'object-[54%_45%]',
-  },
-];
-
 export const REQUIRED_DOCUMENTS_SECTION_CONTENT = {
   title: 'المستندات المطلوبة',
   subtitle: 'مستندات بسيطة لبدء إجراءات التأشيرة.',
@@ -306,7 +239,7 @@ export const REQUIRED_DOCUMENTS_CARDS = [
     id: 'doc-passport',
     iconKey: 'passport',
     title: 'صورة جواز السفر',
-    description: 'ساري لمدة 6 أشهر على الأقل',
+    description: 'صالح 6 أشهر فأكثر',
     timingLabel: 'عند بدء التقديم',
     isBiometricOnly: false,
   },

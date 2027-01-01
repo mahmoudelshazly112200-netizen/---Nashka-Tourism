@@ -1,4 +1,7 @@
 import React from 'react';
+import { Info } from 'lucide-react';
+import { NashkaSection } from '../../components/layout/NashkaSection';
+import { SectionHeader } from '../../components/common/SectionHeader';
 import {
   GENERATED_IMAGES,
   REQUIRED_DOCUMENTS_CARDS,
@@ -60,11 +63,10 @@ function renderDocDescription(id: string, description: string) {
 }
 
 /**
- * Minimal Document Cards — Required Documents Section
+ * Required Documents Section
  * - Two groups by submission timing (Start of Application: 2 docs | Biometric Appointment: 1 doc)
- * - Desktop/Laptop (1024px+): 3 equal vertical cards in 1 horizontal row with spanning group headers
- * - Tablet (768–1023px): 2 equal vertical cards + 1 centered bank statement card of the same width
- * - Mobile/Small Mobile (<768px): 3 compact horizontal cards (image right, text left)
+ * - Desktop/Laptop/Tablet (768px+): 3 equal vertical cards in 1 horizontal row with spanning group headers
+ * - Mobile (<768px): 2 initial cards side-by-side + 1 centered bank statement card of the same width
  */
 export function RequiredDocumentsSection() {
   const passportDoc = REQUIRED_DOCUMENTS_CARDS[0];
@@ -102,43 +104,46 @@ export function RequiredDocumentsSection() {
   };
 
   return (
-    <section
+    <NashkaSection
       id="documents"
       dir="rtl"
-      aria-labelledby="documents-heading"
+      ariaLabelledBy="documents-heading"
+      variant="compact"
+      surface="canvas"
+      divider={false}
+      containerClassName="documents-container"
       className="dm-section nashka-scroll-target"
     >
-      <div className="dm-container">
-        <header className="dm-header">
-          <h2 id="documents-heading" className="dm-title m-0">
-            {REQUIRED_DOCUMENTS_SECTION_CONTENT.title}
-          </h2>
-          <p className="dm-subtitle m-0">
-            {REQUIRED_DOCUMENTS_SECTION_CONTENT.subtitle}
-          </p>
-        </header>
+      <SectionHeader
+        id="documents-heading"
+        title={REQUIRED_DOCUMENTS_SECTION_CONTENT.title}
+        description={REQUIRED_DOCUMENTS_SECTION_CONTENT.subtitle}
+        align="center"
+        spacing="none"
+        className="section-heading"
+      />
 
-        <div className="dm-layout" data-testid="documents-stages">
-          {/* Group 1 Heading: Start of Application */}
-          <h3 className="dm-group-title dm-group-title--start m-0">
-            {REQUIRED_DOCUMENTS_SECTION_CONTENT.startStageTitle}
-          </h3>
+      <div className="dm-layout" data-testid="documents-stages">
+        {/* Group 1 Heading: Start of Application */}
+        <h3 className="dm-group-title dm-group-title--start m-0">
+          {REQUIRED_DOCUMENTS_SECTION_CONTENT.startStageTitle}
+        </h3>
 
-          {renderCard(passportDoc, 'dm-card--passport')}
-          {renderCard(photoDoc, 'dm-card--photo')}
+        {renderCard(passportDoc, 'dm-card--passport')}
+        {renderCard(photoDoc, 'dm-card--photo')}
 
-          {/* Group 2 Heading: Biometric Appointment */}
-          <h3 className="dm-group-title dm-group-title--later m-0">
-            {REQUIRED_DOCUMENTS_SECTION_CONTENT.biometricStageTitle}
-          </h3>
+        {/* Group 2 Heading: Biometric Appointment */}
+        <h3 className="dm-group-title dm-group-title--later m-0">
+          {REQUIRED_DOCUMENTS_SECTION_CONTENT.biometricStageTitle}
+        </h3>
 
-          {renderCard(bankDoc, 'dm-card--bank')}
+        {renderCard(bankDoc, 'dm-card--bank')}
 
-          <p className="dm-note m-0">
-            {REQUIRED_DOCUMENTS_SECTION_CONTENT.biometricExplanatoryNote}
-          </p>
-        </div>
+        <p className="dm-note m-0">
+          <Info aria-hidden="true" strokeWidth={1.85} />
+          <span>{REQUIRED_DOCUMENTS_SECTION_CONTENT.biometricExplanatoryNote}</span>
+        </p>
       </div>
-    </section>
+    </NashkaSection>
   );
 }

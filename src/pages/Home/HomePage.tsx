@@ -23,10 +23,10 @@ export function HomePage() {
   });
 
   return (
-    <PageLayout fixedHeader>
+    <PageLayout fixedHeader integrateHeader>
       <div className="nk-home-flow flex flex-col">
-        {/* SECTION 01 + 02: Luxury Reception Hero & Anchored Trust Rail */}
-        <HeroSection />
+        {/* SECTION 01 + 02: Integrated Header, Hero & Trust Rail */}
+        <HeroSection integratedHeader />
 
         {/* SECTION 03: Visa Details (Consultation Lounge) */}
         <VisaDetailsSection />

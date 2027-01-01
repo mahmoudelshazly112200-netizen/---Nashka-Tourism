@@ -520,7 +520,7 @@ test('Visual identity specification and brand color fallbacks conform to NASHKA 
     'utf8'
   );
   const journeySrc = fs.readFileSync(
-    path.resolve(process.cwd(), 'src/sections/Journey/JourneySection.tsx'),
+    path.resolve(process.cwd(), 'src/sections/Journey/ExperienceCardOverlay.tsx'),
     'utf8'
   );
   const benefitIconsSrc = fs.readFileSync(
@@ -858,7 +858,7 @@ test('FINAL 01 visual & UX guards enforce unique SVG IDs, Hero spacing, surface 
     'utf8'
   );
   const journeySrc = fs.readFileSync(
-    path.resolve(process.cwd(), 'src/sections/Journey/JourneySection.tsx'),
+    path.resolve(process.cwd(), 'src/sections/Journey/DiscoverSaudiSection.tsx'),
     'utf8'
   );
   const formSrc = fs.readFileSync(
@@ -1026,14 +1026,23 @@ test('MASTER TOURISM IMAGE & VISUAL APPEAL SYSTEM enforces file budgets, zero-CL
   assert.ok(heroSrc.includes('referrerPolicy="no-referrer"'));
   assert.equal(heroSrc.includes('$81'), false);
 
-  // Journey lazy loading + explicit dimensions + per-destination focal points
-  assert.ok(journeySrc.includes('loading="lazy"'));
-  assert.ok(journeySrc.includes('activeDest.objectPositionClass'));
-  assert.ok(journeySrc.includes('nk-gallery-stage'));
-  assert.ok(journeySrc.includes('width={1200}') && journeySrc.includes('height={750}'));
-  assert.ok(contentSrc.includes("objectPositionClass: 'object-[56%_44%]'"));
-  assert.ok(contentSrc.includes("objectPositionClass: 'object-[42%_38%]'"));
-  assert.ok(contentSrc.includes("objectPositionClass: 'object-[50%_46%]'"));
+  // Journey lazy loading + explicit dimensions + WebP srcset + per-experience focal points
+  const expCardSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Journey/ExperienceCard.tsx'),
+    'utf8'
+  );
+  const expDataSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Journey/ExperienceData.ts'),
+    'utf8'
+  );
+  assert.ok(expCardSrc.includes('loading="lazy"'));
+  assert.ok(expCardSrc.includes('srcSet={experience.imageSrcSet}'));
+  assert.ok(expCardSrc.includes('width={experience.width}') && expCardSrc.includes('height={experience.height}'));
+  assert.ok(expCardSrc.includes('--ds-pos-desktop') && expCardSrc.includes('--ds-pos-tablet') && expCardSrc.includes('--ds-pos-mobile'));
+  for (const imgName of ['umrah.webp', 'madinah.webp', 'riyadh.webp', 'family-reunion.webp', 'family-travel.webp', 'alula.webp']) {
+    assert.ok(expDataSrc.includes(`/assets/discover/${imgName}`), `Missing ${imgName} in ExperienceData.ts`);
+    assert.ok(fs.existsSync(path.resolve(process.cwd(), `public/assets/discover/${imgName}`)), `Missing public/assets/discover/${imgName}`);
+  }
 
   // Testimonials explicit >=44x44 avatar dimensions + face-top focal safety + zero sample leak
   assert.ok(testimonialsSrc.includes('width={48}') && testimonialsSrc.includes('height={48}'));
@@ -1433,8 +1442,10 @@ test('NASHKA VISA DETAILS (.nk-visa) section enforces approved copy, 6 SVGs, Int
   // 2. Static minimal card grid structure + isolated numerals + note
   assert.ok(detailsSrc.includes('className="visa-details-grid"'));
   assert.ok(detailsSrc.includes('className="visa-detail-card"'));
-  assert.equal(detailsSrc.includes('className="visa-details-note"'), false);
-  assert.equal(detailsSrc.includes('مدة الإقامة بحد أقصى 90 يومًا، ومدة الإصدار تقديرية.'), false);
+  assert.ok(detailsSrc.includes('className="visa-details-note"'));
+  assert.ok(
+    detailsSrc.includes('مدة الإقامة هي الحد الأقصى المسموح به، ومدة الإصدار تقديرية.')
+  );
   assert.ok(detailsSrc.includes('data-testid="visa-details-grid"'));
   assert.ok(detailsSrc.includes('<bdi dir="ltr"'));
   assert.equal(detailsSrc.includes('<details'), false);
@@ -1636,7 +1647,7 @@ test('VISA PRICING SECTION enforces 7,900 EGP price, approved 6 inclusion items,
   assert.ok(brandSrc.includes('pricePerPersonEgp: 7900'));
   assert.ok(contentSrc.includes("title: 'سعر التأشيرة'"));
   assert.ok(contentSrc.includes("currencyUnitLabel: 'جنيه مصري / للفرد'"));
-  assert.ok(contentSrc.includes("priceNote: 'شامل الرسوم الحكومية وخدمات التقديم'"));
+  assert.ok(contentSrc.includes("priceNote: 'شامل الرسوم والتقديم'"));
   assert.ok(contentSrc.includes("ctaLabel: 'قدّم الآن'"));
   assert.ok(contentSrc.includes("inclusionsTitle: 'السعر يشمل'"));
 
@@ -1677,9 +1688,25 @@ test('VISA PRICING SECTION enforces 7,900 EGP price, approved 6 inclusion items,
   assert.ok(indexCss.includes('color: #1F1C8C;'));
 });
 
-test('DISCOVER THE KINGDOM SECTION uses featured architectural gallery layout with safe scrim and no color IACVT trap', () => {
-  const journeySrc = fs.readFileSync(
-    path.resolve(process.cwd(), 'src/sections/Journey/JourneySection.tsx'),
+test('DISCOVER THE KINGDOM SECTION uses modular RTL 12-column Bento Grid with WebP srcsets and accessible scrim', () => {
+  const discoverSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Journey/DiscoverSaudiSection.tsx'),
+    'utf8'
+  );
+  const gridSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Journey/ExperienceGrid.tsx'),
+    'utf8'
+  );
+  const cardSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Journey/ExperienceCard.tsx'),
+    'utf8'
+  );
+  const overlaySrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Journey/ExperienceCardOverlay.tsx'),
+    'utf8'
+  );
+  const dataSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/sections/Journey/ExperienceData.ts'),
     'utf8'
   );
   const indexCss = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
@@ -1688,26 +1715,24 @@ test('DISCOVER THE KINGDOM SECTION uses featured architectural gallery layout wi
     'utf8'
   );
 
-  assert.ok(journeySrc.includes('headingVariant="featured"'));
-  assert.ok(journeySrc.includes('goldRule'));
-  assert.ok(journeySrc.includes('JOURNEY_DESTINATIONS'));
-  assert.ok(journeySrc.includes('role="tablist"'));
-  assert.ok(journeySrc.includes('role="tab"'));
-  assert.ok(journeySrc.includes('role="tabpanel"'));
-  assert.ok(journeySrc.includes('aria-selected={isSelected}'));
-  assert.ok(journeySrc.includes('var(--gradient-journey-scrim)'));
-  assert.ok(journeySrc.includes('ArrowDown') && journeySrc.includes('ArrowUp'));
-  assert.equal(/\bsetInterval\b|\bsetTimeout\b/.test(journeySrc), false, 'Gallery must not autoplay');
-  // Prevent Tailwind v4 IACVT color collision
-  assert.equal(journeySrc.includes('text-[var(--text-body-sm)]'), false);
-  assert.equal(journeySrc.includes('text-[var(--text-body)]'), false);
+  assert.ok(discoverSrc.includes('headingVariant="featured"'));
+  assert.ok(discoverSrc.includes('goldRule'));
+  assert.ok(discoverSrc.includes('SAUDI_EXPERIENCES'));
+  assert.ok(discoverSrc.includes('DISCOVER_SAUDI_HEADER'));
+  assert.ok(dataSrc.includes('أداء العمرة') && dataSrc.includes('زيارة المسجد النبوي'));
+  assert.ok(dataSrc.includes('السياحة في الرياض') && dataSrc.includes('زيارة الأحباب'));
+  assert.ok(dataSrc.includes('السفر العائلي') && dataSrc.includes('استكشاف العُلا'));
+  assert.ok(gridSrc.includes('ds-bento-grid') && gridSrc.includes('ds-bento-nested'));
+  assert.ok(cardSrc.includes('isPrimary') && cardSrc.includes('<article'));
+  assert.equal(cardSrc.includes('<button') || cardSrc.includes('<a '), false, 'Experience cards must not be clickable');
+  assert.ok(overlaySrc.includes('var(--gradient-journey-scrim)'));
+  assert.equal(/\bsetInterval\b|\bsetTimeout\b/.test(discoverSrc + gridSrc + cardSrc), false, 'Bento grid must not autoplay');
 
-  assert.ok(indexCss.includes('#journey.nk-gallery-section'));
-  assert.ok(indexCss.includes('#journey .nk-gallery-stage'));
-  assert.ok(indexCss.includes('#journey .nk-gallery-tabs'));
-  assert.ok(indexCss.includes('#journey .nk-gallery-tab--active'));
-  assert.ok(indexCss.includes('color: var(--royal-100);') || indexCss.includes('#journey .nk-gallery-city'));
-  assert.ok(indexCss.includes('#journey .nk-gallery-city') && indexCss.includes('color: #ffffff;'));
+  assert.ok(indexCss.includes('#journey.ds-section'));
+  assert.ok(indexCss.includes('#journey .ds-bento-grid'));
+  assert.ok(indexCss.includes('#journey .ds-bento-nested'));
+  assert.ok(indexCss.includes('scale(1.035)'));
+  assert.ok(indexCss.includes('height: 520px;'));
   assert.ok(tokensCss.includes('rgba(20, 19, 79, 0.94)'));
 });
 
@@ -1752,7 +1777,7 @@ test('CUSTOMER TESTIMONIALS SECTION hides unapproved illustrative samples public
     );
   }
 
-  // Accessible navigable quote carousel for verified reviews
+  // Accessible navigable multi-card carousel for verified reviews
   assert.ok(sectionSrc.includes('headingVariant="featured"'));
   assert.ok(sectionSrc.includes('goldRule'));
   assert.ok(sectionSrc.includes('aria-roledescription="carousel"'));
@@ -1760,12 +1785,14 @@ test('CUSTOMER TESTIMONIALS SECTION hides unapproved illustrative samples public
   assert.ok(sectionSrc.includes('Home') && sectionSrc.includes('End'));
   assert.ok(sectionSrc.includes('width={48}') && sectionSrc.includes('height={48}'));
   assert.ok(sectionSrc.includes('object-top'));
-  assert.ok(sectionSrc.includes('nk-quote-counter'));
+  assert.ok(sectionSrc.includes('nt-pagination') && sectionSrc.includes('nt-dot'));
+  assert.ok(sectionSrc.includes('nt-verified'));
 
-  assert.ok(indexCss.includes('#testimonials.nk-quote-section'));
-  assert.ok(indexCss.includes('#testimonials .nk-quote-card'));
-  assert.ok(indexCss.includes('#testimonials .nk-quote-btn'));
-  assert.ok(indexCss.includes('min-height: 44px;'));
+  assert.ok(indexCss.includes('.nashka-testimonials'));
+  assert.ok(indexCss.includes('.nt-track'));
+  assert.ok(indexCss.includes('.nt-card'));
+  assert.ok(indexCss.includes('.nt-nav-button'));
+  assert.ok(indexCss.includes('inline-size: 44px;') && indexCss.includes('block-size: 44px;'));
 });
 
 test('HOMEPAGE FAQ SECTION uses V1.0 full-width responsive two-column accordion with single-open state, keyboard nav, and contact CTA', () => {
@@ -2129,7 +2156,7 @@ test('NASHKA SIGNATURE SHAPES & VISUAL JOURNEY (01-08) enforce hex-free travel a
   assert.ok(pricingSrc.includes('pr-card') && !pricingSrc.includes('pr-note-bar'));
   assert.ok(
     testimonialsSrc.includes('SignatureQuoteMark') &&
-      testimonialsSrc.includes('nk-quote-card') &&
+      testimonialsSrc.includes('nt-card') &&
       testimonialsSrc.includes('!item.isPreviewSample') &&
       testimonialsSrc.includes('item.consentConfirmed === true')
   );
@@ -2142,7 +2169,7 @@ test('NASHKA SIGNATURE SHAPES & VISUAL JOURNEY (01-08) enforce hex-free travel a
     '.pr-card',
     '.st-section',
     '.fcta-section',
-    '.nk-quote-card',
+    '.nt-card',
   ]) {
     assert.ok(indexCss.includes(cssRule), `Missing signature CSS rule ${cssRule}`);
   }

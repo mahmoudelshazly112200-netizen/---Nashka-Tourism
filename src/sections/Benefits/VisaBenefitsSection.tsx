@@ -7,6 +7,8 @@ import {
   UserRound,
   UsersRound,
 } from 'lucide-react';
+import { NashkaSection } from '../../components/layout/NashkaSection';
+import { SectionHeader } from '../../components/common/SectionHeader';
 import { VISA_BENEFITS_HEADER } from '../../constants/content';
 
 type BenefitIconComponent = ComponentType<
@@ -20,7 +22,7 @@ interface BenefitFeatureItem {
   Icon: BenefitIconComponent;
 }
 
-function KaabaIcon({ strokeWidth = 1.75, ...props }: SVGProps<SVGSVGElement> & { strokeWidth?: number }) {
+function KaabaIcon({ strokeWidth = 1.85, ...props }: SVGProps<SVGSVGElement> & { strokeWidth?: number }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -75,7 +77,7 @@ const UNIFIED_VISA_BENEFITS: BenefitFeatureItem[] = [
   {
     id: 'no-mahram',
     title: 'دون محرم',
-    description: 'سفر السيدات دون اشتراط محرم',
+    description: 'سفر السيدات دون محرم',
     Icon: UserRound,
   },
   {
@@ -88,37 +90,41 @@ const UNIFIED_VISA_BENEFITS: BenefitFeatureItem[] = [
 
 export function VisaBenefitsSection() {
   return (
-    <section
+    <NashkaSection
       id="benefits"
       dir="rtl"
-      aria-labelledby="benefits-section-heading"
+      ariaLabelledBy="benefits-section-heading"
+      variant="compact"
+      surface="subtle"
+      divider={false}
+      containerClassName="benefits-container"
       className="vb-section nashka-scroll-target"
     >
-      <div className="vb-inner">
-        <header className="vb-header">
-          <h2 id="benefits-section-heading" className="vb-title">
-            {VISA_BENEFITS_HEADER.title}
-          </h2>
-          <p className="vb-subtitle">{VISA_BENEFITS_HEADER.subtitle}</p>
-        </header>
+      <SectionHeader
+        id="benefits-section-heading"
+        title={VISA_BENEFITS_HEADER.title}
+        description={VISA_BENEFITS_HEADER.subtitle}
+        align="center"
+        spacing="none"
+        className="section-heading"
+      />
 
-        <ul
-          data-testid="visa-benefits-grid"
-          className="vb-grid m-0 p-0 list-none"
-        >
-          {UNIFIED_VISA_BENEFITS.map(({ id, title, description, Icon }) => (
-            <li key={id} className="vb-card">
-              <div className="vb-icon-box" aria-hidden="true">
-                <Icon className="vb-icon" strokeWidth={1.75} />
-              </div>
-              <div className="vb-copy">
-                <h3 className="vb-card-title">{title}</h3>
-                <p className="vb-card-desc">{description}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+      <ul
+        data-testid="visa-benefits-grid"
+        className="vb-grid m-0 p-0 list-none"
+      >
+        {UNIFIED_VISA_BENEFITS.map(({ id, title, description, Icon }) => (
+          <li key={id} className="vb-card">
+            <div className="vb-icon-box" aria-hidden="true">
+              <Icon className="vb-icon" strokeWidth={1.85} />
+            </div>
+            <div className="vb-copy">
+              <h3 className="vb-card-title">{title}</h3>
+              <p className="vb-card-desc">{description}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </NashkaSection>
   );
 }

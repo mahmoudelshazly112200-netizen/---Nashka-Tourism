@@ -16,6 +16,7 @@ interface CustomerLayoutProps {
   onHeaderCtaClick?: () => void;
   hasDarkHero?: boolean;
   fixedHeader?: boolean;
+  integrateHeader?: boolean;
 }
 
 export function CustomerLayout({
@@ -28,6 +29,7 @@ export function CustomerLayout({
   onHeaderCtaClick,
   hasDarkHero,
   fixedHeader,
+  integrateHeader = false,
 }: CustomerLayoutProps) {
   const { pathname, hash } = useLocation();
 
@@ -54,15 +56,17 @@ export function CustomerLayout({
       >
         تخطي إلى المحتوى الرئيسي
       </a>
-      <Navbar
-        navLinks={navLinks}
-        headerCtaLabel={headerCtaLabel}
-        headerCtaTo={headerCtaTo}
-        headerCtaHref={headerCtaHref}
-        onHeaderCtaClick={onHeaderCtaClick}
-        hasDarkHero={hasDarkHero}
-        fixedHeader={fixedHeader}
-      />
+      {!integrateHeader && (
+        <Navbar
+          navLinks={navLinks}
+          headerCtaLabel={headerCtaLabel}
+          headerCtaTo={headerCtaTo}
+          headerCtaHref={headerCtaHref}
+          onHeaderCtaClick={onHeaderCtaClick}
+          hasDarkHero={hasDarkHero}
+          fixedHeader={fixedHeader}
+        />
+      )}
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         {children}
       </main>

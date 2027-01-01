@@ -9,6 +9,7 @@ interface NashkaLogoProps {
   desktopSize?: NashkaLogoSize;
   className?: string;
   imgClassName?: string;
+  fetchPriority?: 'high' | 'low' | 'auto';
 }
 
 const HORIZONTAL_SIZE_CLASSES: Record<NashkaLogoSize, string> = {
@@ -44,6 +45,7 @@ export function NashkaLogo({
   desktopSize,
   className = '',
   imgClassName,
+  fetchPriority,
 }: NashkaLogoProps) {
   const horizontalSizeClass = [
     HORIZONTAL_SIZE_CLASSES[size],
@@ -98,6 +100,7 @@ export function NashkaLogo({
           imgClassName ? imgClassName : `w-auto ${horizontalSizeClass}`,
         ].join(' ')}
         decoding="async"
+        fetchPriority={fetchPriority}
       />
     </span>
   );

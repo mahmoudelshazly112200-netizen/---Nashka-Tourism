@@ -7,6 +7,8 @@ import {
   LogIn,
   Plane,
 } from 'lucide-react';
+import { NashkaSection } from '../../components/layout/NashkaSection';
+import { SectionHeader } from '../../components/common/SectionHeader';
 import { VISA_DETAILS_HEADER } from '../../constants/content';
 
 type DetailIconComponent = ComponentType<
@@ -72,26 +74,34 @@ const VISA_DETAIL_CARDS: VisaDetailCardItem[] = [
 
 export function VisaDetailsSection() {
   return (
-    <section
+    <NashkaSection
       id="visa-details"
       dir="rtl"
-      aria-labelledby="nk-visa-title"
+      ariaLabelledBy="nk-visa-title"
+      variant="compact"
+      surface="canvas"
+      divider={false}
+      containerClassName="visa-details-container"
       className="visa-details nashka-scroll-target"
     >
-      <div className="visa-details-inner">
-        <h2 id="nk-visa-title" className="visa-details-title">
-          {VISA_DETAILS_HEADER.title}
-        </h2>
+      <SectionHeader
+        id="nk-visa-title"
+        title={VISA_DETAILS_HEADER.title}
+        align="center"
+        spacing="none"
+        className="section-heading"
+      />
 
-        <ul
-          className="visa-details-grid"
-          data-testid="visa-details-grid"
-        >
-          {VISA_DETAIL_CARDS.map(({ id, label, value, unit, isNumeric, Icon }) => (
-            <li key={id} className="visa-detail-card">
-              <div className="visa-detail-icon-box" aria-hidden="true">
-                <Icon className="visa-detail-icon" strokeWidth={1.75} />
-              </div>
+      <ul
+        className="visa-details-grid"
+        data-testid="visa-details-grid"
+      >
+        {VISA_DETAIL_CARDS.map(({ id, label, value, unit, isNumeric, Icon }) => (
+          <li key={id} className="visa-detail-card">
+            <div className="visa-detail-icon-box" aria-hidden="true">
+              <Icon className="visa-detail-icon" strokeWidth={1.85} />
+            </div>
+            <div className="visa-detail-content">
               <p className="visa-detail-label">{label}</p>
               <p
                 className={
@@ -111,10 +121,14 @@ export function VisaDetailsSection() {
                   value
                 )}
               </p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <p className="visa-details-note">
+        مدة الإقامة هي الحد الأقصى المسموح به، ومدة الإصدار تقديرية.
+      </p>
+    </NashkaSection>
   );
 }
